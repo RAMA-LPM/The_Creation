@@ -127,11 +127,11 @@ func _run_tests() -> void:
 	var pnode: Node2D = void_node._planet_nodes[selected.world_id]
 	_assert_true(pnode.name_label.text == "Ironspire", "Planet label in Void updated after rename.")
 
-	# Verify pixel-art TileMapLayer renders inside WorldView
+	# Verify layered WorldBox-style pixel map renders inside WorldView
 	game.world_panel.enter_button.pressed.emit()
 	await _wait_frames(3)
 	_assert_true(game.is_in_world_view(), "Entered WorldView for created world.")
-	_assert_true(game.world_view.get_rendered_tile_count() == SurfaceGenerator.MAP_WIDTH * SurfaceGenerator.MAP_HEIGHT, "TileMapLayer renders all 56x34 tiles.")
+	_assert_true(game.world_view.get_rendered_cell_count() == WorldMapData.MAP_W * WorldMapData.MAP_H, "WorldView renders all 224x136 logical cells.")
 	_assert_true(game.world_view.title_label.text == "Ironspire", "WorldView title reflects renamed world.")
 
 	# Restore clean starter state for subsequent runs

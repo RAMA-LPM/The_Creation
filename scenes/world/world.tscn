@@ -1,4 +1,4 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world_view.gd" id="1_view"]
 [ext_resource type="Theme" path="res://resources/themes/base_theme.tres" id="2_theme"]
@@ -8,7 +8,7 @@ content_margin_left = 10.0
 content_margin_top = 6.0
 content_margin_right = 10.0
 content_margin_bottom = 6.0
-bg_color = Color(0.055, 0.072, 0.12, 0.92)
+bg_color = Color(0.055, 0.072, 0.12, 0.94)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
@@ -18,6 +18,70 @@ corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rail"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.055, 0.072, 0.12, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.3, 0.42, 0.66, 0.88)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_info"]
+content_margin_left = 14.0
+content_margin_top = 12.0
+content_margin_right = 14.0
+content_margin_bottom = 12.0
+bg_color = Color(0.068, 0.088, 0.14, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.32, 0.45, 0.68, 0.9)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mini_btn"]
+content_margin_left = 2.0
+content_margin_top = 2.0
+content_margin_right = 2.0
+content_margin_bottom = 2.0
+bg_color = Color(0.11, 0.14, 0.22, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.28, 0.38, 0.56, 0.9)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mini_btn_on"]
+content_margin_left = 2.0
+content_margin_top = 2.0
+content_margin_right = 2.0
+content_margin_bottom = 2.0
+bg_color = Color(0.2, 0.32, 0.48, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.96, 0.84, 0.44, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
 
 [node name="WorldView" type="Control"]
 layout_mode = 3
@@ -38,14 +102,100 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.035, 0.05, 0.085, 1)
 
+[node name="TerrainRail" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 80.0
+offset_right = 92.0
+offset_bottom = -78.0
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_rail")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="TerrainRail"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="RailHeader" type="Label" parent="TerrainRail/VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.8, 0.96, 1)
+theme_override_font_sizes/font_size = 10
+text = "TERRAIN"
+horizontal_alignment = 1
+
+[node name="BrushList" type="VBoxContainer" parent="TerrainRail/VBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 3
+
+[node name="HSeparator" type="HSeparator" parent="TerrainRail/VBoxContainer"]
+layout_mode = 2
+
+[node name="SizeHeader" type="Label" parent="TerrainRail/VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.72, 0.86, 0.9)
+theme_override_font_sizes/font_size = 10
+text = "BRUSH"
+horizontal_alignment = 1
+
+[node name="SizeRow" type="HBoxContainer" parent="TerrainRail/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="SizeSmallButton" type="Button" parent="TerrainRail/VBoxContainer/SizeRow"]
+custom_minimum_size = Vector2(20, 24)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Small Brush (1 Energy)"
+theme_override_font_sizes/font_size = 10
+theme_override_styles/normal = SubResource("StyleBoxFlat_mini_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_mini_btn_on")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_mini_btn_on")
+toggle_mode = true
+button_pressed = true
+text = "S"
+
+[node name="SizeMedButton" type="Button" parent="TerrainRail/VBoxContainer/SizeRow"]
+custom_minimum_size = Vector2(20, 24)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Medium Brush (2 Energy)"
+theme_override_font_sizes/font_size = 10
+theme_override_styles/normal = SubResource("StyleBoxFlat_mini_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_mini_btn_on")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_mini_btn_on")
+toggle_mode = true
+text = "M"
+
+[node name="SizeLargeButton" type="Button" parent="TerrainRail/VBoxContainer/SizeRow"]
+custom_minimum_size = Vector2(20, 24)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Large Brush (4 Energy)"
+theme_override_font_sizes/font_size = 10
+theme_override_styles/normal = SubResource("StyleBoxFlat_mini_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_mini_btn_on")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_mini_btn_on")
+toggle_mode = true
+text = "L"
+
+[node name="BrushCostLabel" type="Label" parent="TerrainRail/VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.84, 0.44, 1)
+theme_override_font_sizes/font_size = 10
+text = "Pan"
+horizontal_alignment = 1
+
 [node name="MapViewport" type="Control" parent="."]
 clip_contents = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_left = 98.0
 offset_top = 72.0
-offset_right = -350.0
+offset_right = -286.0
 offset_bottom = -74.0
 grow_horizontal = 2
 grow_vertical = 2
@@ -54,20 +204,30 @@ texture_filter = 1
 [node name="MapRoot" type="Node2D" parent="MapViewport"]
 texture_filter = 1
 
-[node name="BiomeLayer" type="TileMapLayer" parent="MapViewport/MapRoot"]
+[node name="TerrainSprite" type="Sprite2D" parent="MapViewport/MapRoot"]
 texture_filter = 1
-collision_enabled = false
-navigation_enabled = false
+centered = false
+
+[node name="FoamSprite" type="Sprite2D" parent="MapViewport/MapRoot"]
+texture_filter = 1
+centered = false
+
+[node name="PropsSprite" type="Sprite2D" parent="MapViewport/MapRoot"]
+texture_filter = 1
+centered = false
+
+[node name="BrushCursor" type="Node2D" parent="MapViewport/MapRoot"]
+z_index = 5
 
 [node name="MapControls" type="PanelContainer" parent="."]
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 20.0
+offset_left = 14.0
 offset_top = -68.0
-offset_right = 470.0
-offset_bottom = -20.0
+offset_right = 468.0
+offset_bottom = -18.0
 grow_vertical = 0
 theme_override_styles/panel = SubResource("StyleBoxFlat_map_bar")
 
@@ -94,15 +254,15 @@ layout_mode = 2
 text = "+"
 
 [node name="ResetMapButton" type="Button" parent="MapControls/HBoxContainer"]
-custom_minimum_size = Vector2(68, 0)
+custom_minimum_size = Vector2(64, 0)
 layout_mode = 2
 text = "Reset"
 
 [node name="HintLabel" type="Label" parent="MapControls/HBoxContainer"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.64, 0.74, 0.88, 0.9)
-theme_override_font_sizes/font_size = 12
-text = "Drag: Pan  •  Wheel: Zoom"
+theme_override_font_sizes/font_size = 11
+text = "LMB: Paint/Pan • RMB: Pan • Wheel: Zoom"
 vertical_alignment = 1
 
 [node name="InfoCard" type="PanelContainer" parent="."]
@@ -110,10 +270,11 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -336.0
-offset_top = 84.0
-offset_right = -20.0
+offset_left = -278.0
+offset_top = 80.0
+offset_right = -12.0
 grow_horizontal = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_info")
 
 [node name="VBoxContainer" type="VBoxContainer" parent="InfoCard"]
 layout_mode = 2
@@ -122,24 +283,24 @@ theme_override_constants/separation = 6
 [node name="TitleLabel" type="Label" parent="InfoCard/VBoxContainer"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 22
 text = "World Name"
 
 [node name="MetaRow" type="HBoxContainer" parent="InfoCard/VBoxContainer"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
 
 [node name="EnvLabel" type="Label" parent="InfoCard/VBoxContainer/MetaRow"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.58, 0.78, 0.98, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "Environment"
 
 [node name="StatusLabel" type="Label" parent="InfoCard/VBoxContainer/MetaRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.76, 0.86, 1, 0.9)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "Status: Dormant"
 horizontal_alignment = 2
 
@@ -148,107 +309,107 @@ layout_mode = 2
 
 [node name="DescriptionLabel" type="Label" parent="InfoCard/VBoxContainer"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "Description."
 autowrap_mode = 3
 
 [node name="StatsGrid" type="GridContainer" parent="InfoCard/VBoxContainer"]
 layout_mode = 2
-theme_override_constants/h_separation = 16
+theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 4
 columns = 2
 
 [node name="TempKey" type="Label" parent="InfoCard/VBoxContainer/StatsGrid"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.64, 0.72, 0.84, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "Temperature"
 
 [node name="TempValue" type="Label" parent="InfoCard/VBoxContainer/StatsGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.96, 0.75, 0.45, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "Moderate"
 horizontal_alignment = 2
 
 [node name="WaterKey" type="Label" parent="InfoCard/VBoxContainer/StatsGrid"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.64, 0.72, 0.84, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "Water Level"
 
 [node name="WaterValue" type="Label" parent="InfoCard/VBoxContainer/StatsGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.52, 0.84, 0.98, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "Medium"
 horizontal_alignment = 2
 
 [node name="FertilityKey" type="Label" parent="InfoCard/VBoxContainer/StatsGrid"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.64, 0.72, 0.84, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "Fertility"
 
 [node name="FertilityValue" type="Label" parent="InfoCard/VBoxContainer/StatsGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.56, 0.88, 0.64, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "High"
 horizontal_alignment = 2
 
 [node name="SizeKey" type="Label" parent="InfoCard/VBoxContainer/StatsGrid"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.64, 0.72, 0.84, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "Size"
 
 [node name="SizeValue" type="Label" parent="InfoCard/VBoxContainer/StatsGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "54 u"
 horizontal_alignment = 2
 
 [node name="AgeKey" type="Label" parent="InfoCard/VBoxContainer/StatsGrid"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.64, 0.72, 0.84, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "World Age"
 
 [node name="AgeValue" type="Label" parent="InfoCard/VBoxContainer/StatsGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "0 yr"
 horizontal_alignment = 2
 
 [node name="PopKey" type="Label" parent="InfoCard/VBoxContainer/StatsGrid"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.64, 0.72, 0.84, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "Population"
 
 [node name="PopValue" type="Label" parent="InfoCard/VBoxContainer/StatsGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "0"
 horizontal_alignment = 2
 
 [node name="SeedKey" type="Label" parent="InfoCard/VBoxContainer/StatsGrid"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.64, 0.72, 0.84, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "Map Seed"
 
 [node name="SeedValue" type="Label" parent="InfoCard/VBoxContainer/StatsGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "1001"
 horizontal_alignment = 2
 
@@ -257,7 +418,7 @@ layout_mode = 2
 
 [node name="ResourceGrid" type="GridContainer" parent="InfoCard/VBoxContainer"]
 layout_mode = 2
-theme_override_constants/h_separation = 16
+theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 4
 columns = 2
 
@@ -320,10 +481,11 @@ horizontal_alignment = 2
 [node name="NoteLabel" type="Label" parent="InfoCard/VBoxContainer"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.54, 0.62, 0.76, 0.88)
-theme_override_font_sizes/font_size = 11
-text = "Living species, disasters & growing settlements arrive in Layers 5–7."
+theme_override_font_sizes/font_size = 10
+text = "Life (L5) • Disasters (L6) • Kingdoms (L7) • Blessings (L8)."
 autowrap_mode = 3
 
 [node name="ReturnButton" type="Button" parent="InfoCard/VBoxContainer"]
+custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
-text = "Return to Primordial Void"
+text = "Return to Void"

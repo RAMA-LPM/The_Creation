@@ -48,3 +48,6 @@ class_name WorldData
 @export var world_age: int = 0
 @export var population: int = 0
 @export var is_preview: bool = true
+
+## Runtime-only sculpted surface map (WorldBox-style layered pixel grid), lazily created on open.
+var map_data: WorldMapData = null

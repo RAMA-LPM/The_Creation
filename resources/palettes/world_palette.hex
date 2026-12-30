@@ -1,10 +1,12 @@
-# Primordial: The Void Architect — Locked World View Pixel-Art Palette (34 colors)
-# Water (deep -> shallow foam)
+# Primordial: The Void Architect — Locked World View Pixel-Art Palette (42 colors)
+# Water (abyss -> deep -> close -> shallow -> surf foam)
+0f2d59
 153b6b
 1d4f8a
 286aa8
 3485bd
 5cb6d6
+e3f4fc
 # Oasis
 2ea8ad
 6ce0d8
@@ -15,17 +17,22 @@ c9dfee
 f0f7fc
 # Sand & Desert Dunes
 bf9a54
+d4b166
 e0c178
 c27b3c
 e8ae64
-# Desert Mesa / Canyon
+# Earth / Soil & Desert Mesa
+593e28
+7a593a
 733f28
 a65e3b
 cf8054
-# Grassland & Steppe
+# Grassland & Steppe (hue-shifted olive/cool shadow -> warm sunlit yellow-green)
 3f8538
+4a943e
 58ab49
 78c75e
+82d159
 7ea844
 9cc45a
 # Forest & Pine Canopy
@@ -35,11 +42,12 @@ cf8054
 5ab052
 # Bark / Timber
 694329
-# Mountain Rock & Tundra
+# Mountain Rock & Cliff Shadow
+323a44
 404954
 5f6b78
 84919e
 6e858f
-# Meadow Flowers
+# Meadow Flowers & Ore Glints
 f5e25d
 ed8aa8
