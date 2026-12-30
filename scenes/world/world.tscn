@@ -46,6 +46,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 offset_top = 72.0
 offset_right = -350.0
+offset_bottom = -74.0
 grow_horizontal = 2
 grow_vertical = 2
 texture_filter = 1
@@ -110,13 +111,13 @@ anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -336.0
-offset_top = 88.0
+offset_top = 84.0
 offset_right = -20.0
 grow_horizontal = 0
 
 [node name="VBoxContainer" type="VBoxContainer" parent="InfoCard"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 6
 
 [node name="TitleLabel" type="Label" parent="InfoCard/VBoxContainer"]
 layout_mode = 2
@@ -154,7 +155,7 @@ autowrap_mode = 3
 [node name="StatsGrid" type="GridContainer" parent="InfoCard/VBoxContainer"]
 layout_mode = 2
 theme_override_constants/h_separation = 16
-theme_override_constants/v_separation = 6
+theme_override_constants/v_separation = 4
 columns = 2
 
 [node name="TempKey" type="Label" parent="InfoCard/VBoxContainer/StatsGrid"]
@@ -249,6 +250,71 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 13
 text = "1001"
+horizontal_alignment = 2
+
+[node name="ResDivider" type="HSeparator" parent="InfoCard/VBoxContainer"]
+layout_mode = 2
+
+[node name="ResourceGrid" type="GridContainer" parent="InfoCard/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 4
+columns = 2
+
+[node name="FoodKey" type="Label" parent="InfoCard/VBoxContainer/ResourceGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.64, 0.72, 0.84, 1)
+theme_override_font_sizes/font_size = 12
+text = "Food"
+
+[node name="FoodValue" type="Label" parent="InfoCard/VBoxContainer/ResourceGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.66, 0.9, 0.56, 1)
+theme_override_font_sizes/font_size = 12
+text = "100"
+horizontal_alignment = 2
+
+[node name="WaterResKey" type="Label" parent="InfoCard/VBoxContainer/ResourceGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.64, 0.72, 0.84, 1)
+theme_override_font_sizes/font_size = 12
+text = "Water Stock"
+
+[node name="WaterResValue" type="Label" parent="InfoCard/VBoxContainer/ResourceGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.52, 0.84, 0.98, 1)
+theme_override_font_sizes/font_size = 12
+text = "100"
+horizontal_alignment = 2
+
+[node name="MineralsKey" type="Label" parent="InfoCard/VBoxContainer/ResourceGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.64, 0.72, 0.84, 1)
+theme_override_font_sizes/font_size = 12
+text = "Minerals"
+
+[node name="MineralsValue" type="Label" parent="InfoCard/VBoxContainer/ResourceGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.84, 0.88, 0.96, 1)
+theme_override_font_sizes/font_size = 12
+text = "60"
+horizontal_alignment = 2
+
+[node name="BioKey" type="Label" parent="InfoCard/VBoxContainer/ResourceGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.64, 0.72, 0.84, 1)
+theme_override_font_sizes/font_size = 12
+text = "Biological"
+
+[node name="BioValue" type="Label" parent="InfoCard/VBoxContainer/ResourceGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.62, 0.92, 0.78, 1)
+theme_override_font_sizes/font_size = 12
+text = "50"
 horizontal_alignment = 2
 
 [node name="NoteLabel" type="Label" parent="InfoCard/VBoxContainer"]

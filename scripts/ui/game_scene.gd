@@ -1,6 +1,7 @@
 extends Control
 
-## Game Scene integrating Primordial Void, World Creation/Management, pixel-art World View, and Layer 1–3 UI.
+## Game Scene integrating Primordial Void, World Creation/Management, pixel-art World View,
+## Time Simulation controls, Primordial Energy HUD, and Layer 1–4 popups.
 
 enum PendingConfirmAction {
 	NONE,
@@ -15,8 +16,18 @@ var _in_world_view: bool = false
 @onready var world_view: Control = $HUDLayer/WorldView
 @onready var world_list_panel: PanelContainer = $HUDLayer/WorldListPanel
 @onready var world_panel: PanelContainer = $HUDLayer/WorldPanel
+@onready var sim_bar: PanelContainer = $HUDLayer/SimBar
+@onready var year_label: Label = $HUDLayer/SimBar/HBoxContainer/YearLabel
+@onready var pause_sim_button: Button = $HUDLayer/SimBar/HBoxContainer/PauseSimButton
+@onready var speed_1_button: Button = $HUDLayer/SimBar/HBoxContainer/Speed1Button
+@onready var speed_2_button: Button = $HUDLayer/SimBar/HBoxContainer/Speed2Button
+@onready var speed_4_button: Button = $HUDLayer/SimBar/HBoxContainer/Speed4Button
+@onready var energy_label: Label = $HUDLayer/SimBar/HBoxContainer/EnergyLabel
+@onready var energy_delta_label: Label = $HUDLayer/SimBar/HBoxContainer/EnergyDeltaLabel
+@onready var ledger_button: Button = $HUDLayer/SimBar/HBoxContainer/LedgerButton
 @onready var create_world_popup: Control = $HUDLayer/CreateWorldPopup
 @onready var rename_world_popup: Control = $HUDLayer/RenameWorldPopup
+@onready var resource_history_popup: Control = $HUDLayer/ResourceHistoryPopup
 @onready var view_badge_label: Label = $HUDLayer/TopBar/HBoxContainer/ViewBadgeLabel
 @onready var camera_controls: Control = $HUDLayer/CameraControls
 @onready var zoom_out_button: Button = $HUDLayer/CameraControls/HBoxContainer/ZoomOutButton
@@ -41,6 +52,7 @@ func _ready() -> void:
 	world_panel.visible = false
 	create_world_popup.visible = false
 	rename_world_popup.visible = false
+	resource_history_popup.visible = false
 	view_badge_label.text = "Primordial Void"
 
 	menu_button.pressed.connect(_on_toggle_pause_menu)
@@ -70,6 +82,8 @@ func _ready() -> void:
 	rename_world_popup.world_renamed.connect(_on_world_renamed)
 	rename_world_popup.cancelled.connect(_on_modal_closed)
 
+	resource_history_popup.closed.connect(_on_modal_closed)
+
 	world_panel.focus_requested.connect(_on_focus_selected_world)
 	world_panel.enter_world_requested.connect(_on_panel_enter_world)
 	world_panel.rename_requested.connect(_on_open_rename_world)
@@ -81,13 +95,35 @@ func _ready() -> void:
 	zoom_in_button.pressed.connect(_on_zoom_in_pressed)
 	reset_view_button.pressed.connect(_on_reset_view_pressed)
 
+	pause_sim_button.pressed.connect(func() -> void: SimulationManager.toggle_pause())
+	speed_1_button.pressed.connect(func() -> void: SimulationManager.set_speed(1))
+	speed_2_button.pressed.connect(func() -> void: SimulationManager.set_speed(2))
+	speed_4_button.pressed.connect(func() -> void: SimulationManager.set_speed(4))
+	ledger_button.pressed.connect(_on_open_ledger)
+
+	SimulationManager.tick_advanced.connect(_on_simulation_tick)
+	SimulationManager.time_state_changed.connect(_on_time_state_changed)
+	ResourceManager.energy_changed.connect(_on_energy_changed)
+
 	_refresh_world_list()
+	_refresh_sim_bar()
 	_sync_void_input_state()
+
+
+func _exit_tree() -> void:
+	SimulationManager.set_simulation_active(false)
+	SimulationManager.set_input_enabled(false)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_pause_menu"):
-		if confirm_popup.visible or info_popup.visible or create_world_popup.visible or rename_world_popup.visible:
+		if (
+			confirm_popup.visible
+			or info_popup.visible
+			or create_world_popup.visible
+			or rename_world_popup.visible
+			or resource_history_popup.visible
+		):
 			return
 		_on_toggle_pause_menu()
 		var viewport := get_viewport()
@@ -129,16 +165,61 @@ func _refresh_world_list() -> void:
 	world_list_panel.refresh_worlds(WorldManager.get_all_worlds(), primordial_void.selected_world_id)
 
 
+func _refresh_sim_bar() -> void:
+	year_label.text = "Year %d" % SimulationManager.get_total_ticks()
+	var paused := SimulationManager.is_paused()
+	var spd := SimulationManager.get_speed_multiplier()
+	pause_sim_button.text = "Play" if paused else "Pause"
+	speed_1_button.disabled = (not paused and spd == 1)
+	speed_2_button.disabled = (not paused and spd == 2)
+	speed_4_button.disabled = (not paused and spd == 4)
+	_update_energy_display(ResourceManager.primordial_energy, ResourceManager.last_energy_delta)
+
+
+func _update_energy_display(balance: float, last_delta: float) -> void:
+	energy_label.text = "Energy: %.0f" % balance
+	if last_delta > 0.05:
+		energy_delta_label.text = "(+%.0f)" % last_delta
+		energy_delta_label.add_theme_color_override("font_color", Color(0.55, 0.88, 0.63, 1.0))
+	elif last_delta < -0.05:
+		energy_delta_label.text = "(%.0f)" % last_delta
+		energy_delta_label.add_theme_color_override("font_color", Color(0.98, 0.52, 0.48, 1.0))
+	else:
+		energy_delta_label.text = ""
+
+
 func _sync_void_input_state() -> void:
-	var blocked := (
-		_in_world_view
-		or pause_overlay.visible
+	var modal_open := (
+		pause_overlay.visible
 		or confirm_popup.visible
 		or info_popup.visible
 		or create_world_popup.visible
 		or rename_world_popup.visible
+		or resource_history_popup.visible
 	)
-	primordial_void.set_input_enabled(not blocked)
+	primordial_void.set_input_enabled(not (_in_world_view or modal_open))
+	SimulationManager.set_simulation_active(not pause_overlay.visible)
+	SimulationManager.set_input_enabled(not modal_open)
+
+
+func _on_simulation_tick(tick_number: int) -> void:
+	year_label.text = "Year %d" % tick_number
+	world_panel.refresh_active_world()
+	if _in_world_view and world_view.active_world != null:
+		world_view.update_world_labels(world_view.active_world)
+
+
+func _on_time_state_changed(_is_paused: bool, _speed: int) -> void:
+	_refresh_sim_bar()
+
+
+func _on_energy_changed(new_balance: float, last_delta: float, _reason: String) -> void:
+	_update_energy_display(new_balance, last_delta)
+
+
+func _on_open_ledger() -> void:
+	resource_history_popup.open_popup()
+	_sync_void_input_state()
 
 
 func _on_open_create_world() -> void:

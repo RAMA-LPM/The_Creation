@@ -25,6 +25,7 @@ const PRESETS := {
 		"minerals": 45.0,
 		"food": 120.0,
 		"biological": 80.0,
+		"creation_cost": 100.0,
 		"primary_color": Color(0.18, 0.50, 0.34, 1.0),
 		"secondary_color": Color(0.66, 0.70, 0.32, 1.0),
 		"atmosphere_color": Color(0.46, 0.86, 0.72, 1.0),
@@ -43,6 +44,7 @@ const PRESETS := {
 		"minerals": 40.0,
 		"food": 135.0,
 		"biological": 115.0,
+		"creation_cost": 100.0,
 		"primary_color": Color(0.12, 0.36, 0.24, 1.0),
 		"secondary_color": Color(0.32, 0.58, 0.28, 1.0),
 		"atmosphere_color": Color(0.38, 0.82, 0.62, 1.0),
@@ -61,6 +63,7 @@ const PRESETS := {
 		"minerals": 85.0,
 		"food": 40.0,
 		"biological": 25.0,
+		"creation_cost": 90.0,
 		"primary_color": Color(0.56, 0.28, 0.16, 1.0),
 		"secondary_color": Color(0.86, 0.62, 0.32, 1.0),
 		"atmosphere_color": Color(0.96, 0.68, 0.38, 1.0),
@@ -79,6 +82,7 @@ const PRESETS := {
 		"minerals": 115.0,
 		"food": 65.0,
 		"biological": 50.0,
+		"creation_cost": 110.0,
 		"primary_color": Color(0.32, 0.36, 0.42, 1.0),
 		"secondary_color": Color(0.62, 0.66, 0.72, 1.0),
 		"atmosphere_color": Color(0.68, 0.78, 0.92, 1.0),
@@ -97,6 +101,7 @@ const PRESETS := {
 		"minerals": 35.0,
 		"food": 95.0,
 		"biological": 95.0,
+		"creation_cost": 120.0,
 		"primary_color": Color(0.08, 0.28, 0.56, 1.0),
 		"secondary_color": Color(0.22, 0.64, 0.76, 1.0),
 		"atmosphere_color": Color(0.45, 0.82, 1.0, 1.0),
@@ -115,6 +120,7 @@ const PRESETS := {
 		"minerals": 70.0,
 		"food": 35.0,
 		"biological": 30.0,
+		"creation_cost": 95.0,
 		"primary_color": Color(0.26, 0.38, 0.56, 1.0),
 		"secondary_color": Color(0.76, 0.86, 0.96, 1.0),
 		"atmosphere_color": Color(0.68, 0.84, 1.0, 1.0),
@@ -133,3 +139,8 @@ static func get_preset(env_type: String) -> Dictionary:
 
 static func get_environment_names() -> Array[String]:
 	return ENV_ORDER.duplicate()
+
+
+static func get_creation_cost(env_type: String) -> float:
+	var preset := get_preset(env_type)
+	return float(preset.get("creation_cost", 100.0))

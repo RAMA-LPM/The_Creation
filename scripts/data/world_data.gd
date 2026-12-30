@@ -39,6 +39,12 @@ class_name WorldData
 	"minerals": 60.0,
 	"biological": 50.0,
 }
+@export var last_resource_deltas: Dictionary = {
+	"food": 0.0,
+	"water": 0.0,
+	"minerals": 0.0,
+	"biological": 0.0,
+}
 @export var world_age: int = 0
 @export var population: int = 0
 @export var is_preview: bool = true

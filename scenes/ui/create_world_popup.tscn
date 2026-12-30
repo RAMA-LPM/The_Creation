@@ -197,9 +197,9 @@ text = "45"
 
 [node name="CostNote" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.56, 0.66, 0.8, 0.88)
-theme_override_font_sizes/font_size = 12
-text = "Primordial Energy cost enforcement unlocks in Layer 4."
+theme_override_colors/font_color = Color(0.96, 0.84, 0.44, 1)
+theme_override_font_sizes/font_size = 13
+text = "Cost: 100 Energy  •  Balance: 250"
 horizontal_alignment = 1
 
 [node name="ErrorLabel" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer"]

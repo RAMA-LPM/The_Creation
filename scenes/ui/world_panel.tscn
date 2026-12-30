@@ -4,10 +4,10 @@
 [ext_resource type="Theme" path="res://resources/themes/base_theme.tres" id="2_theme"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_world_panel"]
-content_margin_left = 18.0
-content_margin_top = 14.0
-content_margin_right = 18.0
-content_margin_bottom = 14.0
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 12.0
 bg_color = Color(0.068, 0.088, 0.14, 0.96)
 border_width_left = 1
 border_width_top = 1
@@ -27,7 +27,7 @@ script = ExtResource("1_panel")
 
 [node name="VBoxContainer" type="VBoxContainer" parent="."]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 5
 
 [node name="HeaderRow" type="HBoxContainer" parent="VBoxContainer"]
 layout_mode = 2
@@ -67,133 +67,212 @@ layout_mode = 2
 
 [node name="DescriptionLabel" type="Label" parent="VBoxContainer"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "World description."
 autowrap_mode = 3
 
 [node name="StatsGrid" type="GridContainer" parent="VBoxContainer"]
 layout_mode = 2
-theme_override_constants/h_separation = 16
-theme_override_constants/v_separation = 6
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 2
 columns = 2
 
 [node name="SizeKey" type="Label" parent="VBoxContainer/StatsGrid"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.64, 0.72, 0.84, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "Size"
 
 [node name="SizeValue" type="Label" parent="VBoxContainer/StatsGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "54 u"
 horizontal_alignment = 2
 
 [node name="TempKey" type="Label" parent="VBoxContainer/StatsGrid"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.64, 0.72, 0.84, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "Temperature"
 
 [node name="TempValue" type="Label" parent="VBoxContainer/StatsGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.96, 0.75, 0.45, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "Moderate"
 horizontal_alignment = 2
 
 [node name="WaterKey" type="Label" parent="VBoxContainer/StatsGrid"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.64, 0.72, 0.84, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "Water Level"
 
 [node name="WaterValue" type="Label" parent="VBoxContainer/StatsGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.52, 0.84, 0.98, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "Medium"
 horizontal_alignment = 2
 
 [node name="FertilityKey" type="Label" parent="VBoxContainer/StatsGrid"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.64, 0.72, 0.84, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "Fertility"
 
 [node name="FertilityValue" type="Label" parent="VBoxContainer/StatsGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.56, 0.88, 0.64, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "High"
 horizontal_alignment = 2
 
 [node name="AgeKey" type="Label" parent="VBoxContainer/StatsGrid"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.64, 0.72, 0.84, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "World Age"
 
 [node name="AgeValue" type="Label" parent="VBoxContainer/StatsGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "0 yr"
 horizontal_alignment = 2
 
 [node name="PopKey" type="Label" parent="VBoxContainer/StatsGrid"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.64, 0.72, 0.84, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "Population"
 
 [node name="PopValue" type="Label" parent="VBoxContainer/StatsGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "0"
 horizontal_alignment = 2
 
 [node name="SeedKey" type="Label" parent="VBoxContainer/StatsGrid"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.64, 0.72, 0.84, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "Map Seed"
 
 [node name="SeedValue" type="Label" parent="VBoxContainer/StatsGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "1001"
+horizontal_alignment = 2
+
+[node name="ResDivider" type="HSeparator" parent="VBoxContainer"]
+layout_mode = 2
+
+[node name="ResourceGrid" type="GridContainer" parent="VBoxContainer"]
+layout_mode = 2
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 2
+columns = 2
+
+[node name="FoodKey" type="Label" parent="VBoxContainer/ResourceGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.64, 0.72, 0.84, 1)
+theme_override_font_sizes/font_size = 12
+text = "Food"
+
+[node name="FoodValue" type="Label" parent="VBoxContainer/ResourceGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.66, 0.9, 0.56, 1)
+theme_override_font_sizes/font_size = 12
+text = "100"
+horizontal_alignment = 2
+
+[node name="WaterResKey" type="Label" parent="VBoxContainer/ResourceGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.64, 0.72, 0.84, 1)
+theme_override_font_sizes/font_size = 12
+text = "Water Stock"
+
+[node name="WaterResValue" type="Label" parent="VBoxContainer/ResourceGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.52, 0.84, 0.98, 1)
+theme_override_font_sizes/font_size = 12
+text = "100"
+horizontal_alignment = 2
+
+[node name="MineralsKey" type="Label" parent="VBoxContainer/ResourceGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.64, 0.72, 0.84, 1)
+theme_override_font_sizes/font_size = 12
+text = "Minerals"
+
+[node name="MineralsValue" type="Label" parent="VBoxContainer/ResourceGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.84, 0.88, 0.96, 1)
+theme_override_font_sizes/font_size = 12
+text = "60"
+horizontal_alignment = 2
+
+[node name="BioKey" type="Label" parent="VBoxContainer/ResourceGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.64, 0.72, 0.84, 1)
+theme_override_font_sizes/font_size = 12
+text = "Biological"
+
+[node name="BioValue" type="Label" parent="VBoxContainer/ResourceGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.62, 0.92, 0.78, 1)
+theme_override_font_sizes/font_size = 12
+text = "50"
 horizontal_alignment = 2
 
 [node name="PreviewNote" type="Label" parent="VBoxContainer"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.54, 0.62, 0.76, 0.85)
-theme_override_font_sizes/font_size = 11
-text = "Resources, time & life simulation unlock in Layers 4–5."
+theme_override_font_sizes/font_size = 10
+text = "Life & population simulation unlock in Layer 5."
 autowrap_mode = 3
 
-[node name="ButtonColumn" type="VBoxContainer" parent="VBoxContainer"]
+[node name="ButtonColumn" type="GridContainer" parent="VBoxContainer"]
 layout_mode = 2
-theme_override_constants/separation = 5
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 2
 
 [node name="FocusButton" type="Button" parent="VBoxContainer/ButtonColumn"]
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
-text = "Focus Camera"
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+text = "Focus"
 
 [node name="EnterWorldButton" type="Button" parent="VBoxContainer/ButtonColumn"]
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
-text = "Enter World View"
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+text = "Enter World"
 
 [node name="RenameButton" type="Button" parent="VBoxContainer/ButtonColumn"]
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
-text = "Rename World"
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+text = "Rename"
 
 [node name="CloseButton" type="Button" parent="VBoxContainer/ButtonColumn"]
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
 text = "Close"

@@ -48,6 +48,7 @@ func load_starter_worlds() -> void:
 			continue
 		var copy := template.duplicate(true) as WorldData
 		copy.resources = template.resources.duplicate(true)
+		copy.last_resource_deltas = {"food": 0.0, "water": 0.0, "minerals": 0.0, "biological": 0.0}
 		copy.surface_seed = starter_seeds[i] if i < starter_seeds.size() else (1000 + i * 111)
 		_register_world(copy)
 
@@ -76,9 +77,17 @@ func validate_world_name(raw_name: String) -> String:
 	return raw_name.strip_edges().left(MAX_WORLD_NAME_LENGTH)
 
 
-func validate_creation_cost(_env_type: String) -> bool:
-	# Layer 4 hooks Primordial Energy economy checks here.
-	return true
+func validate_creation_cost(env_type: String) -> bool:
+	var cost := EnvironmentPresets.get_creation_cost(env_type)
+	return ResourceManager.can_afford(cost)
+
+
+func advance_world_ages(years: int = 1) -> void:
+	if years <= 0:
+		return
+	for data in _worlds:
+		if data != null:
+			data.world_age += years
 
 
 func generate_random_name() -> String:
@@ -98,6 +107,11 @@ func create_world(raw_name: String, env_type: String, custom_seed: int = -1) -> 
 		return null
 
 	var chosen_env := env_type if EnvironmentPresets.PRESETS.has(env_type) else "Grassland"
+	var cost := EnvironmentPresets.get_creation_cost(chosen_env)
+	if not ResourceManager.spend_energy(cost, "Created world: %s (%s)" % [clean_name, chosen_env]):
+		push_warning("WorldManager: Failed to spend %.0f energy for world creation." % cost)
+		return null
+
 	var preset := EnvironmentPresets.get_preset(chosen_env)
 
 	var new_id := _allocate_unique_id()
@@ -140,6 +154,7 @@ func create_world(raw_name: String, env_type: String, custom_seed: int = -1) -> 
 		"minerals": float(preset["minerals"]),
 		"biological": float(preset["biological"]),
 	}
+	data.last_resource_deltas = {"food": 0.0, "water": 0.0, "minerals": 0.0, "biological": 0.0}
 	data.world_age = 0
 	data.population = 0
 	data.is_preview = false

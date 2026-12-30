@@ -15,6 +15,7 @@ signal cancelled
 @onready var water_value: Label = $CenterContainer/PanelContainer/VBoxContainer/PreviewCard/VBoxContainer/AttrGrid/WaterValue
 @onready var temp_value: Label = $CenterContainer/PanelContainer/VBoxContainer/PreviewCard/VBoxContainer/AttrGrid/TempValue
 @onready var minerals_value: Label = $CenterContainer/PanelContainer/VBoxContainer/PreviewCard/VBoxContainer/AttrGrid/MineralsValue
+@onready var cost_label: Label = $CenterContainer/PanelContainer/VBoxContainer/CostNote
 @onready var error_label: Label = $CenterContainer/PanelContainer/VBoxContainer/ErrorLabel
 @onready var cancel_button: Button = $CenterContainer/PanelContainer/VBoxContainer/ButtonRow/CancelButton
 @onready var create_button: Button = $CenterContainer/PanelContainer/VBoxContainer/ButtonRow/CreateButton
@@ -28,6 +29,7 @@ func _ready() -> void:
 	cancel_button.pressed.connect(_on_cancel_pressed)
 	create_button.pressed.connect(_on_create_pressed)
 	name_input.text_submitted.connect(_on_text_submitted)
+	ResourceManager.energy_changed.connect(_on_energy_changed)
 	_refresh_preview()
 
 
@@ -77,9 +79,28 @@ func _refresh_preview() -> void:
 	temp_value.text = "%s (%d°C)" % [String(preset["temperature_label"]), int(preset["temperature_c"])]
 	minerals_value.text = str(int(preset["minerals"]))
 
+	var cost := EnvironmentPresets.get_creation_cost(env_name)
+	var balance := ResourceManager.primordial_energy
+	var affordable := ResourceManager.can_afford(cost)
+	cost_label.text = "Cost: %.0f Energy  •  Balance: %.0f" % [cost, balance]
+	cost_label.add_theme_color_override(
+		"font_color",
+		Color(0.96, 0.84, 0.44, 1.0) if affordable else Color(0.98, 0.52, 0.48, 1.0)
+	)
+	create_button.disabled = not affordable
+	if not affordable:
+		error_label.text = "Insufficient Primordial Energy (need %.0f, have %.0f)." % [cost, balance]
+	elif error_label.text.begins_with("Insufficient"):
+		error_label.text = ""
+
 
 func _on_environment_selected(_idx: int) -> void:
 	_refresh_preview()
+
+
+func _on_energy_changed(_new_balance: float, _last_delta: float, _reason: String) -> void:
+	if visible:
+		_refresh_preview()
 
 
 func _on_random_name_pressed() -> void:
@@ -107,7 +128,13 @@ func _on_create_pressed() -> void:
 			return
 		custom_seed = absi(seed_text.to_int())
 
-	var created := WorldManager.create_world(clean_name, _get_selected_environment(), custom_seed)
+	var env_name := _get_selected_environment()
+	var cost := EnvironmentPresets.get_creation_cost(env_name)
+	if not ResourceManager.can_afford(cost):
+		error_label.text = "Insufficient Primordial Energy (need %.0f, have %.0f)." % [cost, ResourceManager.primordial_energy]
+		return
+
+	var created := WorldManager.create_world(clean_name, env_name, custom_seed)
 	if created == null:
 		error_label.text = "Failed to create world. Check name and resources."
 		return

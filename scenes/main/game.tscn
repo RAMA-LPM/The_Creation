@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/game_scene.gd" id="1_script"]
 [ext_resource type="Theme" path="res://resources/themes/base_theme.tres" id="2_theme"]
@@ -8,8 +8,9 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/world_list_panel.tscn" id="6_world_list"]
 [ext_resource type="PackedScene" path="res://scenes/ui/create_world_popup.tscn" id="7_create_popup"]
 [ext_resource type="PackedScene" path="res://scenes/ui/rename_world_popup.tscn" id="8_rename_popup"]
-[ext_resource type="PackedScene" path="res://scenes/ui/info_popup.tscn" id="9_info_popup"]
-[ext_resource type="PackedScene" path="res://scenes/ui/confirm_popup.tscn" id="10_confirm_popup"]
+[ext_resource type="PackedScene" path="res://scenes/ui/resource_history_popup.tscn" id="9_history_popup"]
+[ext_resource type="PackedScene" path="res://scenes/ui/info_popup.tscn" id="10_info_popup"]
+[ext_resource type="PackedScene" path="res://scenes/ui/confirm_popup.tscn" id="11_confirm_popup"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_topbar"]
 content_margin_left = 20.0
@@ -22,15 +23,15 @@ border_color = Color(0.25, 0.35, 0.54, 0.85)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cam_bar"]
 content_margin_left = 12.0
-content_margin_top = 8.0
+content_margin_top = 6.0
 content_margin_right = 12.0
-content_margin_bottom = 8.0
-bg_color = Color(0.055, 0.072, 0.12, 0.88)
+content_margin_bottom = 6.0
+bg_color = Color(0.055, 0.072, 0.12, 0.9)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.25, 0.36, 0.56, 0.8)
+border_color = Color(0.25, 0.36, 0.56, 0.84)
 corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
@@ -102,7 +103,7 @@ text = "Main Menu"
 
 [node name="WorldListPanel" parent="HUDLayer" instance=ExtResource("6_world_list")]
 offset_left = 18.0
-offset_top = 88.0
+offset_top = 84.0
 offset_right = 248.0
 
 [node name="CameraControls" type="PanelContainer" parent="HUDLayer"]
@@ -110,9 +111,9 @@ anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 20.0
-offset_top = -74.0
-offset_right = 560.0
-offset_bottom = -20.0
+offset_top = -68.0
+offset_right = 530.0
+offset_bottom = -18.0
 grow_vertical = 0
 theme = ExtResource("2_theme")
 theme_override_styles/panel = SubResource("StyleBoxFlat_cam_bar")
@@ -122,27 +123,27 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="ZoomOutButton" type="Button" parent="HUDLayer/CameraControls/HBoxContainer"]
-custom_minimum_size = Vector2(40, 0)
+custom_minimum_size = Vector2(36, 0)
 layout_mode = 2
 tooltip_text = "Zoom Out (-)"
 text = "-"
 
 [node name="ZoomLabel" type="Label" parent="HUDLayer/CameraControls/HBoxContainer"]
-custom_minimum_size = Vector2(54, 0)
+custom_minimum_size = Vector2(50, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "100%"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="ZoomInButton" type="Button" parent="HUDLayer/CameraControls/HBoxContainer"]
-custom_minimum_size = Vector2(40, 0)
+custom_minimum_size = Vector2(36, 0)
 layout_mode = 2
 tooltip_text = "Zoom In (+)"
 text = "+"
 
 [node name="ResetViewButton" type="Button" parent="HUDLayer/CameraControls/HBoxContainer"]
-custom_minimum_size = Vector2(72, 0)
+custom_minimum_size = Vector2(68, 0)
 layout_mode = 2
 tooltip_text = "Reset Camera (R / Home)"
 text = "Reset"
@@ -150,9 +151,87 @@ text = "Reset"
 [node name="ControlsHint" type="Label" parent="HUDLayer/CameraControls/HBoxContainer"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.62, 0.72, 0.86, 0.9)
-theme_override_font_sizes/font_size = 12
-text = "Drag / WASD: Pan  •  Wheel: Zoom  •  Click Planet"
+theme_override_font_sizes/font_size = 11
+text = "Drag/WASD: Pan • Wheel: Zoom • Click Planet"
 vertical_alignment = 1
+
+[node name="SimBar" type="PanelContainer" parent="HUDLayer"]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -630.0
+offset_top = -68.0
+offset_right = -20.0
+offset_bottom = -18.0
+grow_horizontal = 0
+grow_vertical = 0
+theme = ExtResource("2_theme")
+theme_override_styles/panel = SubResource("StyleBoxFlat_cam_bar")
+
+[node name="HBoxContainer" type="HBoxContainer" parent="HUDLayer/SimBar"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="YearLabel" type="Label" parent="HUDLayer/SimBar/HBoxContainer"]
+custom_minimum_size = Vector2(68, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "Year 0"
+vertical_alignment = 1
+
+[node name="PauseSimButton" type="Button" parent="HUDLayer/SimBar/HBoxContainer"]
+custom_minimum_size = Vector2(66, 0)
+layout_mode = 2
+tooltip_text = "Toggle Pause (P)"
+theme_override_font_sizes/font_size = 12
+text = "Pause"
+
+[node name="Speed1Button" type="Button" parent="HUDLayer/SimBar/HBoxContainer"]
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+tooltip_text = "1x Speed (1)"
+theme_override_font_sizes/font_size = 12
+text = "1x"
+
+[node name="Speed2Button" type="Button" parent="HUDLayer/SimBar/HBoxContainer"]
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+tooltip_text = "2x Speed (2)"
+theme_override_font_sizes/font_size = 12
+text = "2x"
+
+[node name="Speed4Button" type="Button" parent="HUDLayer/SimBar/HBoxContainer"]
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+tooltip_text = "4x Speed (3)"
+theme_override_font_sizes/font_size = 12
+text = "4x"
+
+[node name="Sep" type="VSeparator" parent="HUDLayer/SimBar/HBoxContainer"]
+layout_mode = 2
+
+[node name="EnergyLabel" type="Label" parent="HUDLayer/SimBar/HBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.84, 0.44, 1)
+theme_override_font_sizes/font_size = 13
+text = "Energy: 250"
+vertical_alignment = 1
+
+[node name="EnergyDeltaLabel" type="Label" parent="HUDLayer/SimBar/HBoxContainer"]
+custom_minimum_size = Vector2(54, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+vertical_alignment = 1
+
+[node name="LedgerButton" type="Button" parent="HUDLayer/SimBar/HBoxContainer"]
+custom_minimum_size = Vector2(72, 0)
+layout_mode = 2
+tooltip_text = "View Energy Income & Expense History"
+theme_override_font_sizes/font_size = 12
+text = "Ledger"
 
 [node name="WorldPanel" parent="HUDLayer" instance=ExtResource("5_world_panel")]
 visible = false
@@ -160,7 +239,7 @@ anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -330.0
-offset_top = 88.0
+offset_top = 80.0
 offset_right = -20.0
 grow_horizontal = 0
 
@@ -227,8 +306,11 @@ visible = false
 [node name="RenameWorldPopup" parent="HUDLayer" instance=ExtResource("8_rename_popup")]
 visible = false
 
-[node name="InfoPopup" parent="HUDLayer" instance=ExtResource("9_info_popup")]
+[node name="ResourceHistoryPopup" parent="HUDLayer" instance=ExtResource("9_history_popup")]
 visible = false
 
-[node name="ConfirmPopup" parent="HUDLayer" instance=ExtResource("10_confirm_popup")]
+[node name="InfoPopup" parent="HUDLayer" instance=ExtResource("10_info_popup")]
+visible = false
+
+[node name="ConfirmPopup" parent="HUDLayer" instance=ExtResource("11_confirm_popup")]
 visible = false

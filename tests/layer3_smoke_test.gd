@@ -44,6 +44,8 @@ func _wait_frames(count: int = 3) -> void:
 
 func _run_tests() -> void:
 	print("=== Layer 3 Smoke Test Start ===")
+	ResourceManager.reset_economy(false)
+	ResourceManager.add_energy(500.0, "Layer 3 test budget")
 	WorldManager.load_starter_worlds()
 
 	# 1. Six Environment presets exist with distinct attributes

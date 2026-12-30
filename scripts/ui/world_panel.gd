@@ -21,6 +21,10 @@ var active_world: WorldData
 @onready var age_value: Label = $VBoxContainer/StatsGrid/AgeValue
 @onready var pop_value: Label = $VBoxContainer/StatsGrid/PopValue
 @onready var seed_value: Label = $VBoxContainer/StatsGrid/SeedValue
+@onready var food_value: Label = $VBoxContainer/ResourceGrid/FoodValue
+@onready var water_res_value: Label = $VBoxContainer/ResourceGrid/WaterResValue
+@onready var minerals_value: Label = $VBoxContainer/ResourceGrid/MineralsValue
+@onready var bio_value: Label = $VBoxContainer/ResourceGrid/BioValue
 @onready var focus_button: Button = $VBoxContainer/ButtonColumn/FocusButton
 @onready var enter_button: Button = $VBoxContainer/ButtonColumn/EnterWorldButton
 @onready var rename_button: Button = $VBoxContainer/ButtonColumn/RenameButton
@@ -52,7 +56,33 @@ func show_world(data: WorldData) -> void:
 	age_value.text = "%d yr" % data.world_age
 	pop_value.text = str(data.population)
 	seed_value.text = str(data.surface_seed)
+	_update_resource_rows(data)
 	visible = true
+
+
+func refresh_active_world() -> void:
+	if visible and active_world != null:
+		age_value.text = "%d yr" % active_world.world_age
+		pop_value.text = str(active_world.population)
+		_update_resource_rows(active_world)
+
+
+func _update_resource_rows(data: WorldData) -> void:
+	food_value.text = _format_res(data, "food")
+	water_res_value.text = _format_res(data, "water")
+	minerals_value.text = _format_res(data, "minerals")
+	bio_value.text = _format_res(data, "biological")
+
+
+func _format_res(data: WorldData, key: String) -> String:
+	var val := float(data.resources.get(key, 0.0))
+	var d := float(data.last_resource_deltas.get(key, 0.0))
+	var cap := ResourceManager.get_world_resource_cap(data, key)
+	if val >= cap - 0.05:
+		return "%.0f (MAX)" % val
+	if d > 0.0:
+		return "%.0f (+%.1f)" % [val, d]
+	return "%.0f" % val
 
 
 func hide_panel() -> void:
