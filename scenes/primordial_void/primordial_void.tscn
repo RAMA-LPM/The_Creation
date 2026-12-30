@@ -1,0 +1,57 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/primordial_void.gd" id="1_void"]
+[ext_resource type="Resource" path="res://resources/worlds/aurelia.tres" id="2_aurelia"]
+[ext_resource type="Resource" path="res://resources/worlds/thalassa.tres" id="3_thalassa"]
+[ext_resource type="Resource" path="res://resources/worlds/solisara.tres" id="4_solisara"]
+[ext_resource type="Resource" path="res://resources/worlds/borealis.tres" id="5_borealis"]
+[ext_resource type="Shader" path="res://assets/shaders/void_nebula.gdshader" id="6_nebula"]
+[ext_resource type="Script" path="res://scripts/world/starfield.gd" id="7_stars"]
+[ext_resource type="Script" path="res://scripts/world/orbit_guides.gd" id="8_guides"]
+[ext_resource type="Script" path="res://scripts/world/primordial_core.gd" id="9_core_script"]
+[ext_resource type="Shader" path="res://assets/shaders/primordial_core.gdshader" id="10_core_shader"]
+[ext_resource type="Script" path="res://scripts/systems/void_camera.gd" id="11_camera"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_nebula"]
+shader = ExtResource("6_nebula")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_core"]
+shader = ExtResource("10_core_shader")
+
+[node name="PrimordialVoid" type="Node2D"]
+script = ExtResource("1_void")
+initial_worlds = Array[Resource]([ExtResource("2_aurelia"), ExtResource("3_thalassa"), ExtResource("4_solisara"), ExtResource("5_borealis")])
+
+[node name="BackgroundLayer" type="CanvasLayer" parent="."]
+layer = -10
+
+[node name="NebulaRect" type="ColorRect" parent="BackgroundLayer"]
+material = SubResource("ShaderMaterial_nebula")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Starfield" type="Node2D" parent="."]
+script = ExtResource("7_stars")
+
+[node name="OrbitGuides" type="Node2D" parent="."]
+script = ExtResource("8_guides")
+
+[node name="PrimordialCore" type="Node2D" parent="."]
+script = ExtResource("9_core_script")
+
+[node name="CoreGlow" type="ColorRect" parent="PrimordialCore"]
+material = SubResource("ShaderMaterial_core")
+offset_left = -165.0
+offset_top = -165.0
+offset_right = 165.0
+offset_bottom = 165.0
+mouse_filter = 2
+
+[node name="PlanetsContainer" type="Node2D" parent="."]
+
+[node name="VoidCamera" type="Camera2D" parent="."]
+script = ExtResource("11_camera")

@@ -1,126 +1,171 @@
-[gd_scene format=3 uid="uid://x7wah7fvf3fm"]
+[gd_scene load_steps=10 format=3]
 
-[ext_resource type="Script" uid="uid://cpn12lxnf7lo8" path="res://scripts/ui/game_scene.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/ui/game_scene.gd" id="1_script"]
 [ext_resource type="Theme" path="res://resources/themes/base_theme.tres" id="2_theme"]
-[ext_resource type="PackedScene" path="res://scenes/ui/info_popup.tscn" id="3_info_popup"]
-[ext_resource type="PackedScene" path="res://scenes/ui/confirm_popup.tscn" id="4_confirm_popup"]
+[ext_resource type="PackedScene" path="res://scenes/primordial_void/primordial_void.tscn" id="3_void"]
+[ext_resource type="PackedScene" path="res://scenes/world/world.tscn" id="4_world_view"]
+[ext_resource type="PackedScene" path="res://scenes/ui/world_panel.tscn" id="5_world_panel"]
+[ext_resource type="PackedScene" path="res://scenes/ui/info_popup.tscn" id="6_info_popup"]
+[ext_resource type="PackedScene" path="res://scenes/ui/confirm_popup.tscn" id="7_confirm_popup"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_topbar"]
 content_margin_left = 20.0
 content_margin_top = 10.0
 content_margin_right = 20.0
 content_margin_bottom = 10.0
-bg_color = Color(0.065, 0.082, 0.13, 0.96)
+bg_color = Color(0.055, 0.072, 0.12, 0.92)
 border_width_bottom = 1
 border_color = Color(0.25, 0.35, 0.54, 0.85)
 
-[node name="GameScene" type="Control" unique_id=1352140118]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cam_bar"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.055, 0.072, 0.12, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.25, 0.36, 0.56, 0.8)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="GameScene" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 theme = ExtResource("2_theme")
 script = ExtResource("1_script")
 
-[node name="Background" type="ColorRect" parent="." unique_id=673968208]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.03, 0.038, 0.065, 1)
+[node name="PrimordialVoid" parent="." instance=ExtResource("3_void")]
 
-[node name="TopBar" type="PanelContainer" parent="." unique_id=1287421500]
-layout_mode = 1
+[node name="HUDLayer" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="WorldView" parent="HUDLayer" instance=ExtResource("4_world_view")]
+visible = false
+
+[node name="TopBar" type="PanelContainer" parent="HUDLayer"]
 anchors_preset = 10
 anchor_right = 1.0
 offset_bottom = 72.0
 grow_horizontal = 2
+theme = ExtResource("2_theme")
 theme_override_styles/panel = SubResource("StyleBoxFlat_topbar")
 
-[node name="HBoxContainer" type="HBoxContainer" parent="TopBar" unique_id=1945370414]
+[node name="HBoxContainer" type="HBoxContainer" parent="HUDLayer/TopBar"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 12
 
-[node name="SceneTitleLabel" type="Label" parent="TopBar/HBoxContainer" unique_id=646777859]
+[node name="SceneTitleLabel" type="Label" parent="HUDLayer/TopBar/HBoxContainer"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.92, 1, 1)
+theme_override_colors/font_color = Color(0.88, 0.94, 1, 1)
 theme_override_font_sizes/font_size = 18
-text = "Primordial: The Void Architect — Game Scene"
+text = "Primordial: The Void Architect"
 vertical_alignment = 1
 
-[node name="Spacer" type="Control" parent="TopBar/HBoxContainer" unique_id=1590463347]
+[node name="ViewBadgeLabel" type="Label" parent="HUDLayer/TopBar/HBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.56, 0.78, 0.98, 0.95)
+theme_override_font_sizes/font_size = 14
+text = "Primordial Void"
+vertical_alignment = 1
+
+[node name="Spacer" type="Control" parent="HUDLayer/TopBar/HBoxContainer"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="MenuButton" type="Button" parent="TopBar/HBoxContainer" unique_id=682578850]
+[node name="MenuButton" type="Button" parent="HUDLayer/TopBar/HBoxContainer"]
 custom_minimum_size = Vector2(96, 0)
 layout_mode = 2
 text = "Menu"
 
-[node name="SettingsButton" type="Button" parent="TopBar/HBoxContainer" unique_id=1061336189]
+[node name="SettingsButton" type="Button" parent="HUDLayer/TopBar/HBoxContainer"]
 custom_minimum_size = Vector2(104, 0)
 layout_mode = 2
 text = "Settings"
 
-[node name="MainMenuButton" type="Button" parent="TopBar/HBoxContainer" unique_id=49108041]
+[node name="MainMenuButton" type="Button" parent="HUDLayer/TopBar/HBoxContainer"]
 custom_minimum_size = Vector2(124, 0)
 layout_mode = 2
 text = "Main Menu"
 
-[node name="CenterContainer" type="CenterContainer" parent="." unique_id=335110934]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
+[node name="CameraControls" type="PanelContainer" parent="HUDLayer"]
+anchors_preset = 2
+anchor_top = 1.0
 anchor_bottom = 1.0
-offset_top = 72.0
-grow_horizontal = 2
-grow_vertical = 2
+offset_left = 20.0
+offset_top = -74.0
+offset_right = 560.0
+offset_bottom = -20.0
+grow_vertical = 0
+theme = ExtResource("2_theme")
+theme_override_styles/panel = SubResource("StyleBoxFlat_cam_bar")
 
-[node name="FoundationPanel" type="PanelContainer" parent="CenterContainer" unique_id=1555189929]
-custom_minimum_size = Vector2(640, 0)
+[node name="HBoxContainer" type="HBoxContainer" parent="HUDLayer/CameraControls"]
 layout_mode = 2
+theme_override_constants/separation = 8
 
-[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/FoundationPanel" unique_id=35744412]
+[node name="ZoomOutButton" type="Button" parent="HUDLayer/CameraControls/HBoxContainer"]
+custom_minimum_size = Vector2(40, 0)
 layout_mode = 2
-theme_override_constants/separation = 12
+tooltip_text = "Zoom Out (-)"
+text = "-"
 
-[node name="HeadingLabel" type="Label" parent="CenterContainer/FoundationPanel/VBoxContainer" unique_id=388618441]
+[node name="ZoomLabel" type="Label" parent="HUDLayer/CameraControls/HBoxContainer"]
+custom_minimum_size = Vector2(54, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.8, 0.9, 1, 1)
-theme_override_font_sizes/font_size = 24
-text = "Game Scene Foundation"
-horizontal_alignment = 1
-
-[node name="StatusLabel" type="Label" parent="CenterContainer/FoundationPanel/VBoxContainer" unique_id=90879192]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.56, 0.72, 0.94, 1)
 theme_override_font_sizes/font_size = 14
-text = "Layer 1 — Project Foundation  |  v0.1.0"
+text = "100%"
 horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="DescriptionLabel" type="Label" parent="CenterContainer/FoundationPanel/VBoxContainer" unique_id=686089636]
+[node name="ZoomInButton" type="Button" parent="HUDLayer/CameraControls/HBoxContainer"]
+custom_minimum_size = Vector2(40, 0)
 layout_mode = 2
-text = "This Game Scene is intentionally empty in Layer 1.
+tooltip_text = "Zoom In (+)"
+text = "+"
 
-Press Esc or click Menu for navigation options.
-Primordial Void visualization and world simulation begin in Layer 2."
-horizontal_alignment = 1
-autowrap_mode = 3
+[node name="ResetViewButton" type="Button" parent="HUDLayer/CameraControls/HBoxContainer"]
+custom_minimum_size = Vector2(72, 0)
+layout_mode = 2
+tooltip_text = "Reset Camera (R / Home)"
+text = "Reset"
 
-[node name="PauseOverlay" type="Control" parent="." unique_id=1780352709]
+[node name="ControlsHint" type="Label" parent="HUDLayer/CameraControls/HBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.72, 0.86, 0.9)
+theme_override_font_sizes/font_size = 12
+text = "Drag / WASD: Pan  •  Wheel: Zoom  •  Click Planet"
+vertical_alignment = 1
+
+[node name="WorldPanel" parent="HUDLayer" instance=ExtResource("5_world_panel")]
 visible = false
-layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -330.0
+offset_top = 92.0
+offset_right = -20.0
+grow_horizontal = 0
+
+[node name="PauseOverlay" type="Control" parent="HUDLayer"]
+visible = false
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme = ExtResource("2_theme")
 
-[node name="Dimmer" type="ColorRect" parent="PauseOverlay" unique_id=629030174]
+[node name="Dimmer" type="ColorRect" parent="HUDLayer/PauseOverlay"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -129,7 +174,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.015, 0.02, 0.04, 0.8)
 
-[node name="CenterContainer" type="CenterContainer" parent="PauseOverlay" unique_id=583483046]
+[node name="CenterContainer" type="CenterContainer" parent="HUDLayer/PauseOverlay"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -137,41 +182,39 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="PausePanel" type="PanelContainer" parent="PauseOverlay/CenterContainer" unique_id=678510183]
+[node name="PausePanel" type="PanelContainer" parent="HUDLayer/PauseOverlay/CenterContainer"]
 custom_minimum_size = Vector2(340, 0)
 layout_mode = 2
 
-[node name="VBoxContainer" type="VBoxContainer" parent="PauseOverlay/CenterContainer/PausePanel" unique_id=680256664]
+[node name="VBoxContainer" type="VBoxContainer" parent="HUDLayer/PauseOverlay/CenterContainer/PausePanel"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="PauseTitleLabel" type="Label" parent="PauseOverlay/CenterContainer/PausePanel/VBoxContainer" unique_id=2109899707]
+[node name="PauseTitleLabel" type="Label" parent="HUDLayer/PauseOverlay/CenterContainer/PausePanel/VBoxContainer"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.84, 0.92, 1, 1)
 theme_override_font_sizes/font_size = 22
 text = "Game Menu"
 horizontal_alignment = 1
 
-[node name="ResumeButton" type="Button" parent="PauseOverlay/CenterContainer/PausePanel/VBoxContainer" unique_id=1001768176]
+[node name="ResumeButton" type="Button" parent="HUDLayer/PauseOverlay/CenterContainer/PausePanel/VBoxContainer"]
 layout_mode = 2
 text = "Resume"
 
-[node name="PauseSettingsButton" type="Button" parent="PauseOverlay/CenterContainer/PausePanel/VBoxContainer" unique_id=993123706]
+[node name="PauseSettingsButton" type="Button" parent="HUDLayer/PauseOverlay/CenterContainer/PausePanel/VBoxContainer"]
 layout_mode = 2
 text = "Settings"
 
-[node name="PauseMainMenuButton" type="Button" parent="PauseOverlay/CenterContainer/PausePanel/VBoxContainer" unique_id=611141135]
+[node name="PauseMainMenuButton" type="Button" parent="HUDLayer/PauseOverlay/CenterContainer/PausePanel/VBoxContainer"]
 layout_mode = 2
 text = "Main Menu"
 
-[node name="PauseExitButton" type="Button" parent="PauseOverlay/CenterContainer/PausePanel/VBoxContainer" unique_id=821734072]
+[node name="PauseExitButton" type="Button" parent="HUDLayer/PauseOverlay/CenterContainer/PausePanel/VBoxContainer"]
 layout_mode = 2
 text = "Exit"
 
-[node name="InfoPopup" parent="." unique_id=431220943 instance=ExtResource("3_info_popup")]
+[node name="InfoPopup" parent="HUDLayer" instance=ExtResource("6_info_popup")]
 visible = false
-layout_mode = 1
 
-[node name="ConfirmPopup" parent="." unique_id=1611763330 instance=ExtResource("4_confirm_popup")]
+[node name="ConfirmPopup" parent="HUDLayer" instance=ExtResource("7_confirm_popup")]
 visible = false
-layout_mode = 1

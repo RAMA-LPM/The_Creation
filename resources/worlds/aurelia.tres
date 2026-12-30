@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="WorldData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/world_data.gd" id="1_world_data"]
+
+[resource]
+script = ExtResource("1_world_data")
+world_id = "preview_aurelia"
+world_name = "Aurelia"
+environment_type = "Grassland"
+description = "A temperate expanse of emerald basins and amber plains orbiting the Core. Ready for future life simulation."
+primary_color = Color(0.16, 0.48, 0.36, 1)
+secondary_color = Color(0.68, 0.66, 0.32, 1)
+atmosphere_color = Color(0.46, 0.86, 0.78, 1)
+radius = 56.0
+has_ring = false
+seed_offset = 1.7
+void_position = Vector2(-315, -110)
+orbit_bob_amplitude = 7.0
+orbit_bob_speed = 0.72
+phase_offset = 0.2
+development_status = "Dormant"
+temperature_label = "Moderate"
+water_label = "Medium"
+fertility_label = "High"
+world_age = 0
+population = 0
+is_preview = true

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="WorldData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/world_data.gd" id="1_world_data"]
+
+[resource]
+script = ExtResource("1_world_data")
+world_id = "preview_borealis"
+world_name = "Borealis"
+environment_type = "Frozen Land"
+description = "A quiet glacial world veined with indigo fissures and framed by a faint frost ring."
+primary_color = Color(0.26, 0.38, 0.56, 1)
+secondary_color = Color(0.76, 0.86, 0.96, 1)
+atmosphere_color = Color(0.68, 0.84, 1, 1)
+radius = 52.0
+has_ring = true
+ring_color = Color(0.78, 0.88, 1, 0.36)
+seed_offset = 42.1
+void_position = Vector2(265, 165)
+orbit_bob_amplitude = 6.5
+orbit_bob_speed = 0.68
+phase_offset = 4.7
+development_status = "Dormant"
+temperature_label = "Very Low"
+water_label = "Medium"
+fertility_label = "Low"
+world_age = 0
+population = 0
+is_preview = true

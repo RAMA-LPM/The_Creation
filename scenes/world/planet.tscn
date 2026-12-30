@@ -1,0 +1,50 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/planet.gd" id="1_planet"]
+[ext_resource type="Theme" path="res://resources/themes/base_theme.tres" id="2_theme"]
+
+[node name="Planet" type="Node2D"]
+script = ExtResource("1_planet")
+
+[node name="PlanetDisc" type="ColorRect" parent="."]
+offset_left = -54.0
+offset_top = -54.0
+offset_right = 54.0
+offset_bottom = 54.0
+mouse_filter = 2
+color = Color(1, 1, 1, 1)
+
+[node name="LabelAnchor" type="VBoxContainer" parent="."]
+offset_left = -90.0
+offset_top = 68.0
+offset_right = 90.0
+offset_bottom = 112.0
+mouse_filter = 2
+theme = ExtResource("2_theme")
+theme_override_constants/separation = 0
+
+[node name="NameLabel" type="Label" parent="LabelAnchor"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 15
+text = "World"
+horizontal_alignment = 1
+
+[node name="StatusLabel" type="Label" parent="LabelAnchor"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.78, 0.96, 0.9)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 11
+text = "Dormant"
+horizontal_alignment = 1
+
+[node name="PickArea" type="Area2D" parent="."]
+monitoring = false
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PickArea"]

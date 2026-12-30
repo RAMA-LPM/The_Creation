@@ -1,0 +1,182 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/world_panel.gd" id="1_panel"]
+[ext_resource type="Theme" path="res://resources/themes/base_theme.tres" id="2_theme"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_world_panel"]
+content_margin_left = 20.0
+content_margin_top = 20.0
+content_margin_right = 20.0
+content_margin_bottom = 20.0
+bg_color = Color(0.068, 0.088, 0.14, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.32, 0.45, 0.68, 0.9)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[node name="WorldPanel" type="PanelContainer"]
+custom_minimum_size = Vector2(310, 0)
+theme = ExtResource("2_theme")
+theme_override_styles/panel = SubResource("StyleBoxFlat_world_panel")
+script = ExtResource("1_panel")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderRow" type="HBoxContainer" parent="VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ColorSwatch" type="ColorRect" parent="VBoxContainer/HeaderRow"]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+size_flags_vertical = 4
+color = Color(0.45, 0.82, 0.96, 1)
+
+[node name="TitleColumn" type="VBoxContainer" parent="VBoxContainer/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="NameLabel" type="Label" parent="VBoxContainer/HeaderRow/TitleColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 20
+text = "World Name"
+
+[node name="EnvLabel" type="Label" parent="VBoxContainer/HeaderRow/TitleColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.76, 0.95, 1)
+theme_override_font_sizes/font_size = 13
+text = "Environment"
+
+[node name="StatusLabel" type="Label" parent="VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.86, 1, 0.95)
+theme_override_font_sizes/font_size = 13
+text = "Status: Dormant"
+
+[node name="HSeparator" type="HSeparator" parent="VBoxContainer"]
+layout_mode = 2
+
+[node name="DescriptionLabel" type="Label" parent="VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "World description."
+autowrap_mode = 3
+
+[node name="StatsGrid" type="GridContainer" parent="VBoxContainer"]
+layout_mode = 2
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="SizeKey" type="Label" parent="VBoxContainer/StatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.64, 0.72, 0.84, 1)
+theme_override_font_sizes/font_size = 14
+text = "Size"
+
+[node name="SizeValue" type="Label" parent="VBoxContainer/StatsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
+text = "54 u"
+horizontal_alignment = 2
+
+[node name="TempKey" type="Label" parent="VBoxContainer/StatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.64, 0.72, 0.84, 1)
+theme_override_font_sizes/font_size = 14
+text = "Temperature"
+
+[node name="TempValue" type="Label" parent="VBoxContainer/StatsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.96, 0.75, 0.45, 1)
+theme_override_font_sizes/font_size = 14
+text = "Moderate"
+horizontal_alignment = 2
+
+[node name="WaterKey" type="Label" parent="VBoxContainer/StatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.64, 0.72, 0.84, 1)
+theme_override_font_sizes/font_size = 14
+text = "Water Level"
+
+[node name="WaterValue" type="Label" parent="VBoxContainer/StatsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.52, 0.84, 0.98, 1)
+theme_override_font_sizes/font_size = 14
+text = "Medium"
+horizontal_alignment = 2
+
+[node name="FertilityKey" type="Label" parent="VBoxContainer/StatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.64, 0.72, 0.84, 1)
+theme_override_font_sizes/font_size = 14
+text = "Fertility"
+
+[node name="FertilityValue" type="Label" parent="VBoxContainer/StatsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.56, 0.88, 0.64, 1)
+theme_override_font_sizes/font_size = 14
+text = "High"
+horizontal_alignment = 2
+
+[node name="AgeKey" type="Label" parent="VBoxContainer/StatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.64, 0.72, 0.84, 1)
+theme_override_font_sizes/font_size = 14
+text = "World Age"
+
+[node name="AgeValue" type="Label" parent="VBoxContainer/StatsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
+text = "0 yr"
+horizontal_alignment = 2
+
+[node name="PopKey" type="Label" parent="VBoxContainer/StatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.64, 0.72, 0.84, 1)
+theme_override_font_sizes/font_size = 14
+text = "Population"
+
+[node name="PopValue" type="Label" parent="VBoxContainer/StatsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
+text = "0"
+horizontal_alignment = 2
+
+[node name="PreviewNote" type="Label" parent="VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.54, 0.62, 0.76, 0.85)
+theme_override_font_sizes/font_size = 11
+text = "Preview stats — creation & simulation arrive in Layers 3–5."
+autowrap_mode = 3
+
+[node name="ButtonColumn" type="VBoxContainer" parent="VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="FocusButton" type="Button" parent="VBoxContainer/ButtonColumn"]
+layout_mode = 2
+text = "Focus Camera"
+
+[node name="EnterWorldButton" type="Button" parent="VBoxContainer/ButtonColumn"]
+layout_mode = 2
+text = "Enter World View"
+
+[node name="CloseButton" type="Button" parent="VBoxContainer/ButtonColumn"]
+layout_mode = 2
+text = "Close"
