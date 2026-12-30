@@ -6,13 +6,12 @@ extends Control
 signal return_to_void_requested
 
 const TILESET_PATH := "res://resources/tilesets/world_biome_tileset.tres"
-const MIN_ZOOM := 0.75
-const MAX_ZOOM := 3.0
-const ZOOM_STEP := 0.2
+const ZOOM_LEVELS: Array[int] = [1, 2, 3]
 const MAP_PIXEL_W := SurfaceGenerator.MAP_WIDTH * 16.0
 const MAP_PIXEL_H := SurfaceGenerator.MAP_HEIGHT * 16.0
 
 var active_world: WorldData
+var _zoom_index: int = 0
 var _map_zoom: float = 1.0
 var _map_pan: Vector2 = Vector2.ZERO
 var _is_dragging: bool = false
@@ -42,8 +41,8 @@ var _last_drag_pos: Vector2 = Vector2.ZERO
 
 func _ready() -> void:
 	return_button.pressed.connect(_on_return_pressed)
-	zoom_out_button.pressed.connect(func() -> void: _set_map_zoom(_map_zoom / (1.0 + ZOOM_STEP)))
-	zoom_in_button.pressed.connect(func() -> void: _set_map_zoom(_map_zoom * (1.0 + ZOOM_STEP)))
+	zoom_out_button.pressed.connect(func() -> void: _step_zoom(-1))
+	zoom_in_button.pressed.connect(func() -> void: _step_zoom(1))
 	reset_map_button.pressed.connect(reset_map_view)
 	map_viewport.gui_input.connect(_on_map_gui_input)
 	map_viewport.resized.connect(_apply_map_transform)
@@ -91,12 +90,8 @@ func get_rendered_tile_count() -> int:
 
 func reset_map_view() -> void:
 	_map_pan = Vector2.ZERO
-	var vp := map_viewport.size
-	if vp.x > 0.0 and vp.y > 0.0:
-		var fit := minf(vp.x / MAP_PIXEL_W, vp.y / MAP_PIXEL_H)
-		_map_zoom = clampf(fit, MIN_ZOOM, 1.0)
-	else:
-		_map_zoom = 0.9
+	_zoom_index = 0
+	_map_zoom = float(ZOOM_LEVELS[_zoom_index])
 	_apply_map_transform()
 
 
@@ -116,8 +111,9 @@ func _populate_surface_map(data: WorldData) -> void:
 			idx += 1
 
 
-func _set_map_zoom(value: float) -> void:
-	_map_zoom = clampf(value, MIN_ZOOM, MAX_ZOOM)
+func _step_zoom(delta_idx: int) -> void:
+	_zoom_index = clampi(_zoom_index + delta_idx, 0, ZOOM_LEVELS.size() - 1)
+	_map_zoom = float(ZOOM_LEVELS[_zoom_index])
 	_apply_map_transform()
 
 
@@ -141,10 +137,10 @@ func _on_map_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
-			_set_map_zoom(_map_zoom * (1.0 + ZOOM_STEP))
+			_step_zoom(1)
 			map_viewport.accept_event()
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
-			_set_map_zoom(_map_zoom / (1.0 + ZOOM_STEP))
+			_step_zoom(-1)
 			map_viewport.accept_event()
 		elif mb.button_index == MOUSE_BUTTON_LEFT or mb.button_index == MOUSE_BUTTON_MIDDLE or mb.button_index == MOUSE_BUTTON_RIGHT:
 			_is_dragging = mb.pressed

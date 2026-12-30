@@ -26,3 +26,14 @@ Mengimplementasikan mekanik penciptaan dan pengelolaan banyak dunia (6 lingkunga
 - **Layer 2 Smoke Test:** `65 checks, 0 failures`.
 - **Layer 3 Smoke Test (`tests/layer3_smoke_test.tscn`):** `47 checks, 0 failures` (6 preset lingkungan, determinisme `SurfaceGenerator` per seed, `TileSet` 16×16, validasi nama kosong, ID unik, bebas overlap, isolasi dictionary resource, alur UI `CreateWorldPopup`, spawn planet live, `RenameWorldPopup` propagasi penuh, dan render `64×40` tile di `TileMapLayer`).
 - **Audit Visual Windowed (`OpenGL Compatibility`, `1280x720`):** Seluruh layar Void, `WorldListPanel`, `CreateWorldPopup`, `WorldPanel`, dan peta pixel art untuk `Grassland`, `Forest`, `Desert`, `Ocean`, dan `Frozen Land` telah diperiksa; perbaikan diterapkan pada tinggi `WorldPanel`, distribusi elevasi `SurfaceGenerator`, dan fit zoom awal `WorldView`.
+
+## 4. Layer 3.1 — Pixel-Art Foundation Lock (`gd-pixel-art`)
+- **Palet terkunci bersama:** `resources/palettes/world_palette.hex` (34 warna, arah cahaya konsisten top-left).
+- **Guard konfigurasi:** `docs/design/gd.config.json` (`*assets/tiles/*`: `tile: 16`, `max_colors: 8`, `orphan_permille: 2`).
+- **Script bake reprodusibel di repo:** `tools/generate_world_tileset.py`.
+- **Hasil `pixel_check.py --strict`:**
+  - Sebelum: `87 colours · orphans 65.4‰` (noise acak, pola gunung berulang, zoom awal `91%`).
+  - Sesudah: **`34 colours · orphans 0.7‰ · 0 problems · 0 notes`**.
+- **Zoom integer pixel-perfect:** Ukuran peta diubah ke **`56×34`** (`896×544px`) sehingga `World View` tampil penuh pada zoom bulat **`100%` / `200%` / `300%`**, dan pola garis bata pada gunung/mesa telah diganti menjadi klaster batu organik.
+- **Masih dapat dikembangkan nanti:** Transisi tepi pantai/bioma masih berbentuk grid kotak (`16×16`), sedangkan unit, pohon terpisah, dan bangunan bertumbuh hadir di Layers 5–9.
+- **Verifikasi ulang setelah Layer 3.1:** `check_godot_project.py` (`0 errors, 0 warnings`), `check_scripts_compile.gd` (`29/29`), Layer 1 (`38/38`), Layer 2 (`65/65`), Layer 3 (`47/47`), `shader_audit.py` (`0 problems · 0 notes`).

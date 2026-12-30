@@ -129,7 +129,7 @@ func _run_tests() -> void:
 	game.world_panel.enter_button.pressed.emit()
 	await _wait_frames(3)
 	_assert_true(game.is_in_world_view(), "Entered WorldView for created world.")
-	_assert_true(game.world_view.get_rendered_tile_count() == SurfaceGenerator.MAP_WIDTH * SurfaceGenerator.MAP_HEIGHT, "TileMapLayer renders all 64x40 tiles.")
+	_assert_true(game.world_view.get_rendered_tile_count() == SurfaceGenerator.MAP_WIDTH * SurfaceGenerator.MAP_HEIGHT, "TileMapLayer renders all 56x34 tiles.")
 	_assert_true(game.world_view.title_label.text == "Ironspire", "WorldView title reflects renamed world.")
 
 	# Restore clean starter state for subsequent runs

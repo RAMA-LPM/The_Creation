@@ -1,11 +1,12 @@
 extends RefCounted
 class_name SurfaceGenerator
 
-## Pure deterministic 2D biome map generator (64x40 tiles) for World View.
+## Pure deterministic 2D biome map generator (56x34 tiles) for World View.
+## 56x34 x 16px = 896x544px fits 1280x720 MapViewport at exact 1x integer pixel zoom.
 ## Separate from rendering so seeds can be swept and verified headlessly.
 
-const MAP_WIDTH := 64
-const MAP_HEIGHT := 40
+const MAP_WIDTH := 56
+const MAP_HEIGHT := 34
 
 # Atlas tile coordinates matching assets/tiles/world_biome_tiles.png (8x2 grid, 16x16 px)
 const TILE_DEEP_OCEAN := Vector2i(0, 0)
@@ -107,10 +108,10 @@ static func _pick_tile(env_type: String, elev: float, moist: float, roll: float)
 				return TILE_ICE_SHELF if moist > 0.40 else TILE_SHALLOW_WATER
 			if elev < 0.09:
 				return TILE_TUNDRA
-			if elev > 0.45:
+			if elev > 0.58 or (elev > 0.48 and roll > 0.80):
 				return TILE_SNOW_PEAK
-			if elev > 0.36:
-				return TILE_MOUNTAIN if roll > 0.40 else TILE_SNOW_PEAK
+			if elev > 0.38:
+				return TILE_MOUNTAIN
 			if moist > 0.55 and elev < 0.28:
 				return TILE_PINE_FOREST
 			return TILE_SNOW if roll > 0.28 else TILE_TUNDRA
@@ -122,7 +123,7 @@ static func _pick_tile(env_type: String, elev: float, moist: float, roll: float)
 				return TILE_SHALLOW_WATER
 			if elev < 0.05:
 				return TILE_SAND
-			if elev > 0.40:
+			if elev > 0.56 or (elev > 0.44 and roll > 0.78):
 				return TILE_SNOW_PEAK
 			if elev > 0.27:
 				return TILE_MOUNTAIN
@@ -137,9 +138,9 @@ static func _pick_tile(env_type: String, elev: float, moist: float, roll: float)
 				return TILE_SHALLOW_WATER
 			if elev < 0.06:
 				return TILE_SAND
-			if elev > 0.46:
+			if elev > 0.58 or (elev > 0.48 and roll > 0.80):
 				return TILE_SNOW_PEAK
-			if elev > 0.35:
+			if elev > 0.37:
 				return TILE_MOUNTAIN
 			if moist > 0.38:
 				return TILE_FOREST if roll > 0.32 else TILE_PINE_FOREST
@@ -165,9 +166,9 @@ static func _pick_tile(env_type: String, elev: float, moist: float, roll: float)
 				return TILE_SHALLOW_WATER
 			if elev < 0.06:
 				return TILE_SAND
-			if elev > 0.47:
+			if elev > 0.58 or (elev > 0.48 and roll > 0.80):
 				return TILE_SNOW_PEAK
-			if elev > 0.36:
+			if elev > 0.38:
 				return TILE_MOUNTAIN
 			if moist > 0.62:
 				return TILE_FOREST

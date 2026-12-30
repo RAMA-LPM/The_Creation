@@ -1,0 +1,23 @@
+{
+  "pixel_art": {
+    "exclude": ["*raw/*", "*temp/*", ".godot/*", ".agents/*"],
+    "rules": [
+      {
+        "_note": "16x16 World View biome tileset (locked 34-color palette, clean low-noise clusters)",
+        "match": "*assets/tiles/*",
+        "tile": 16,
+        "max_colors": 8,
+        "orphan_permille": 2
+      },
+      {
+        "_note": "Future pixel-art buildings & sprites (Layers 5-9)",
+        "match": "*assets/sprites/*",
+        "max_colors": 16,
+        "orphan_permille": 30
+      }
+    ]
+  },
+  "shaders": {
+    "style": "smooth"
+  }
+}
