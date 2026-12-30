@@ -1,6 +1,6 @@
 extends Control
 
-## Game Scene integrating the Primordial Void, World View, HUD, and navigation popups.
+## Game Scene integrating Primordial Void, World Creation/Management, pixel-art World View, and Layer 1–3 UI.
 
 enum PendingConfirmAction {
 	NONE,
@@ -13,7 +13,10 @@ var _in_world_view: bool = false
 
 @onready var primordial_void: Node2D = $PrimordialVoid
 @onready var world_view: Control = $HUDLayer/WorldView
+@onready var world_list_panel: PanelContainer = $HUDLayer/WorldListPanel
 @onready var world_panel: PanelContainer = $HUDLayer/WorldPanel
+@onready var create_world_popup: Control = $HUDLayer/CreateWorldPopup
+@onready var rename_world_popup: Control = $HUDLayer/RenameWorldPopup
 @onready var view_badge_label: Label = $HUDLayer/TopBar/HBoxContainer/ViewBadgeLabel
 @onready var camera_controls: Control = $HUDLayer/CameraControls
 @onready var zoom_out_button: Button = $HUDLayer/CameraControls/HBoxContainer/ZoomOutButton
@@ -36,6 +39,8 @@ func _ready() -> void:
 	pause_overlay.visible = false
 	world_view.visible = false
 	world_panel.visible = false
+	create_world_popup.visible = false
+	rename_world_popup.visible = false
 	view_badge_label.text = "Primordial Void"
 
 	menu_button.pressed.connect(_on_toggle_pause_menu)
@@ -56,8 +61,18 @@ func _ready() -> void:
 	primordial_void.enter_world_requested.connect(_on_enter_world_view)
 	primordial_void.camera_zoom_changed.connect(_on_camera_zoom_changed)
 
+	world_list_panel.create_world_requested.connect(_on_open_create_world)
+	world_list_panel.world_chosen.connect(_on_world_chosen_from_list)
+
+	create_world_popup.world_created.connect(_on_world_created)
+	create_world_popup.cancelled.connect(_on_modal_closed)
+
+	rename_world_popup.world_renamed.connect(_on_world_renamed)
+	rename_world_popup.cancelled.connect(_on_modal_closed)
+
 	world_panel.focus_requested.connect(_on_focus_selected_world)
 	world_panel.enter_world_requested.connect(_on_panel_enter_world)
+	world_panel.rename_requested.connect(_on_open_rename_world)
 	world_panel.close_requested.connect(_on_world_panel_closed)
 
 	world_view.return_to_void_requested.connect(_on_return_to_void)
@@ -65,12 +80,14 @@ func _ready() -> void:
 	zoom_out_button.pressed.connect(_on_zoom_out_pressed)
 	zoom_in_button.pressed.connect(_on_zoom_in_pressed)
 	reset_view_button.pressed.connect(_on_reset_view_pressed)
+
+	_refresh_world_list()
 	_sync_void_input_state()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_pause_menu"):
-		if confirm_popup.visible or info_popup.visible:
+		if confirm_popup.visible or info_popup.visible or create_world_popup.visible or rename_world_popup.visible:
 			return
 		_on_toggle_pause_menu()
 		var viewport := get_viewport()
@@ -89,6 +106,7 @@ func enter_world_view(data: WorldData) -> void:
 	world_view.display_world(data)
 	world_view.visible = true
 	world_panel.visible = false
+	world_list_panel.visible = false
 	camera_controls.visible = false
 	view_badge_label.text = "World View — %s" % data.world_name
 	_sync_void_input_state()
@@ -97,26 +115,80 @@ func enter_world_view(data: WorldData) -> void:
 func return_to_void() -> void:
 	_in_world_view = false
 	world_view.visible = false
+	world_list_panel.visible = true
 	camera_controls.visible = true
 	view_badge_label.text = "Primordial Void"
 	var selected: WorldData = primordial_void.get_selected_world()
 	if selected != null:
 		world_panel.show_world(selected)
+	_refresh_world_list()
 	_sync_void_input_state()
 
 
+func _refresh_world_list() -> void:
+	world_list_panel.refresh_worlds(WorldManager.get_all_worlds(), primordial_void.selected_world_id)
+
+
 func _sync_void_input_state() -> void:
-	var blocked := _in_world_view or pause_overlay.visible or confirm_popup.visible or info_popup.visible
+	var blocked := (
+		_in_world_view
+		or pause_overlay.visible
+		or confirm_popup.visible
+		or info_popup.visible
+		or create_world_popup.visible
+		or rename_world_popup.visible
+	)
 	primordial_void.set_input_enabled(not blocked)
+
+
+func _on_open_create_world() -> void:
+	create_world_popup.open_popup()
+	_sync_void_input_state()
+
+
+func _on_world_created(data: WorldData) -> void:
+	_refresh_world_list()
+	if data != null:
+		primordial_void.select_world_by_id(data.world_id, true)
+	_sync_void_input_state()
+
+
+func _on_world_chosen_from_list(world_id: String) -> void:
+	primordial_void.select_world_by_id(world_id, true)
+
+
+func _on_open_rename_world() -> void:
+	var selected: WorldData = primordial_void.get_selected_world()
+	if selected == null:
+		return
+	rename_world_popup.open_for_world(selected)
+	_sync_void_input_state()
+
+
+func _on_world_renamed(world_id: String, new_name: String) -> void:
+	_refresh_world_list()
+	var selected: WorldData = primordial_void.get_selected_world()
+	if selected != null and selected.world_id == world_id:
+		world_panel.show_world(selected)
+		if _in_world_view:
+			world_view.update_world_labels(selected)
+			view_badge_label.text = "World View — %s" % new_name
+	_sync_void_input_state()
+
+
+func _on_modal_closed() -> void:
+	_sync_void_input_state()
 
 
 func _on_world_selected(data: WorldData) -> void:
 	if not _in_world_view:
 		world_panel.show_world(data)
+	_refresh_world_list()
 
 
 func _on_world_deselected() -> void:
 	world_panel.hide_panel()
+	_refresh_world_list()
 
 
 func _on_focus_selected_world() -> void:

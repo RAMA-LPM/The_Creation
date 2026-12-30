@@ -1,8 +1,8 @@
 extends Resource
 class_name WorldData
 
-## Data resource representing a world displayed in the Primordial Void.
-## Preview fields populate Layer 2 visualization and prepare for Layer 3 World Creation.
+## Data resource representing a world displayed in the Primordial Void and World View.
+## Extended in Layer 3 with numeric attributes, resources, and deterministic surface_seed.
 
 @export var world_id: String = ""
 @export var world_name: String = "Unnamed World"
@@ -17,6 +17,7 @@ class_name WorldData
 @export var has_ring: bool = false
 @export var ring_color: Color = Color(0.75, 0.86, 1.0, 0.48)
 @export var seed_offset: float = 0.0
+@export var surface_seed: int = 1001
 
 @export_group("Void Placement")
 @export var void_position: Vector2 = Vector2.ZERO
@@ -24,11 +25,20 @@ class_name WorldData
 @export var orbit_bob_speed: float = 0.75
 @export var phase_offset: float = 0.0
 
-@export_group("Status & Preview Stats")
+@export_group("Attributes & Status")
 @export var development_status: String = "Dormant"
 @export var temperature_label: String = "Moderate"
 @export var water_label: String = "Medium"
 @export var fertility_label: String = "High"
+@export var temperature_c: float = 20.0
+@export var water_level: float = 55.0
+@export var fertility: float = 80.0
+@export var resources: Dictionary = {
+	"food": 100.0,
+	"water": 100.0,
+	"minerals": 60.0,
+	"biological": 50.0,
+}
 @export var world_age: int = 0
 @export var population: int = 0
 @export var is_preview: bool = true

@@ -26,7 +26,9 @@ var _input_enabled: bool = true
 
 func _ready() -> void:
 	void_camera.zoom_changed.connect(_on_camera_zoom_changed)
-	_spawn_initial_worlds()
+	WorldManager.world_created.connect(_on_world_created)
+	WorldManager.world_renamed.connect(_on_world_renamed)
+	_spawn_all_worlds()
 
 
 func _process(_delta: float) -> void:
@@ -61,11 +63,7 @@ func set_input_enabled(enabled: bool) -> void:
 
 
 func get_worlds() -> Array[WorldData]:
-	var result: Array[WorldData] = []
-	for data in initial_worlds:
-		if data != null:
-			result.append(data)
-	return result
+	return WorldManager.get_all_worlds()
 
 
 func get_selected_world() -> WorldData:
@@ -137,21 +135,35 @@ func reset_camera() -> void:
 	void_camera.reset_view()
 
 
-func _spawn_initial_worlds() -> void:
+func _spawn_all_worlds() -> void:
 	for child in planets_container.get_children():
 		child.queue_free()
 	_planet_nodes.clear()
 
-	for data in initial_worlds:
-		if data == null:
-			continue
-		var planet_node := PLANET_SCENE.instantiate()
-		planets_container.add_child(planet_node)
-		planet_node.setup(data)
-		planet_node.clicked.connect(_on_planet_clicked)
-		planet_node.double_clicked.connect(_on_planet_double_clicked)
-		planet_node.hovered.connect(_on_planet_hovered)
-		_planet_nodes[data.world_id] = planet_node
+	for data in WorldManager.get_all_worlds():
+		_add_planet_node(data)
+
+
+func _add_planet_node(data: WorldData) -> void:
+	if data == null or _planet_nodes.has(data.world_id):
+		return
+	var planet_node := PLANET_SCENE.instantiate()
+	planets_container.add_child(planet_node)
+	planet_node.setup(data)
+	planet_node.clicked.connect(_on_planet_clicked)
+	planet_node.double_clicked.connect(_on_planet_double_clicked)
+	planet_node.hovered.connect(_on_planet_hovered)
+	_planet_nodes[data.world_id] = planet_node
+
+
+func _on_world_created(data: WorldData) -> void:
+	_add_planet_node(data)
+
+
+func _on_world_renamed(world_id: String, new_name: String) -> void:
+	if _planet_nodes.has(world_id):
+		var planet_node: Node2D = _planet_nodes[world_id]
+		planet_node.name_label.text = new_name
 
 
 func _on_planet_clicked(data: WorldData) -> void:

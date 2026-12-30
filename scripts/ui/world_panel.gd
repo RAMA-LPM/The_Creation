@@ -4,6 +4,7 @@ extends PanelContainer
 
 signal focus_requested
 signal enter_world_requested
+signal rename_requested
 signal close_requested
 
 var active_world: WorldData
@@ -19,8 +20,10 @@ var active_world: WorldData
 @onready var fertility_value: Label = $VBoxContainer/StatsGrid/FertilityValue
 @onready var age_value: Label = $VBoxContainer/StatsGrid/AgeValue
 @onready var pop_value: Label = $VBoxContainer/StatsGrid/PopValue
+@onready var seed_value: Label = $VBoxContainer/StatsGrid/SeedValue
 @onready var focus_button: Button = $VBoxContainer/ButtonColumn/FocusButton
 @onready var enter_button: Button = $VBoxContainer/ButtonColumn/EnterWorldButton
+@onready var rename_button: Button = $VBoxContainer/ButtonColumn/RenameButton
 @onready var close_button: Button = $VBoxContainer/ButtonColumn/CloseButton
 
 
@@ -28,6 +31,7 @@ func _ready() -> void:
 	visible = false
 	focus_button.pressed.connect(func() -> void: focus_requested.emit())
 	enter_button.pressed.connect(func() -> void: enter_world_requested.emit())
+	rename_button.pressed.connect(func() -> void: rename_requested.emit())
 	close_button.pressed.connect(func() -> void: close_requested.emit())
 
 
@@ -47,6 +51,7 @@ func show_world(data: WorldData) -> void:
 	fertility_value.text = data.fertility_label
 	age_value.text = "%d yr" % data.world_age
 	pop_value.text = str(data.population)
+	seed_value.text = str(data.surface_seed)
 	visible = true
 
 

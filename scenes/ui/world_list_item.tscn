@@ -1,0 +1,58 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/world_list_item.gd" id="1_item"]
+[ext_resource type="Theme" path="res://resources/themes/base_theme.tres" id="2_theme"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_row"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.09, 0.12, 0.19, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.24, 0.34, 0.52, 0.72)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="WorldListItem" type="PanelContainer"]
+theme = ExtResource("2_theme")
+theme_override_styles/panel = SubResource("StyleBoxFlat_row")
+script = ExtResource("1_item")
+
+[node name="HBoxContainer" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ColorSwatch" type="ColorRect" parent="HBoxContainer"]
+custom_minimum_size = Vector2(14, 14)
+layout_mode = 2
+size_flags_vertical = 4
+color = Color(0.46, 0.82, 0.96, 1)
+
+[node name="TextColumn" type="VBoxContainer" parent="HBoxContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="NameLabel" type="Label" parent="HBoxContainer/TextColumn"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "World"
+text_overrun_behavior = 3
+
+[node name="EnvLabel" type="Label" parent="HBoxContainer/TextColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.72, 0.9, 0.9)
+theme_override_font_sizes/font_size = 11
+text = "Grassland"
+
+[node name="SelectButton" type="Button" parent="HBoxContainer"]
+custom_minimum_size = Vector2(62, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "View"

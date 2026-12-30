@@ -4,10 +4,10 @@
 [ext_resource type="Theme" path="res://resources/themes/base_theme.tres" id="2_theme"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_world_panel"]
-content_margin_left = 20.0
-content_margin_top = 20.0
-content_margin_right = 20.0
-content_margin_bottom = 20.0
+content_margin_left = 18.0
+content_margin_top = 14.0
+content_margin_right = 18.0
+content_margin_bottom = 14.0
 bg_color = Color(0.068, 0.088, 0.14, 0.96)
 border_width_left = 1
 border_width_top = 1
@@ -27,7 +27,7 @@ script = ExtResource("1_panel")
 
 [node name="VBoxContainer" type="VBoxContainer" parent="."]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
 
 [node name="HeaderRow" type="HBoxContainer" parent="VBoxContainer"]
 layout_mode = 2
@@ -158,16 +158,29 @@ theme_override_font_sizes/font_size = 14
 text = "0"
 horizontal_alignment = 2
 
+[node name="SeedKey" type="Label" parent="VBoxContainer/StatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.64, 0.72, 0.84, 1)
+theme_override_font_sizes/font_size = 14
+text = "Map Seed"
+
+[node name="SeedValue" type="Label" parent="VBoxContainer/StatsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
+text = "1001"
+horizontal_alignment = 2
+
 [node name="PreviewNote" type="Label" parent="VBoxContainer"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.54, 0.62, 0.76, 0.85)
 theme_override_font_sizes/font_size = 11
-text = "Preview stats — creation & simulation arrive in Layers 3–5."
+text = "Resources, time & life simulation unlock in Layers 4–5."
 autowrap_mode = 3
 
 [node name="ButtonColumn" type="VBoxContainer" parent="VBoxContainer"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 5
 
 [node name="FocusButton" type="Button" parent="VBoxContainer/ButtonColumn"]
 layout_mode = 2
@@ -176,6 +189,10 @@ text = "Focus Camera"
 [node name="EnterWorldButton" type="Button" parent="VBoxContainer/ButtonColumn"]
 layout_mode = 2
 text = "Enter World View"
+
+[node name="RenameButton" type="Button" parent="VBoxContainer/ButtonColumn"]
+layout_mode = 2
+text = "Rename World"
 
 [node name="CloseButton" type="Button" parent="VBoxContainer/ButtonColumn"]
 layout_mode = 2
