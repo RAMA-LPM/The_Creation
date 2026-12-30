@@ -1,0 +1,20 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# Export outputs
+builds/
+*.pck
+*.exe
+
+# Temporary / local OS files
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+
+# Local-only workspace files
+.agents/
+AGENTS.md
+documentation/agent_skills_setup.md
+New Text Document.txt

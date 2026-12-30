@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://dq2mk74c3ljg0"]
+
+[ext_resource type="Script" uid="uid://djc5pfgi78hw0" path="res://tests/layer1_smoke_test.gd" id="1_test"]
+
+[node name="Layer1SmokeTest" type="Node" unique_id=1117715435]
+script = ExtResource("1_test")

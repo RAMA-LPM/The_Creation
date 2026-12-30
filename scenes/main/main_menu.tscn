@@ -1,0 +1,135 @@
+[gd_scene format=3 uid="uid://dny1austnabgu"]
+
+[ext_resource type="Script" uid="uid://ctks85sg2d4ch" path="res://scripts/ui/main_menu.gd" id="1_script"]
+[ext_resource type="Theme" uid="uid://jen2aog4kgo5" path="res://resources/themes/base_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://scenes/ui/info_popup.tscn" id="3_info_popup"]
+[ext_resource type="PackedScene" path="res://scenes/ui/confirm_popup.tscn" id="4_confirm_popup"]
+
+[node name="MainMenu" type="Control" unique_id=1114740408]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_script")
+
+[node name="Background" type="ColorRect" parent="." unique_id=117493124]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.035, 0.043, 0.075, 1)
+
+[node name="CenterContainer" type="CenterContainer" parent="." unique_id=1617814137]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MenuPanel" type="PanelContainer" parent="CenterContainer" unique_id=846428224]
+custom_minimum_size = Vector2(460, 0)
+layout_mode = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/MenuPanel" unique_id=1753298971]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="HeaderBox" type="VBoxContainer" parent="CenterContainer/MenuPanel/VBoxContainer" unique_id=1777799319]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TitleLabel" type="Label" parent="CenterContainer/MenuPanel/VBoxContainer/HeaderBox" unique_id=1293262418]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 28
+text = "PRIMORDIAL"
+horizontal_alignment = 1
+
+[node name="SubtitleLabel" type="Label" parent="CenterContainer/MenuPanel/VBoxContainer/HeaderBox" unique_id=226413102]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.72, 0.92, 1)
+theme_override_font_sizes/font_size = 15
+text = "THE VOID ARCHITECT"
+horizontal_alignment = 1
+
+[node name="Divider" type="HSeparator" parent="CenterContainer/MenuPanel/VBoxContainer" unique_id=1842648870]
+layout_mode = 2
+
+[node name="ButtonList" type="VBoxContainer" parent="CenterContainer/MenuPanel/VBoxContainer" unique_id=893376425]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="NewGameButton" type="Button" parent="CenterContainer/MenuPanel/VBoxContainer/ButtonList" unique_id=946708444]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "New Game"
+
+[node name="ContinueButton" type="Button" parent="CenterContainer/MenuPanel/VBoxContainer/ButtonList" unique_id=1348888366]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Continue"
+
+[node name="SettingsButton" type="Button" parent="CenterContainer/MenuPanel/VBoxContainer/ButtonList" unique_id=302866905]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Settings"
+
+[node name="CreditsButton" type="Button" parent="CenterContainer/MenuPanel/VBoxContainer/ButtonList" unique_id=1572112729]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Credits"
+
+[node name="ExitButton" type="Button" parent="CenterContainer/MenuPanel/VBoxContainer/ButtonList" unique_id=312941604]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Exit"
+
+[node name="SafeMargin" type="MarginContainer" parent="." unique_id=1825914964]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 16
+
+[node name="Footer" type="HBoxContainer" parent="SafeMargin" unique_id=1395492475]
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+
+[node name="HintLabel" type="Label" parent="SafeMargin/Footer" unique_id=278664957]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.54, 0.62, 0.76, 0.85)
+theme_override_font_sizes/font_size = 13
+text = "F11: Toggle Fullscreen"
+
+[node name="Spacer" type="Control" parent="SafeMargin/Footer" unique_id=1310111703]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="VersionLabel" type="Label" parent="SafeMargin/Footer" unique_id=666146659]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.54, 0.62, 0.76, 0.85)
+theme_override_font_sizes/font_size = 13
+text = "v0.1.0"
+horizontal_alignment = 2
+
+[node name="InfoPopup" parent="." unique_id=126557353 instance=ExtResource("3_info_popup")]
+visible = false
+layout_mode = 1
+
+[node name="ConfirmPopup" parent="." unique_id=1587475405 instance=ExtResource("4_confirm_popup")]
+visible = false
+layout_mode = 1
