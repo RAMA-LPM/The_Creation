@@ -36,7 +36,10 @@ const MAX_SETTLEMENTS := 5
 @export var species_name: String = ""
 @export var archetype: String = "Human"
 @export var banner_color: Color = Color("#e8c49e")
-@export var civ_path: String = ""  # Reserved for Layer 9 (Magic, Cultivation, Tech, Biology, etc.)
+@export var civ_path: String = ""  # Layer 9 base path or hybrid path
+@export var is_hybrid: bool = false
+@export var parent_civ_ids: Array[String] = []
+@export var parent_paths: Array[String] = []
 @export var guidance: String = "Balanced"  # Layer 8 Divine Guidance priority
 
 @export_group("Progression")
@@ -66,6 +69,18 @@ const MAX_SETTLEMENTS := 5
 
 func get_era_name() -> String:
 	return ERA_NAMES[clampi(era, 1, MAX_ERA)]
+
+
+func get_path_display() -> String:
+	if civ_path.is_empty():
+		return "Unaligned"
+	return "%s (Hybrid)" % civ_path if is_hybrid else civ_path
+
+
+func get_era_pinnacle_note() -> String:
+	if era >= MAX_ERA and not civ_path.is_empty():
+		return CivPathSystem.get_pinnacle_title(civ_path)
+	return ""
 
 
 func get_next_era_threshold() -> float:

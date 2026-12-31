@@ -47,7 +47,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="PanelContainer" type="PanelContainer" parent="CenterContainer"]
-custom_minimum_size = Vector2(780, 585)
+custom_minimum_size = Vector2(820, 620)
 layout_mode = 2
 
 [node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/PanelContainer"]
@@ -80,14 +80,20 @@ toggle_mode = true
 button_pressed = true
 text = "Kingdoms (7 Eras)"
 
+[node name="TabHybridsButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer/TabRow"]
+custom_minimum_size = Vector2(140, 30)
+layout_mode = 2
+toggle_mode = true
+text = "Hybrids (L9)"
+
 [node name="TabHistoryButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer/TabRow"]
-custom_minimum_size = Vector2(150, 30)
+custom_minimum_size = Vector2(130, 30)
 layout_mode = 2
 toggle_mode = true
 text = "Civ History"
 
 [node name="ScrollContainer" type="ScrollContainer" parent="CenterContainer/PanelContainer/VBoxContainer"]
-custom_minimum_size = Vector2(0, 410)
+custom_minimum_size = Vector2(0, 445)
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
@@ -105,9 +111,21 @@ text = "No kingdoms yet. Races form Stone Age kingdoms automatically at Pop 12+,
 horizontal_alignment = 1
 autowrap_mode = 3
 
+[node name="HybridsScroll" type="ScrollContainer" parent="CenterContainer/PanelContainer/VBoxContainer"]
+visible = false
+custom_minimum_size = Vector2(0, 445)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="HybridsList" type="VBoxContainer" parent="CenterContainer/PanelContainer/VBoxContainer/HybridsScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
 [node name="HistoryBox" type="PanelContainer" parent="CenterContainer/PanelContainer/VBoxContainer"]
 visible = false
-custom_minimum_size = Vector2(0, 410)
+custom_minimum_size = Vector2(0, 445)
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_styles/panel = SubResource("StyleBoxFlat_log")

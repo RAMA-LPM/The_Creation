@@ -260,7 +260,7 @@ func _refresh_note_label(data: WorldData) -> void:
 		for c in data.civilizations:
 			if c != null and not c.collapsed:
 				active_c += 1
-		note_label.text = ("Kingdoms: %d  •  Paths (L9)." % active_c) if active_c > 0 else "Paths & Hybrids (L9)."
+		note_label.text = ("Kingdoms: %d  •  World Links (L10)." % active_c) if active_c > 0 else "World Links (L10)."
 		note_label.add_theme_color_override("font_color", Color(0.72, 0.84, 0.96, 0.92) if active_c > 0 else Color(0.54, 0.62, 0.76, 0.88))
 	else:
 		note_label.text = "Active: %s" % dis_summary

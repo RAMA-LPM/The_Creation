@@ -430,6 +430,49 @@ func set_civ_guidance(world_id: String, civ_id: String, mode: String) -> bool:
 	return true
 
 
+func unlock_civ_path(world_id: String, civ_id: String, path_id: String) -> bool:
+	var world := get_world(world_id)
+	if world == null or not CivPathSystem.BASE_PATH_ORDER.has(path_id):
+		return false
+	var civ := world.get_civ(civ_id)
+	if civ == null or civ.collapsed or civ.is_hybrid or not civ.civ_path.is_empty():
+		return false
+	var cost := CivPathSystem.PATH_UNLOCK_COST
+	if not ResourceManager.can_afford(cost):
+		return false
+	if not ResourceManager.spend_energy(cost, "Path Awakened: %s -> %s" % [civ.civ_name, path_id]):
+		return false
+	civ.civ_path = path_id
+	var path_col := CivPathSystem.get_path_color(path_id)
+	civ.banner_color = civ.banner_color.lerp(path_col, 0.25)
+	world.civ_map_dirty = true
+	world.log_civ_event("Yr %d — Path Awakened: %s embraced %s (-%.0f E)" % [SimulationManager.get_total_ticks(), civ.civ_name, path_id, cost])
+	SimulationManager.record_divine_action("Yr %d — Awakened %s path on %s (-%.0f E)" % [SimulationManager.get_total_ticks(), path_id, civ.civ_name, cost])
+	species_changed.emit(world.world_id)
+	return true
+
+
+func fuse_hybrid_civ(world_id: String, civ_a_id: String, civ_b_id: String) -> CivilizationData:
+	var world := get_world(world_id)
+	if world == null:
+		return null
+	var civ_a := world.get_civ(civ_a_id)
+	var civ_b := world.get_civ(civ_b_id)
+	var result_path := CivPathSystem.can_fuse_civs(world, civ_a, civ_b)
+	if result_path.is_empty():
+		return null
+	var cost := CivPathSystem.HYBRID_UNLOCK_COST
+	if not ResourceManager.can_afford(cost):
+		return null
+	if not ResourceManager.spend_energy(cost, "Hybrid Created: %s (%s + %s)" % [result_path, civ_a.civ_path, civ_b.civ_path]):
+		return null
+	var hybrid := CivPathSystem.create_hybrid_civ(world, civ_a, civ_b, SimulationManager.get_total_ticks())
+	if hybrid != null:
+		SimulationManager.record_divine_action("Yr %d — Fused %s + %s -> %s (-%.0f E)" % [SimulationManager.get_total_ticks(), civ_a.civ_name, civ_b.civ_name, hybrid.civ_name, cost])
+		species_changed.emit(world.world_id)
+	return hybrid
+
+
 func _allocate_unique_id() -> String:
 	var candidate := "world_%04d" % _next_world_number
 	while _worlds_by_id.has(candidate):

@@ -1,11 +1,10 @@
 extends Control
 
-## Kingdoms & 7-Era Chronicles modal displaying active civilizations, era progress bars,
-## core stats, diplomacy/wars, and Civilization History log (Layer 7).
+## Kingdoms, Layer 9 Paths/Hybrids & 7-Era Chronicles modal.
 
 signal closed
 
-enum Tab { KINGDOMS = 0, HISTORY = 1 }
+enum Tab { KINGDOMS = 0, HYBRIDS = 1, HISTORY = 2 }
 
 var _world: WorldData = null
 var _active_tab: int = Tab.KINGDOMS
@@ -13,10 +12,13 @@ var _active_tab: int = Tab.KINGDOMS
 @onready var title_label: Label = $CenterContainer/PanelContainer/VBoxContainer/TitleLabel
 @onready var summary_label: Label = $CenterContainer/PanelContainer/VBoxContainer/SummaryLabel
 @onready var tab_kingdoms_btn: Button = $CenterContainer/PanelContainer/VBoxContainer/TabRow/TabKingdomsButton
+@onready var tab_hybrids_btn: Button = $CenterContainer/PanelContainer/VBoxContainer/TabRow/TabHybridsButton
 @onready var tab_history_btn: Button = $CenterContainer/PanelContainer/VBoxContainer/TabRow/TabHistoryButton
 @onready var scroll_container: ScrollContainer = $CenterContainer/PanelContainer/VBoxContainer/ScrollContainer
 @onready var civ_list: VBoxContainer = $CenterContainer/PanelContainer/VBoxContainer/ScrollContainer/CivList
 @onready var empty_label: Label = $CenterContainer/PanelContainer/VBoxContainer/ScrollContainer/CivList/EmptyLabel
+@onready var hybrids_scroll: ScrollContainer = $CenterContainer/PanelContainer/VBoxContainer/HybridsScroll
+@onready var hybrids_list: VBoxContainer = $CenterContainer/PanelContainer/VBoxContainer/HybridsScroll/HybridsList
 @onready var history_box: PanelContainer = $CenterContainer/PanelContainer/VBoxContainer/HistoryBox
 @onready var history_text: RichTextLabel = $CenterContainer/PanelContainer/VBoxContainer/HistoryBox/HistoryText
 @onready var close_btn: Button = $CenterContainer/PanelContainer/VBoxContainer/ButtonRow/CloseButton
@@ -26,6 +28,7 @@ func _ready() -> void:
 	visible = false
 	close_btn.pressed.connect(hide_popup)
 	tab_kingdoms_btn.pressed.connect(func() -> void: set_tab(Tab.KINGDOMS))
+	tab_hybrids_btn.pressed.connect(func() -> void: set_tab(Tab.HYBRIDS))
 	tab_history_btn.pressed.connect(func() -> void: set_tab(Tab.HISTORY))
 
 
@@ -41,8 +44,10 @@ func open_for_world(world: WorldData, tab: int = Tab.KINGDOMS) -> void:
 func set_tab(tab: int) -> void:
 	_active_tab = tab
 	tab_kingdoms_btn.button_pressed = (tab == Tab.KINGDOMS)
+	tab_hybrids_btn.button_pressed = (tab == Tab.HYBRIDS)
 	tab_history_btn.button_pressed = (tab == Tab.HISTORY)
 	scroll_container.visible = (tab == Tab.KINGDOMS)
+	hybrids_scroll.visible = (tab == Tab.HYBRIDS)
 	history_box.visible = (tab == Tab.HISTORY)
 	refresh()
 
@@ -73,6 +78,9 @@ func refresh() -> void:
 	if _active_tab == Tab.HISTORY:
 		_refresh_history()
 		return
+	if _active_tab == Tab.HYBRIDS:
+		_refresh_hybrids()
+		return
 
 	for child in civ_list.get_children():
 		if child != empty_label:
@@ -86,6 +94,125 @@ func refresh() -> void:
 			civ_list.add_child(_build_civ_card(civ))
 
 
+func _refresh_hybrids() -> void:
+	for child in hybrids_list.get_children():
+		child.queue_free()
+
+	var intro := Label.new()
+	intro.text = "Fuse two active Era 2+ kingdoms with distinct paths into a NEW Hybrid Civilization (%.0f E). Both source kingdoms remain intact!" % CivPathSystem.HYBRID_UNLOCK_COST
+	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	intro.add_theme_font_size_override("font_size", 11)
+	intro.add_theme_color_override("font_color", Color(0.76, 0.86, 0.98, 0.95))
+	hybrids_list.add_child(intro)
+
+	for recipe in CivPathSystem.HYBRID_RECIPES:
+		hybrids_list.add_child(_build_hybrid_recipe_card(recipe))
+
+	var sep := HSeparator.new()
+	hybrids_list.add_child(sep)
+
+	var leg_title := Label.new()
+	leg_title.text = "Six Base Civilization Paths (Awaken inside any kingdom card — %.0f E)" % CivPathSystem.PATH_UNLOCK_COST
+	leg_title.add_theme_font_size_override("font_size", 11)
+	leg_title.add_theme_color_override("font_color", Color(0.96, 0.84, 0.44, 1.0))
+	hybrids_list.add_child(leg_title)
+
+	var leg_grid := GridContainer.new()
+	leg_grid.columns = 2
+	leg_grid.add_theme_constant_override("h_separation", 12)
+	leg_grid.add_theme_constant_override("v_separation", 2)
+	hybrids_list.add_child(leg_grid)
+	for pid in CivPathSystem.BASE_PATH_ORDER:
+		var m := CivPathSystem.get_mods(pid)
+		var l := Label.new()
+		l.text = "• %s (%s): %s" % [pid, String(m["pinnacle"]), String(m["tip"])]
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.add_theme_font_size_override("font_size", 10)
+		l.add_theme_color_override("font_color", m["color"].lightened(0.18))
+		leg_grid.add_child(l)
+
+
+func _build_hybrid_recipe_card(recipe: Dictionary) -> PanelContainer:
+	var pa := String(recipe["path_a"])
+	var pb := String(recipe["path_b"])
+	var result_name := String(recipe["result"])
+	var mods := CivPathSystem.get_mods(result_name)
+	var accent: Color = mods["color"]
+	var pair := CivPathSystem.find_recipe_pair_in_world(_world, recipe)
+	var exists_already := CivPathSystem.has_hybrid_already(_world, result_name)
+	var affordable := ResourceManager.can_afford(CivPathSystem.HYBRID_UNLOCK_COST)
+
+	var card := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.055, 0.075, 0.125, 1.0)
+	sb.border_color = accent.darkened(0.18)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 4
+	card.add_theme_stylebox_override("panel", sb)
+
+	var hbox := HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 10)
+	card.add_child(hbox)
+
+	var sw := ColorRect.new()
+	sw.custom_minimum_size = Vector2(14, 14)
+	sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sw.color = accent
+	hbox.add_child(sw)
+
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_theme_constant_override("separation", 2)
+	hbox.add_child(info)
+
+	var t_lbl := Label.new()
+	t_lbl.text = "%s + %s  ->  %s   (Era 7: %s)" % [pa, pb, result_name, String(mods["pinnacle"])]
+	t_lbl.add_theme_font_size_override("font_size", 12)
+	t_lbl.add_theme_color_override("font_color", accent.lightened(0.22))
+	info.add_child(t_lbl)
+
+	var d_lbl := Label.new()
+	var req_txt := ""
+	if exists_already:
+		req_txt = "Active in world"
+	elif pair.size() == 2:
+		req_txt = "Ready: %s + %s" % [pair[0].civ_name, pair[1].civ_name]
+	else:
+		req_txt = "Requires Era 2+ %s & %s kingdoms" % [pa, pb]
+	d_lbl.text = "%s  •  %s" % [String(mods["tip"]), req_txt]
+	d_lbl.add_theme_font_size_override("font_size", 10)
+	d_lbl.add_theme_color_override("font_color", Color(0.55, 0.90, 0.65) if (pair.size() == 2 and not exists_already) else Color(0.68, 0.78, 0.90))
+	info.add_child(d_lbl)
+
+	var btn := Button.new()
+	btn.name = "Fuse_%s" % result_name.replace(" ", "_")
+	btn.custom_minimum_size = Vector2(112, 30)
+	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	btn.add_theme_font_size_override("font_size", 11)
+	if exists_already:
+		btn.text = "Created"
+		btn.disabled = true
+	else:
+		btn.text = "Fuse (%.0f E)" % CivPathSystem.HYBRID_UNLOCK_COST
+		btn.disabled = (pair.size() < 2 or not affordable)
+		var cap_a := pair[0].civ_id if pair.size() == 2 else ""
+		var cap_b := pair[1].civ_id if pair.size() == 2 else ""
+		btn.pressed.connect(func() -> void:
+			if _world == null or cap_a.is_empty() or cap_b.is_empty():
+				return
+			WorldManager.fuse_hybrid_civ(_world.world_id, cap_a, cap_b)
+			refresh()
+		)
+	hbox.add_child(btn)
+
+	return card
+
+
 func _refresh_history() -> void:
 	if _world.civ_history.is_empty():
 		history_text.text = "[color=#8ea3c2]No civilization events recorded yet.[/color]"
@@ -95,6 +222,10 @@ func _refresh_history() -> void:
 		var col := "#8ce0a0"
 		if "War Started" in ev or "Collapsed" in ev:
 			col = "#fa847a"
+		elif "Hybrid Created" in ev:
+			col = "#54f2b0"
+		elif "Path Awakened" in ev:
+			col = "#c48cff"
 		elif "Tech Discovered" in ev or "Era 7" in ev:
 			col = "#f5d76e"
 		elif "Peace" in ev:
@@ -133,11 +264,21 @@ func _build_civ_card(civ: CivilizationData) -> PanelContainer:
 	header.add_child(sw)
 
 	var name_lbl := Label.new()
-	name_lbl.text = "%s  (%s • Era %d: %s)" % [civ.civ_name, civ.species_name, civ.era, civ.get_era_name()]
+	var path_tag := (" • %s" % civ.get_path_display()) if not civ.civ_path.is_empty() else ""
+	name_lbl.text = "%s  (%s • Era %d: %s%s)" % [civ.civ_name, civ.species_name, civ.era, civ.get_era_name(), path_tag]
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_lbl.add_theme_font_size_override("font_size", 13)
+	name_lbl.add_theme_font_size_override("font_size", 12)
 	name_lbl.add_theme_color_override("font_color", Color(0.94, 0.96, 1.0, 1.0))
 	header.add_child(name_lbl)
+
+	if not civ.civ_path.is_empty():
+		var p_badge := Label.new()
+		var pcol := CivPathSystem.get_path_color(civ.civ_path)
+		var pinnacle := civ.get_era_pinnacle_note()
+		p_badge.text = ("[%s]" % pinnacle) if not pinnacle.is_empty() else ("[%s]" % civ.civ_path)
+		p_badge.add_theme_font_size_override("font_size", 11)
+		p_badge.add_theme_color_override("font_color", pcol.lightened(0.2))
+		header.add_child(p_badge)
 
 	var status_lbl := Label.new()
 	status_lbl.text = civ.status
@@ -241,6 +382,52 @@ func _build_civ_card(civ: CivilizationData) -> PanelContainer:
 				return
 			refresh()
 		)
+
+		# Layer 9 Path Awakening / Hybrid Lineage row
+		if civ.civ_path.is_empty() and not civ.is_hybrid:
+			var path_row := HBoxContainer.new()
+			path_row.add_theme_constant_override("separation", 8)
+			vbox.add_child(path_row)
+
+			var p_lbl := Label.new()
+			p_lbl.text = "Civilization Path:"
+			p_lbl.add_theme_font_size_override("font_size", 11)
+			p_lbl.add_theme_color_override("font_color", Color(0.78, 0.66, 0.98))
+			path_row.add_child(p_lbl)
+
+			var p_opt := OptionButton.new()
+			p_opt.name = "PathOption"
+			p_opt.custom_minimum_size = Vector2(142, 24)
+			p_opt.add_theme_font_size_override("font_size", 11)
+			p_opt.add_theme_stylebox_override("normal", opt_sb.duplicate())
+			p_opt.add_theme_stylebox_override("hover", opt_hv.duplicate())
+			p_opt.add_theme_stylebox_override("pressed", opt_hv.duplicate())
+			for i in range(CivPathSystem.BASE_PATH_ORDER.size()):
+				p_opt.add_item(CivPathSystem.BASE_PATH_ORDER[i], i)
+			path_row.add_child(p_opt)
+
+			var awaken_btn := Button.new()
+			awaken_btn.name = "AwakenPathButton"
+			awaken_btn.custom_minimum_size = Vector2(118, 24)
+			awaken_btn.add_theme_font_size_override("font_size", 10)
+			awaken_btn.text = "Awaken (%.0f E)" % CivPathSystem.PATH_UNLOCK_COST
+			awaken_btn.disabled = not ResourceManager.can_afford(CivPathSystem.PATH_UNLOCK_COST)
+			awaken_btn.pressed.connect(func() -> void:
+				if _world == null:
+					return
+				var chosen_path := CivPathSystem.BASE_PATH_ORDER[p_opt.selected]
+				WorldManager.unlock_civ_path(_world.world_id, cap_civ_id, chosen_path)
+				refresh()
+			)
+			path_row.add_child(awaken_btn)
+		else:
+			var p_mods := CivPathSystem.get_mods(civ.civ_path)
+			var p_info := Label.new()
+			var prefix := ("Parents: %s  •  " % " + ".join(civ.parent_paths)) if civ.is_hybrid else "Path Active: "
+			p_info.text = "%s%s (%s)" % [prefix, civ.get_path_display(), String(p_mods["tip"])]
+			p_info.add_theme_font_size_override("font_size", 10)
+			p_info.add_theme_color_override("font_color", p_mods["color"].lightened(0.22))
+			vbox.add_child(p_info)
 
 	return card
 

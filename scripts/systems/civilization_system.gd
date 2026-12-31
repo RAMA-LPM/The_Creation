@@ -52,7 +52,15 @@ static func process_world_tick(world: WorldData, tick_number: int) -> float:
 		civ.last_processed_tick = tick_number
 
 		var sp := world.get_species(civ.species_id)
-		if sp == null or sp.population <= 0:
+		var sp_b: SpeciesData = null
+		if civ.is_hybrid and civ.parent_civ_ids.size() >= 2:
+			var p_b := world.get_civ(civ.parent_civ_ids[1])
+			if p_b != null:
+				sp_b = world.get_species(p_b.species_id)
+
+		var alive_a := sp != null and sp.population > 0
+		var alive_b := sp_b != null and sp_b.population > 0
+		if (not civ.is_hybrid and not alive_a) or (civ.is_hybrid and not alive_a and not alive_b):
 			civ.collapsed = true
 			civ.population = 0
 			civ.status = "Collapsed"
@@ -61,37 +69,51 @@ static func process_world_tick(world: WorldData, tick_number: int) -> float:
 			world.log_civ_event("Yr %d — Civilization Collapsed: %s" % [tick_number, civ.civ_name])
 			continue
 
-		civ.population = sp.population
-		civ.intelligence = sp.intelligence
+		var active_sp: SpeciesData = sp if alive_a else sp_b
+		if civ.is_hybrid and alive_a and alive_b:
+			civ.population = int(round(float(sp.population + sp_b.population) * 0.5))
+			civ.intelligence = maxf(sp.intelligence, sp_b.intelligence) + 4.0
+		else:
+			civ.population = active_sp.population
+			civ.intelligence = active_sp.intelligence
+
+		var path_mods := CivPathSystem.get_mods(civ.civ_path)
+		var health_regen := float(path_mods["health_regen"])
+		if health_regen > 0.0:
+			active_sp.health = minf(100.0, active_sp.health + health_regen)
+		var evo_bonus := float(path_mods["evo_bonus"])
+		if evo_bonus > 0.0 and active_sp.is_sentient_race and active_sp.evolution_level < EvolutionSystem.MAX_EVOLUTION_LEVEL:
+			active_sp.evolution_progress += evo_bonus
 
 		var has_disaster := not world.active_disasters.is_empty()
 		var mineral_bonus := clampf(float(world.resources.get("minerals", 0.0)) / 140.0, 0.2, 1.5)
 		var food_ratio := clampf(float(world.resources.get("food", 0.0)) / 120.0, 0.25, 1.35)
-		var pop_scale := clampf(sqrt(float(sp.population)) * 0.42, 0.6, 4.0)
+		var pop_scale := clampf(sqrt(float(maxi(1, civ.population))) * 0.42, 0.6, 4.0)
 
-		var stab_delta := (sp.health - 65.0) * 0.08 + (food_ratio - 0.6) * 2.5
+		var stab_delta := (active_sp.health - 65.0) * 0.08 + (food_ratio - 0.6) * 2.5 + float(path_mods["stab_bonus"])
 		if civ.guidance == "Agriculture":
 			stab_delta += 2.2
 		if has_disaster:
 			stab_delta -= 4.5
-		if sp.cursed_ticks > 0:
-			stab_delta -= 3.5
+		if active_sp.cursed_ticks > 0:
+			stab_delta -= 1.5 if civ.civ_path in ["Magic", "Arcane Cultivation"] else 3.5
 		if not civ.at_war_with.is_empty():
 			stab_delta -= 2.2
 		civ.stability = clampf(civ.stability + stab_delta, 10.0, 100.0)
 
 		var stab_mult := clampf(civ.stability / 80.0, 0.45, 1.25)
-		var know_mult := 1.40 if civ.guidance == "Research" else 1.0
-		var tech_mult := 1.40 if civ.guidance == "Tech" else 1.0
-		var econ_mult := 1.35 if (civ.guidance == "Agriculture" or civ.guidance == "Exploration") else 1.0
-		var mil_mult := 1.35 if civ.guidance == "Military" else 1.0
-		var know_gain := (0.9 + sp.intelligence / 26.0) * pop_scale * stab_mult * know_mult
-		var tech_gain := (1.1 + sp.intelligence / 22.0 + float(sp.evolution_level - 1) * 0.4) * mineral_bonus * stab_mult * tech_mult
+		var know_mult := (1.40 if civ.guidance == "Research" else 1.0) * float(path_mods["know_mult"])
+		var tech_mult := (1.40 if civ.guidance == "Tech" else 1.0) * float(path_mods["tech_mult"])
+		var econ_mult := (1.35 if (civ.guidance == "Agriculture" or civ.guidance == "Exploration") else 1.0) * float(path_mods["econ_mult"])
+		var mil_mult := (1.35 if civ.guidance == "Military" else 1.0) * float(path_mods["mil_mult"])
+		var cult_mult := float(path_mods["culture_mult"])
+		var know_gain := (0.9 + civ.intelligence / 26.0) * pop_scale * stab_mult * know_mult
+		var tech_gain := (1.1 + civ.intelligence / 22.0 + float(active_sp.evolution_level - 1) * 0.4) * mineral_bonus * stab_mult * tech_mult
 		civ.knowledge += know_gain
 		civ.technology += tech_gain
-		civ.culture += (0.7 + sp.lifespan / 95.0) * stab_mult
+		civ.culture += (0.7 + active_sp.lifespan / 95.0) * stab_mult * cult_mult
 		civ.economy += (0.8 + food_ratio * 1.1 + mineral_bonus * 0.8) * stab_mult * econ_mult
-		civ.military_strength = roundf((float(sp.population) * (0.45 + sp.strength / 65.0) + float(civ.era) * 8.0) * mil_mult * 10.0) / 10.0
+		civ.military_strength = roundf((float(civ.population) * (0.45 + active_sp.strength / 65.0) + float(civ.era) * 8.0) * mil_mult * 10.0) / 10.0
 
 		# Advance through 7 Eras (Stone -> Tribal -> Bronze -> Medieval -> Industrial -> Quantum -> Cosmic)
 		var prev_era := civ.era
@@ -99,22 +121,25 @@ static func process_world_tick(world: WorldData, tick_number: int) -> float:
 			civ.era += 1
 			civ.territory_radius = 10 + civ.era * 3
 			world.civ_map_dirty = true
-			var milestone_e := minf(MAX_ENERGY_MILESTONE, 2.5 + float(civ.era) * 1.1)
+			var milestone_e := minf(MAX_ENERGY_MILESTONE + 3.0, 2.5 + float(civ.era) * 1.1 + float(path_mods["energy_bonus"]))
 			milestone_e = roundf(milestone_e * 10.0) / 10.0
 			energy_bonus += milestone_e
+			var pinnacle := civ.get_era_pinnacle_note()
+			var era_label := ("%s — %s" % [civ.get_era_name(), pinnacle]) if not pinnacle.is_empty() else civ.get_era_name()
 			world.log_civ_event("Yr %d — Tech Discovered: %s entered %s (Era %d) (+%.1f E)" % [
 				tick_number,
 				civ.civ_name,
-				civ.get_era_name(),
+				era_label,
 				civ.era,
 				milestone_e,
 			])
 		if civ.era > prev_era:
 			_try_expand_settlement(world, civ, tick_number)
 
-		# Autonomous settlement expansion based on era & economy
+		# Autonomous settlement expansion based on era, path & economy
 		var desired_settlements := mini(CivilizationData.MAX_SETTLEMENTS, 1 + int(civ.era / 2) + (1 if civ.economy > 90.0 else 0))
-		var exp_thresh := 18.0 if civ.guidance == "Exploration" else 24.0
+		var base_thresh := float(path_mods["settlement_thresh"])
+		var exp_thresh := minf(base_thresh, 18.0) if civ.guidance == "Exploration" else base_thresh
 		if civ.settlements.size() < desired_settlements and civ.economy >= float(civ.settlements.size()) * exp_thresh:
 			_try_expand_settlement(world, civ, tick_number)
 
@@ -208,10 +233,12 @@ static func _process_wars(world: WorldData, active_civs: Array[CivilizationData]
 		var sp_a := world.get_species(civ.species_id)
 		var sp_b := world.get_species(enemy.species_id)
 		if sp_a != null and sp_b != null and sp_a.population > 2 and sp_b.population > 2:
-			var loss_a := 1 if civ.military_strength >= enemy.military_strength else 2
-			var loss_b := 1 if enemy.military_strength >= civ.military_strength else 2
-			loss_a = mini(loss_a, sp_a.population - 1)
-			loss_b = mini(loss_b, sp_b.population - 1)
+			var loss_a_mult := float(CivPathSystem.get_mods(civ.civ_path)["war_loss_mult"])
+			var loss_b_mult := float(CivPathSystem.get_mods(enemy.civ_path)["war_loss_mult"])
+			var base_a := 1 if civ.military_strength >= enemy.military_strength else 2
+			var base_b := 1 if enemy.military_strength >= civ.military_strength else 2
+			var loss_a := mini(maxi(0, int(round(float(base_a) * loss_a_mult))), sp_a.population - 1)
+			var loss_b := mini(maxi(0, int(round(float(base_b) * loss_b_mult))), sp_b.population - 1)
 			sp_a.population -= loss_a
 			sp_b.population -= loss_b
 			sp_a.total_deaths += loss_a

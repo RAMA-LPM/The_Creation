@@ -115,7 +115,21 @@ func _draw() -> void:
 			var war_a := 0.45 + 0.35 * sin(_anim_t * 5.0)
 			draw_line(pa, pb, Color(0.98, 0.28, 0.24, war_a), 1.0, false)
 
-	# 3. Draw 7-era pixel-art capitals & secondary settlements
+	# 2b. Subtle lineage lines from Hybrid capitals to their parent capitals
+	for civ in _world.civilizations:
+		if civ == null or civ.collapsed or not civ.is_hybrid:
+			continue
+		var hp := Vector2(civ.capital_cell.x * WorldMapData.CELL_PX, civ.capital_cell.y * WorldMapData.CELL_PX)
+		for pid in civ.parent_civ_ids:
+			var parent_civ := _world.get_civ(pid)
+			if parent_civ == null or parent_civ.collapsed:
+				continue
+			var pp := Vector2(parent_civ.capital_cell.x * WorldMapData.CELL_PX, parent_civ.capital_cell.y * WorldMapData.CELL_PX)
+			var lc := CivPathSystem.get_path_color(civ.civ_path)
+			lc.a = 0.35 + 0.18 * sin(_anim_t * 3.0)
+			draw_line(hp, pp, lc, 1.0, false)
+
+	# 3. Draw 7-era pixel-art capitals, Layer 9 path insignia, & secondary settlements
 	var pulse := int(sin(_anim_t * 4.0) > 0.0)
 	for civ in _world.civilizations:
 		if civ == null or civ.collapsed:
@@ -126,6 +140,8 @@ func _draw() -> void:
 			var py := cell.y * WorldMapData.CELL_PX
 			if s_i == 0:
 				_draw_era_capital(px, py, civ.era, civ.banner_color, pulse)
+				if not civ.civ_path.is_empty():
+					_draw_path_aura(px, py, civ.civ_path, civ.is_hybrid, pulse)
 			else:
 				_draw_minor_settlement(px, py, civ.era, civ.banner_color)
 
@@ -208,3 +224,46 @@ func _draw_era_capital(px: int, py: int, era: int, col: Color, pulse: int) -> vo
 			draw_rect(Rect2(px - 1, py - 11, 2, 6), glow)
 			draw_rect(Rect2(px - 2, py - 5, 4, 2), Color(0.38, 0.96, 1.0))
 			draw_rect(Rect2(px - 4, py + 1, 8, 1), roof)
+
+
+func _draw_path_aura(px: int, py: int, path_id: String, is_hybrid: bool, pulse: int) -> void:
+	var pcol := CivPathSystem.get_path_color(path_id)
+	var soft := Color(pcol.r, pcol.g, pcol.b, 0.85)
+	if is_hybrid:
+		# Dual concentric hybrid crest + golden sovereign crown apex
+		var gold := Color(1.0, 0.92, 0.44, 0.95)
+		draw_arc(Vector2(px, py - 3), 9.0 + float(pulse), 0.0, TAU, 20, soft, 1.1, false)
+		draw_arc(Vector2(px, py - 3), 6.5, 0.0, TAU, 16, gold, 0.9, false)
+		draw_rect(Rect2(px - 2, py - 13 - pulse, 5, 1), gold)
+		draw_rect(Rect2(px - 2, py - 14 - pulse, 1, 1), gold)
+		draw_rect(Rect2(px, py - 15 - pulse, 1, 2), soft)
+		draw_rect(Rect2(px + 2, py - 14 - pulse, 1, 1), gold)
+		return
+
+	match path_id:
+		"Magic":  # Floating violet arcane rune diamond
+			var lift := py - 12 - pulse
+			draw_rect(Rect2(px, lift - 2, 1, 5), pcol)
+			draw_rect(Rect2(px - 2, lift, 5, 1), pcol)
+			draw_rect(Rect2(px, lift, 1, 1), Color(1.0, 0.95, 1.0))
+		"Cultivation":  # Orbiting jade-cyan spirit pearl halo
+			var ox := int(round(cos(_anim_t * 2.6) * 6.0))
+			var oy := int(round(sin(_anim_t * 2.6) * 3.0))
+			draw_arc(Vector2(px, py - 5), 6.0, 0.0, TAU, 16, Color(pcol.r, pcol.g, pcol.b, 0.55), 0.8, false)
+			draw_rect(Rect2(px + ox - 1, py - 5 + oy - 1, 2, 2), Color(0.85, 1.0, 0.96))
+		"Martial Arts":  # Crossed crimson blade crest above capital
+			draw_line(Vector2(px - 3, py - 10), Vector2(px + 3, py - 14), pcol, 1.0, false)
+			draw_line(Vector2(px + 3, py - 10), Vector2(px - 3, py - 14), pcol, 1.0, false)
+			draw_rect(Rect2(px, py - 12, 1, 1), Color(1.0, 0.92, 0.72))
+		"Technology":  # Electric-blue orbital dish ring & vertical beam
+			draw_arc(Vector2(px, py - 3), 7.5, 0.0, TAU, 16, Color(pcol.r, pcol.g, pcol.b, 0.70), 0.9, false)
+			draw_rect(Rect2(px, py - 14, 1, 4), Color(0.70, 0.95, 1.0, 0.85))
+		"Steampunk":  # Brass gear cog & billowing steam sparks
+			draw_rect(Rect2(px - 2, py - 13, 5, 3), pcol)
+			draw_rect(Rect2(px - 1, py - 14, 3, 5), pcol)
+			draw_rect(Rect2(px, py - 12, 1, 1), Color(0.18, 0.14, 0.10))
+		"Biology":  # Pulsing emerald bio-spore satellites
+			var rad := 6.0 + float(pulse) * 1.5
+			draw_rect(Rect2(px - int(rad), py - 5, 2, 2), pcol)
+			draw_rect(Rect2(px + int(rad) - 1, py - 5, 2, 2), pcol)
+			draw_rect(Rect2(px, py - 11 - pulse, 2, 2), Color(0.84, 1.0, 0.68))
