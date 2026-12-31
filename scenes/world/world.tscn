@@ -119,12 +119,14 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_rail")
 layout_mode = 2
 theme_override_constants/separation = 3
 
-[node name="ModeRow" type="HBoxContainer" parent="TerrainRail/VBoxContainer"]
+[node name="ModeRow" type="GridContainer" parent="TerrainRail/VBoxContainer"]
 layout_mode = 2
-theme_override_constants/separation = 2
+theme_override_constants/h_separation = 2
+theme_override_constants/v_separation = 2
+columns = 2
 
 [node name="ModeLandButton" type="Button" parent="TerrainRail/VBoxContainer/ModeRow"]
-custom_minimum_size = Vector2(0, 24)
+custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
 size_flags_horizontal = 3
 tooltip_text = "Terrain Brush Tools"
@@ -137,7 +139,7 @@ button_pressed = true
 text = "Land"
 
 [node name="ModeLifeButton" type="Button" parent="TerrainRail/VBoxContainer/ModeRow"]
-custom_minimum_size = Vector2(0, 24)
+custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
 size_flags_horizontal = 3
 tooltip_text = "Races & Wild Fauna"
@@ -149,7 +151,7 @@ toggle_mode = true
 text = "Life"
 
 [node name="ModeCurseButton" type="Button" parent="TerrainRail/VBoxContainer/ModeRow"]
-custom_minimum_size = Vector2(0, 24)
+custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
 size_flags_horizontal = 3
 tooltip_text = "Disasters & Curses"
@@ -159,6 +161,18 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_mini_btn_on")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_mini_btn_on")
 toggle_mode = true
 text = "Curse"
+
+[node name="ModeBlessButton" type="Button" parent="TerrainRail/VBoxContainer/ModeRow"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Divine Blessings & Upgrades"
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("StyleBoxFlat_mini_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_mini_btn_on")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_mini_btn_on")
+toggle_mode = true
+text = "Bless"
 
 [node name="RailHeader" type="Label" parent="TerrainRail/VBoxContainer"]
 layout_mode = 2
@@ -542,7 +556,7 @@ horizontal_alignment = 2
 layout_mode = 2
 theme_override_colors/font_color = Color(0.54, 0.62, 0.76, 0.88)
 theme_override_font_sizes/font_size = 10
-text = "Kingdoms (L7) • Blessings (L8)."
+text = "Paths & Hybrids (L9)."
 autowrap_mode = 3
 
 [node name="ActionRow" type="HBoxContainer" parent="InfoCard/VBoxContainer"]

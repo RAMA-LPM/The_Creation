@@ -5,10 +5,54 @@ extends Node
 
 signal tick_advanced(tick_number: int)
 signal time_state_changed(is_paused: bool, speed_multiplier: int)
+signal divine_state_changed
+
+const MAX_DIVINE_LOG := 40
 
 var time_system: TimeSystem = TimeSystem.new()
 var simulation_active: bool = false
 var _input_enabled: bool = false
+
+## Creator-wide Divine Power upgrades & cast history (Layer 8).
+var divine_levels: Dictionary = {}
+var divine_log: Array[String] = []
+
+
+func _ready() -> void:
+	reset_divine_state()
+
+
+func reset_divine_state() -> void:
+	divine_levels.clear()
+	for pid in DivinePowerSystem.POWER_ORDER:
+		divine_levels[pid] = 1
+	divine_log.clear()
+	divine_state_changed.emit()
+
+
+func get_divine_level(power_id: String) -> int:
+	return int(divine_levels.get(power_id, 1))
+
+
+func record_divine_action(entry: String) -> void:
+	divine_log.push_front(entry)
+	while divine_log.size() > MAX_DIVINE_LOG:
+		divine_log.pop_back()
+	divine_state_changed.emit()
+
+
+func upgrade_divine_power(power_id: String) -> bool:
+	var cur := get_divine_level(power_id)
+	if cur >= DivinePowerSystem.MAX_POWER_LEVEL:
+		return false
+	var cost := DivinePowerSystem.get_upgrade_cost(power_id, cur)
+	if not ResourceManager.can_afford(cost):
+		return false
+	if not ResourceManager.spend_energy(cost, "Upgraded %s to Lv %d" % [DivinePowerSystem.get_label(power_id), cur + 1]):
+		return false
+	divine_levels[power_id] = cur + 1
+	record_divine_action("Yr %d — Upgraded %s to Lv %d (-%.0f E)" % [get_total_ticks(), DivinePowerSystem.get_label(power_id), cur + 1, cost])
+	return true
 
 
 func _process(delta: float) -> void:

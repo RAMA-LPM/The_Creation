@@ -8,6 +8,7 @@ signal return_to_void_requested
 signal create_species_requested(world: WorldData)
 signal inspect_species_requested(world: WorldData)
 signal inspect_civs_requested(world: WorldData)
+signal open_divine_upgrades_requested
 
 const ZOOM_LEVELS: Array[int] = [2, 4, 6]  # Exact integer multiples of 448x272 -> 896x544 at 100%
 const MAP_ART_W := float(WorldMapData.ART_W)
@@ -42,6 +43,7 @@ enum RailMode {
 	LAND = 0,
 	LIFE = 1,
 	CURSE = 2,
+	BLESS = 3,
 }
 
 var _rail_mode: int = RailMode.LAND
@@ -49,6 +51,11 @@ var _selected_tool: int = -1  # -1 = Pan, otherwise WorldMapData.Terrain value
 var _selected_species_id: String = ""
 var _selected_fauna_name: String = ""
 var _selected_disaster: String = ""
+var _selected_power: String = ""
+var _bless_flash_color: Color = Color(1, 1, 1, 0)
+var _bless_flash_alpha: float = 0.0
+var _bless_status_text: String = ""
+var _bless_status_timer: float = 0.0
 var _brush_size_idx: int = 0
 var _foam_timer: float = 0.0
 var _foam_phase: bool = false
@@ -58,9 +65,11 @@ var _tool_buttons: Dictionary = {}
 @onready var mode_land_btn: Button = $TerrainRail/VBoxContainer/ModeRow/ModeLandButton
 @onready var mode_life_btn: Button = $TerrainRail/VBoxContainer/ModeRow/ModeLifeButton
 @onready var mode_curse_btn: Button = $TerrainRail/VBoxContainer/ModeRow/ModeCurseButton
+@onready var mode_bless_btn: Button = $TerrainRail/VBoxContainer/ModeRow/ModeBlessButton
 @onready var rail_header: Label = $TerrainRail/VBoxContainer/RailHeader
 @onready var brush_list: VBoxContainer = $TerrainRail/VBoxContainer/BrushList
 @onready var size_header: Label = $TerrainRail/VBoxContainer/SizeHeader
+@onready var size_row: HBoxContainer = $TerrainRail/VBoxContainer/SizeRow
 @onready var size_small_btn: Button = $TerrainRail/VBoxContainer/SizeRow/SizeSmallButton
 @onready var size_med_btn: Button = $TerrainRail/VBoxContainer/SizeRow/SizeMedButton
 @onready var size_large_btn: Button = $TerrainRail/VBoxContainer/SizeRow/SizeLargeButton
@@ -114,6 +123,7 @@ func _ready() -> void:
 	mode_land_btn.pressed.connect(func() -> void: set_rail_mode(RailMode.LAND))
 	mode_life_btn.pressed.connect(func() -> void: set_rail_mode(RailMode.LIFE))
 	mode_curse_btn.pressed.connect(func() -> void: set_rail_mode(RailMode.CURSE))
+	mode_bless_btn.pressed.connect(func() -> void: set_rail_mode(RailMode.BLESS))
 	zoom_out_button.pressed.connect(func() -> void: _step_zoom(-1))
 	zoom_in_button.pressed.connect(func() -> void: _step_zoom(1))
 	reset_map_button.pressed.connect(reset_map_view)
@@ -137,19 +147,35 @@ func _ready() -> void:
 			if _rail_mode == RailMode.LIFE:
 				_build_life_buttons()
 	)
+	SimulationManager.divine_state_changed.connect(func() -> void:
+		if visible and _rail_mode == RailMode.BLESS:
+			var prev := _selected_power
+			_build_bless_buttons()
+			if not prev.is_empty():
+				select_divine_power(prev)
+	)
 
 	set_rail_mode(RailMode.LAND)
 	set_brush_size(0)
 
 
 func _process(delta: float) -> void:
-	if not visible or _renderer.foam_texture_a == null:
+	if not visible:
 		return
-	_foam_timer += delta
-	if _foam_timer >= FOAM_INTERVAL:
-		_foam_timer = 0.0
-		_foam_phase = not _foam_phase
-		foam_sprite.texture = _renderer.foam_texture_b if _foam_phase else _renderer.foam_texture_a
+	if _renderer.foam_texture_a != null:
+		_foam_timer += delta
+		if _foam_timer >= FOAM_INTERVAL:
+			_foam_timer = 0.0
+			_foam_phase = not _foam_phase
+			foam_sprite.texture = _renderer.foam_texture_b if _foam_phase else _renderer.foam_texture_a
+	if _bless_flash_alpha > 0.0:
+		_bless_flash_alpha = maxf(0.0, _bless_flash_alpha - delta * 0.42)
+		_refresh_tint_overlay()
+	if _bless_status_timer > 0.0:
+		_bless_status_timer = maxf(0.0, _bless_status_timer - delta)
+		if _bless_status_timer <= 0.0 and active_world != null:
+			_bless_status_text = ""
+			_refresh_note_label(active_world)
 
 
 func display_world(data: WorldData) -> void:
@@ -201,24 +227,44 @@ func update_world_labels(data: WorldData) -> void:
 	water_res_value.text = _format_res(data, "water")
 	minerals_value.text = _format_res(data, "minerals")
 	bio_value.text = _format_res(data, "biological")
-	disaster_tint.color = EnvironmentSystem.get_primary_disaster_tint(data)
-	var dis_summary := EnvironmentSystem.get_active_summary(data)
-	if dis_summary.is_empty():
-		var active_c := 0
-		for c in data.civilizations:
-			if c != null and not c.collapsed:
-				active_c += 1
-		note_label.text = ("Kingdoms: %d  •  Blessings (L8)." % active_c) if active_c > 0 else "Blessings (L8) • Paths (L9)."
-		note_label.add_theme_color_override("font_color", Color(0.72, 0.84, 0.96, 0.92) if active_c > 0 else Color(0.54, 0.62, 0.76, 0.88))
-	else:
-		note_label.text = "Active: %s" % dis_summary
-		note_label.add_theme_color_override("font_color", Color(0.98, 0.56, 0.50, 1.0))
+	_refresh_tint_overlay()
+	_refresh_note_label(data)
 	if data.civ_map_dirty:
 		civ_overlay.rebuild_territory()
 	civ_overlay.queue_redraw()
 	creature_overlay.sync_with_world()
 	if _rail_mode == RailMode.LIFE:
 		_refresh_life_counts()
+
+
+func _refresh_tint_overlay() -> void:
+	if active_world == null:
+		disaster_tint.color = Color(0, 0, 0, 0)
+		return
+	var base := EnvironmentSystem.get_primary_disaster_tint(active_world)
+	if _bless_flash_alpha > 0.005:
+		var fc := Color(_bless_flash_color.r, _bless_flash_color.g, _bless_flash_color.b, _bless_flash_alpha)
+		disaster_tint.color = base.blend(fc)
+	else:
+		disaster_tint.color = base
+
+
+func _refresh_note_label(data: WorldData) -> void:
+	if _bless_status_timer > 0.0 and not _bless_status_text.is_empty():
+		note_label.text = _bless_status_text
+		note_label.add_theme_color_override("font_color", Color(0.96, 0.88, 0.50, 1.0))
+		return
+	var dis_summary := EnvironmentSystem.get_active_summary(data)
+	if dis_summary.is_empty():
+		var active_c := 0
+		for c in data.civilizations:
+			if c != null and not c.collapsed:
+				active_c += 1
+		note_label.text = ("Kingdoms: %d  •  Paths (L9)." % active_c) if active_c > 0 else "Paths & Hybrids (L9)."
+		note_label.add_theme_color_override("font_color", Color(0.72, 0.84, 0.96, 0.92) if active_c > 0 else Color(0.54, 0.62, 0.76, 0.88))
+	else:
+		note_label.text = "Active: %s" % dis_summary
+		note_label.add_theme_color_override("font_color", Color(0.98, 0.56, 0.50, 1.0))
 
 
 func get_rendered_cell_count() -> int:
@@ -240,10 +286,15 @@ func set_rail_mode(mode: int) -> void:
 	mode_land_btn.button_pressed = (mode == RailMode.LAND)
 	mode_life_btn.button_pressed = (mode == RailMode.LIFE)
 	mode_curse_btn.button_pressed = (mode == RailMode.CURSE)
+	mode_bless_btn.button_pressed = (mode == RailMode.BLESS)
 	_selected_tool = -1
 	_selected_species_id = ""
 	_selected_fauna_name = ""
 	_selected_disaster = ""
+	_selected_power = ""
+	var show_size := (mode == RailMode.LAND or mode == RailMode.LIFE)
+	size_header.visible = show_size
+	size_row.visible = show_size
 	if mode == RailMode.LAND:
 		rail_header.text = "TERRAIN"
 		size_header.text = "BRUSH"
@@ -260,11 +311,23 @@ func set_rail_mode(mode: int) -> void:
 		size_large_btn.tooltip_text = "Drop +20 Race Pop"
 		_build_life_buttons()
 		_update_cost_label(false)
-	else:
+	elif mode == RailMode.CURSE:
 		rail_header.text = "DISASTERS"
-		size_header.text = "POWER"
 		_build_curse_buttons()
 		_update_cost_label(false)
+	else:
+		rail_header.text = "DIVINE"
+		_build_bless_buttons()
+		_update_cost_label(false)
+	brush_cursor.queue_redraw()
+
+
+func select_divine_power(power_id: String) -> void:
+	_selected_power = power_id
+	for id_key in _tool_buttons.keys():
+		var btn: Button = _tool_buttons[id_key]
+		btn.button_pressed = (String(id_key) == power_id)
+	_update_cost_label(false)
 	brush_cursor.queue_redraw()
 
 
@@ -320,6 +383,30 @@ func apply_brush_at_cell(cx: int, cy: int) -> bool:
 		return false
 	if not active_world.map_data.in_bounds(cx, cy):
 		return false
+
+	if _rail_mode == RailMode.BLESS:
+		if _selected_power.is_empty():
+			return false
+		var p_cost := DivinePowerSystem.get_cast_cost(_selected_power)
+		if not ResourceManager.can_afford(p_cost):
+			_update_cost_label(true)
+			return false
+		var b_res: Dictionary = WorldManager.cast_divine_power(active_world.world_id, _selected_power, Vector2i(cx, cy))
+		if not bool(b_res.get("ok", false)):
+			return false
+		var b_dirty: Rect2i = b_res.get("dirty", Rect2i())
+		if b_dirty.size.x > 0 and b_dirty.size.y > 0:
+			_renderer.render_dirty_rect(active_world.map_data, b_dirty)
+		var b_col: Color = b_res.get("color", Color("#f5d76e"))
+		creature_overlay.spawn_bless_ring(Vector2i(cx, cy), b_col)
+		_bless_flash_color = b_col
+		_bless_flash_alpha = 0.24
+		_bless_status_text = String(b_res.get("summary", ""))
+		_bless_status_timer = 4.0
+		creature_overlay.sync_with_world()
+		update_world_labels(active_world)
+		_update_cost_label(false)
+		return true
 
 	if _rail_mode == RailMode.CURSE:
 		if _selected_disaster.is_empty():
@@ -568,6 +655,47 @@ func _build_curse_buttons() -> void:
 	select_disaster_tool("")
 
 
+func _build_bless_buttons() -> void:
+	for child in brush_list.get_children():
+		child.queue_free()
+	_tool_buttons.clear()
+
+	var pan_btn := _make_rail_btn("Pan", Color("#8aa4cc"), "Pan / Inspect", true)
+	pan_btn.custom_minimum_size = Vector2(0, 26)
+	pan_btn.pressed.connect(func() -> void: select_divine_power(""))
+	brush_list.add_child(pan_btn)
+	_tool_buttons[""] = pan_btn
+
+	for pid in DivinePowerSystem.POWER_ORDER:
+		var def: Dictionary = DivinePowerSystem.POWER_DEFS[pid]
+		var lv := SimulationManager.get_divine_level(pid)
+		var mult := DivinePowerSystem.get_effect_multiplier(lv)
+		var btn := _make_rail_btn(
+			"%s %.0f" % [String(def["short"]), float(def["cost"])],
+			def["color"],
+			"%s (Lv %d, x%.2f) — %.0f E\n%s" % [String(def["label"]), lv, mult, float(def["cost"]), String(def["tip"])],
+			true
+		)
+		btn.custom_minimum_size = Vector2(0, 28)
+		var cap_p := pid
+		btn.pressed.connect(func() -> void: select_divine_power(cap_p))
+		brush_list.add_child(btn)
+		_tool_buttons[pid] = btn
+
+	var sep := HSeparator.new()
+	brush_list.add_child(sep)
+
+	var upg_btn := _make_rail_btn("Upgrades", Color("#f5d76e"), "Upgrade Divine Powers & View Divine Log", false)
+	upg_btn.custom_minimum_size = Vector2(0, 28)
+	upg_btn.toggle_mode = false
+	upg_btn.pressed.connect(func() -> void:
+		open_divine_upgrades_requested.emit()
+	)
+	brush_list.add_child(upg_btn)
+
+	select_divine_power("")
+
+
 func _refresh_life_counts() -> void:
 	if active_world == null:
 		return
@@ -578,6 +706,21 @@ func _refresh_life_counts() -> void:
 
 
 func _update_cost_label(insufficient: bool) -> void:
+	if _rail_mode == RailMode.BLESS:
+		if _selected_power.is_empty():
+			brush_cost_label.text = "Pan"
+			brush_cost_label.add_theme_color_override("font_color", Color(0.68, 0.8, 0.96, 1.0))
+			return
+		var pcost := DivinePowerSystem.get_cast_cost(_selected_power)
+		if insufficient or not ResourceManager.can_afford(pcost):
+			brush_cost_label.text = "Need %.0fE" % pcost
+			brush_cost_label.add_theme_color_override("font_color", Color(0.98, 0.52, 0.48, 1.0))
+		else:
+			var lv := SimulationManager.get_divine_level(_selected_power)
+			brush_cost_label.text = "%.0fE (Lv%d)" % [pcost, lv]
+			brush_cost_label.add_theme_color_override("font_color", Color(0.96, 0.84, 0.44, 1.0))
+		return
+
 	if _rail_mode == RailMode.CURSE:
 		if _selected_disaster.is_empty():
 			brush_cost_label.text = "Pan"
@@ -715,6 +858,7 @@ func _on_map_gui_input(event: InputEvent) -> void:
 				(_rail_mode == RailMode.LAND and _selected_tool >= 0)
 				or (_rail_mode == RailMode.LIFE and (not _selected_species_id.is_empty() or not _selected_fauna_name.is_empty()))
 				or (_rail_mode == RailMode.CURSE and not _selected_disaster.is_empty())
+				or (_rail_mode == RailMode.BLESS and not _selected_power.is_empty())
 			)
 			if has_active_tool:
 				_is_painting = mb.pressed
@@ -758,6 +902,20 @@ func _on_draw_brush_cursor() -> void:
 		return
 	if not active_world.map_data.in_bounds(_hover_cell.x, _hover_cell.y):
 		return
+	if _rail_mode == RailMode.BLESS:
+		if _selected_power.is_empty():
+			return
+		var pcost := DivinePowerSystem.get_cast_cost(_selected_power)
+		var center_b := Vector2(
+			(float(_hover_cell.x) + 0.5) * WorldMapData.CELL_PX,
+			(float(_hover_cell.y) + 0.5) * WorldMapData.CELL_PX
+		)
+		var ok_b := ResourceManager.can_afford(pcost)
+		var base_b: Color = DivinePowerSystem.get_color(_selected_power)
+		var col_b := Color(base_b.r, base_b.g, base_b.b, 0.95) if ok_b else Color(0.98, 0.45, 0.42, 0.92)
+		brush_cursor.draw_arc(center_b, 9.0, 0.0, TAU, 24, col_b, 1.0 / _map_zoom * 1.8, false)
+		return
+
 	if _rail_mode == RailMode.CURSE:
 		if _selected_disaster.is_empty():
 			return

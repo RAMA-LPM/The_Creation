@@ -393,6 +393,43 @@ func trigger_disaster(world_id: String, kind: String, cell: Vector2i = Vector2i(
 	return res
 
 
+func cast_divine_power(world_id: String, power_id: String, cell: Vector2i = Vector2i(-1, -1)) -> Dictionary:
+	var res := {"ok": false, "dirty": Rect2i(), "summary": "", "color": Color("#f5d76e")}
+	var world := get_world(world_id)
+	if world == null or not DivinePowerSystem.POWER_DEFS.has(power_id):
+		return res
+	var cost := DivinePowerSystem.get_cast_cost(power_id)
+	if not ResourceManager.can_afford(cost):
+		return res
+	var lv := SimulationManager.get_divine_level(power_id)
+	if not ResourceManager.spend_energy(cost, "Divine %s (%s, Lv %d)" % [DivinePowerSystem.get_label(power_id), world.world_name, lv]):
+		return res
+	res = DivinePowerSystem.apply_power(world, power_id, lv, SimulationManager.get_total_ticks(), cell)
+	SimulationManager.record_divine_action("Yr %d — %s (-%.0f E)" % [SimulationManager.get_total_ticks(), String(res.get("summary", "")), cost])
+	species_changed.emit(world.world_id)
+	return res
+
+
+func set_civ_guidance(world_id: String, civ_id: String, mode: String) -> bool:
+	var world := get_world(world_id)
+	if world == null or not DivinePowerSystem.GUIDANCE_MODES.has(mode):
+		return false
+	var civ := world.get_civ(civ_id)
+	if civ == null or civ.collapsed or civ.guidance == mode:
+		return false
+	var cost := 0.0 if mode == "Balanced" else DivinePowerSystem.GUIDANCE_CHANGE_COST
+	if cost > 0.0:
+		if not ResourceManager.can_afford(cost):
+			return false
+		if not ResourceManager.spend_energy(cost, "Guidance: %s -> %s" % [civ.civ_name, mode]):
+			return false
+	civ.guidance = mode
+	world.log_civ_event("Yr %d — Divine Guidance: %s set to %s" % [SimulationManager.get_total_ticks(), civ.civ_name, mode])
+	var cost_suffix := " (Free)" if cost <= 0.0 else " (-%.0f E)" % cost
+	SimulationManager.record_divine_action("Yr %d — Guided %s to %s%s" % [SimulationManager.get_total_ticks(), civ.civ_name, mode, cost_suffix])
+	return true
+
+
 func _allocate_unique_id() -> String:
 	var candidate := "world_%04d" % _next_world_number
 	while _worlds_by_id.has(candidate):

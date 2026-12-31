@@ -13,6 +13,7 @@ const ART_H := float(WorldMapData.ART_H)
 var _world: WorldData = null
 var _agents: Array[Dictionary] = []
 var _sparks: Array[Dictionary] = []
+var _rings: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
 
 
@@ -25,10 +26,33 @@ func bind_world(data: WorldData) -> void:
 	_world = data
 	_agents.clear()
 	_sparks.clear()
+	_rings.clear()
 	if data != null:
 		_rng.seed = data.surface_seed + 505
 		sync_with_world()
 	queue_redraw()
+
+
+func spawn_bless_ring(cell: Vector2i, col: Color) -> void:
+	if _rings.size() >= 16:
+		_rings.pop_front()
+	var pos := Vector2(
+		(float(cell.x) + 0.5) * WorldMapData.CELL_PX,
+		(float(cell.y) + 0.5) * WorldMapData.CELL_PX
+	)
+	_rings.append({
+		"pos": pos,
+		"radius": 2.5,
+		"max_radius": 28.0,
+		"life": 0.90,
+		"max_life": 0.90,
+		"color": col,
+	})
+	queue_redraw()
+
+
+func get_active_ring_count() -> int:
+	return _rings.size()
 
 
 func get_visible_agent_count() -> int:
@@ -128,12 +152,22 @@ func _process(delta: float) -> void:
 				_sparks.remove_at(i)
 		needs_draw = true
 
+	if not _rings.is_empty():
+		for i in range(_rings.size() - 1, -1, -1):
+			var rg: Dictionary = _rings[i]
+			rg["life"] = float(rg["life"]) - delta
+			var prog := 1.0 - clampf(float(rg["life"]) / float(rg["max_life"]), 0.0, 1.0)
+			rg["radius"] = lerpf(2.5, float(rg["max_radius"]), 1.0 - pow(1.0 - prog, 2.0))
+			if float(rg["life"]) <= 0.0:
+				_rings.remove_at(i)
+		needs_draw = true
+
 	if needs_draw:
 		queue_redraw()
 
 
 func _draw() -> void:
-	if _world == null or _agents.is_empty() and _sparks.is_empty():
+	if _world == null or (_agents.is_empty() and _sparks.is_empty() and _rings.is_empty()):
 		return
 
 	# Y-sort copy for proper front/back overlap
@@ -215,6 +249,21 @@ func _draw() -> void:
 		draw_rect(Rect2(sx - 1, sy, 3, 1), col)
 		draw_rect(Rect2(sx, sy - 1, 1, 3), col)
 		draw_rect(Rect2(sx, sy, 1, 1), core)
+
+	# Expanding Divine Blessing burst rings
+	for rg in _rings:
+		var rpos: Vector2 = rg["pos"]
+		var ralpha := clampf(float(rg["life"]) / float(rg["max_life"]), 0.0, 1.0)
+		var rad := float(rg["radius"])
+		var rcol: Color = rg["color"]
+		var outer := Color(rcol.r, rcol.g, rcol.b, ralpha * 0.92)
+		var inner := Color(1.0, 0.98, 0.88, ralpha * 0.72)
+		draw_arc(rpos, rad, 0.0, TAU, 32, outer, 1.6, false)
+		draw_arc(rpos, maxf(1.0, rad * 0.62), 0.0, TAU, 24, inner, 1.0, false)
+		var rx := int(round(rpos.x))
+		var ry := int(round(rpos.y))
+		draw_rect(Rect2(rx - 2, ry, 5, 1), inner)
+		draw_rect(Rect2(rx, ry - 2, 1, 5), inner)
 
 
 func _spawn_agent_for(sp: SpeciesData) -> void:

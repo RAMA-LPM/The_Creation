@@ -70,6 +70,8 @@ static func process_world_tick(world: WorldData, tick_number: int) -> float:
 		var pop_scale := clampf(sqrt(float(sp.population)) * 0.42, 0.6, 4.0)
 
 		var stab_delta := (sp.health - 65.0) * 0.08 + (food_ratio - 0.6) * 2.5
+		if civ.guidance == "Agriculture":
+			stab_delta += 2.2
 		if has_disaster:
 			stab_delta -= 4.5
 		if sp.cursed_ticks > 0:
@@ -79,13 +81,17 @@ static func process_world_tick(world: WorldData, tick_number: int) -> float:
 		civ.stability = clampf(civ.stability + stab_delta, 10.0, 100.0)
 
 		var stab_mult := clampf(civ.stability / 80.0, 0.45, 1.25)
-		var know_gain := (0.9 + sp.intelligence / 26.0) * pop_scale * stab_mult
-		var tech_gain := (1.1 + sp.intelligence / 22.0 + float(sp.evolution_level - 1) * 0.4) * mineral_bonus * stab_mult
+		var know_mult := 1.40 if civ.guidance == "Research" else 1.0
+		var tech_mult := 1.40 if civ.guidance == "Tech" else 1.0
+		var econ_mult := 1.35 if (civ.guidance == "Agriculture" or civ.guidance == "Exploration") else 1.0
+		var mil_mult := 1.35 if civ.guidance == "Military" else 1.0
+		var know_gain := (0.9 + sp.intelligence / 26.0) * pop_scale * stab_mult * know_mult
+		var tech_gain := (1.1 + sp.intelligence / 22.0 + float(sp.evolution_level - 1) * 0.4) * mineral_bonus * stab_mult * tech_mult
 		civ.knowledge += know_gain
 		civ.technology += tech_gain
 		civ.culture += (0.7 + sp.lifespan / 95.0) * stab_mult
-		civ.economy += (0.8 + food_ratio * 1.1 + mineral_bonus * 0.8) * stab_mult
-		civ.military_strength = roundf((float(sp.population) * (0.45 + sp.strength / 65.0) + float(civ.era) * 8.0) * 10.0) / 10.0
+		civ.economy += (0.8 + food_ratio * 1.1 + mineral_bonus * 0.8) * stab_mult * econ_mult
+		civ.military_strength = roundf((float(sp.population) * (0.45 + sp.strength / 65.0) + float(civ.era) * 8.0) * mil_mult * 10.0) / 10.0
 
 		# Advance through 7 Eras (Stone -> Tribal -> Bronze -> Medieval -> Industrial -> Quantum -> Cosmic)
 		var prev_era := civ.era
@@ -108,7 +114,8 @@ static func process_world_tick(world: WorldData, tick_number: int) -> float:
 
 		# Autonomous settlement expansion based on era & economy
 		var desired_settlements := mini(CivilizationData.MAX_SETTLEMENTS, 1 + int(civ.era / 2) + (1 if civ.economy > 90.0 else 0))
-		if civ.settlements.size() < desired_settlements and civ.economy >= float(civ.settlements.size()) * 24.0:
+		var exp_thresh := 18.0 if civ.guidance == "Exploration" else 24.0
+		if civ.settlements.size() < desired_settlements and civ.economy >= float(civ.settlements.size()) * exp_thresh:
 			_try_expand_settlement(world, civ, tick_number)
 
 		# Refresh territory gently with population growth

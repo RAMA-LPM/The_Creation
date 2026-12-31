@@ -37,6 +37,7 @@ const MAX_SETTLEMENTS := 5
 @export var archetype: String = "Human"
 @export var banner_color: Color = Color("#e8c49e")
 @export var civ_path: String = ""  # Reserved for Layer 9 (Magic, Cultivation, Tech, Biology, etc.)
+@export var guidance: String = "Balanced"  # Layer 8 Divine Guidance priority
 
 @export_group("Progression")
 @export var era: int = 1

@@ -61,6 +61,40 @@ static func process_world_tick(world: WorldData, tick_number: int) -> float:
 	return total_bonus
 
 
+static func resolve_pending_evolutions(world: WorldData, tick_number: int) -> float:
+	if world == null:
+		return 0.0
+
+	var has_cold := EnvironmentSystem.has_disaster(world, "cold_snap")
+	var has_drought := EnvironmentSystem.has_disaster(world, "drought")
+	var has_plague := EnvironmentSystem.has_disaster(world, "plague")
+	var has_volcano := EnvironmentSystem.has_disaster(world, "volcano")
+	var has_curse := EnvironmentSystem.has_disaster(world, "curse")
+	var total_bonus := 0.0
+
+	for sp in world.species:
+		if sp == null or sp.population <= 0 or not sp.is_sentient_race:
+			continue
+		while sp.evolution_level < MAX_EVOLUTION_LEVEL and sp.evolution_progress >= EVO_THRESHOLD:
+			sp.evolution_progress -= EVO_THRESHOLD
+			sp.evolution_level += 1
+			var mutation_text := _apply_mutation(sp, tick_number, has_cold, has_drought, has_plague, has_volcano, has_curse)
+			sp.last_mutation_note = mutation_text
+			var bonus := minf(MAX_ENERGY_BONUS, 3.0 + float(sp.evolution_level) * 0.8 + sp.rarity * 1.2)
+			bonus = roundf(bonus * 10.0) / 10.0
+			sp.total_energy_harvested += bonus
+			total_bonus += bonus
+			world.log_evolution("Yr %d — %s evolved to Evo %d: %s (+%.1f E)" % [
+				tick_number,
+				sp.species_name,
+				sp.evolution_level,
+				mutation_text,
+				bonus,
+			])
+
+	return total_bonus
+
+
 static func _apply_mutation(
 	sp: SpeciesData,
 	tick_number: int,

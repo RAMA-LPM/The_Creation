@@ -180,6 +180,68 @@ func _build_civ_card(civ: CivilizationData) -> PanelContainer:
 	_add_kv(grid, "Economy", "%.0f" % civ.economy, Color(0.96, 0.84, 0.44))
 	_add_kv(grid, "Intelligence", "%.0f" % civ.intelligence, Color(0.76, 0.92, 0.82))
 
+	if not civ.collapsed:
+		var guide_row := HBoxContainer.new()
+		guide_row.add_theme_constant_override("separation", 8)
+		vbox.add_child(guide_row)
+
+		var g_lbl := Label.new()
+		g_lbl.text = "Divine Guidance:"
+		g_lbl.add_theme_font_size_override("font_size", 11)
+		g_lbl.add_theme_color_override("font_color", Color(0.96, 0.84, 0.44))
+		guide_row.add_child(g_lbl)
+
+		var opt := OptionButton.new()
+		opt.name = "GuidanceOption"
+		opt.custom_minimum_size = Vector2(142, 24)
+		opt.add_theme_font_size_override("font_size", 11)
+		var opt_sb := StyleBoxFlat.new()
+		opt_sb.bg_color = Color(0.11, 0.14, 0.22, 1.0)
+		opt_sb.border_color = Color(0.32, 0.44, 0.66, 0.9)
+		opt_sb.set_border_width_all(1)
+		opt_sb.set_corner_radius_all(5)
+		opt_sb.content_margin_left = 8.0
+		opt_sb.content_margin_right = 24.0
+		opt_sb.content_margin_top = 3.0
+		opt_sb.content_margin_bottom = 3.0
+		opt.add_theme_stylebox_override("normal", opt_sb)
+		var opt_hv := opt_sb.duplicate()
+		opt_hv.bg_color = Color(0.18, 0.26, 0.40, 1.0)
+		opt_hv.border_color = Color(0.96, 0.84, 0.44, 0.95)
+		opt.add_theme_stylebox_override("hover", opt_hv)
+		opt.add_theme_stylebox_override("pressed", opt_hv)
+		opt.tooltip_text = "Guide kingdom priorities (%.0f E to switch; Balanced is free)" % DivinePowerSystem.GUIDANCE_CHANGE_COST
+		var sel_idx := 0
+		for i in range(DivinePowerSystem.GUIDANCE_MODES.size()):
+			var mode_name := DivinePowerSystem.GUIDANCE_MODES[i]
+			opt.add_item(mode_name, i)
+			if mode_name == civ.guidance:
+				sel_idx = i
+		opt.selected = sel_idx
+		guide_row.add_child(opt)
+
+		var hint := Label.new()
+		hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hint.add_theme_font_size_override("font_size", 10)
+		hint.add_theme_color_override("font_color", Color(0.64, 0.76, 0.92, 0.9))
+		hint.text = "Balanced free • other foci cost %.0fE" % DivinePowerSystem.GUIDANCE_CHANGE_COST
+		guide_row.add_child(hint)
+
+		var cap_civ_id := civ.civ_id
+		opt.item_selected.connect(func(idx: int) -> void:
+			if _world == null:
+				return
+			var chosen := DivinePowerSystem.GUIDANCE_MODES[idx]
+			if chosen == civ.guidance:
+				return
+			if not WorldManager.set_civ_guidance(_world.world_id, cap_civ_id, chosen):
+				hint.text = "Need %.0fE to switch to %s!" % [DivinePowerSystem.GUIDANCE_CHANGE_COST, chosen]
+				hint.add_theme_color_override("font_color", Color(0.98, 0.52, 0.48, 1.0))
+				opt.selected = sel_idx
+				return
+			refresh()
+		)
+
 	return card
 
 
