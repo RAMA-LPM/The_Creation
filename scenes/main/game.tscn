@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/game_scene.gd" id="1_script"]
 [ext_resource type="Theme" path="res://resources/themes/base_theme.tres" id="2_theme"]
@@ -15,6 +15,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/civilization_info_popup.tscn" id="15_civ_info"]
 [ext_resource type="PackedScene" path="res://scenes/ui/divine_upgrade_popup.tscn" id="16_divine_upgrade"]
 [ext_resource type="PackedScene" path="res://scenes/ui/world_network_popup.tscn" id="17_world_network"]
+[ext_resource type="PackedScene" path="res://scenes/ui/save_load_popup.tscn" id="18_save_load"]
 [ext_resource type="PackedScene" path="res://scenes/ui/info_popup.tscn" id="10_info_popup"]
 [ext_resource type="PackedScene" path="res://scenes/ui/confirm_popup.tscn" id="11_confirm_popup"]
 
@@ -91,6 +92,11 @@ vertical_alignment = 1
 [node name="Spacer" type="Control" parent="HUDLayer/TopBar/HBoxContainer"]
 layout_mode = 2
 size_flags_horizontal = 3
+
+[node name="SaveLoadTopButton" type="Button" parent="HUDLayer/TopBar/HBoxContainer"]
+custom_minimum_size = Vector2(104, 0)
+layout_mode = 2
+text = "Save / Load"
 
 [node name="MenuButton" type="Button" parent="HUDLayer/TopBar/HBoxContainer"]
 custom_minimum_size = Vector2(96, 0)
@@ -294,6 +300,10 @@ horizontal_alignment = 1
 layout_mode = 2
 text = "Resume"
 
+[node name="PauseSaveLoadButton" type="Button" parent="HUDLayer/PauseOverlay/CenterContainer/PausePanel/VBoxContainer"]
+layout_mode = 2
+text = "Save / Load"
+
 [node name="PauseSettingsButton" type="Button" parent="HUDLayer/PauseOverlay/CenterContainer/PausePanel/VBoxContainer"]
 layout_mode = 2
 text = "Settings"
@@ -331,6 +341,9 @@ visible = false
 visible = false
 
 [node name="WorldNetworkPopup" parent="HUDLayer" instance=ExtResource("17_world_network")]
+visible = false
+
+[node name="SaveLoadPopup" parent="HUDLayer" instance=ExtResource("18_save_load")]
 visible = false
 
 [node name="InfoPopup" parent="HUDLayer" instance=ExtResource("10_info_popup")]

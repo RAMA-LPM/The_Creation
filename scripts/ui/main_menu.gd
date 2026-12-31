@@ -37,13 +37,20 @@ func _ready() -> void:
 
 
 func _update_continue_hint() -> void:
-	if GameManager.has_save_data():
-		continue_button.tooltip_text = "Save data detected (loading arrives in Layer 11)."
+	var latest := SaveManager.get_latest_loadable_slot()
+	if latest >= 0:
+		var info := SaveManager.get_slot_info(latest)
+		continue_button.tooltip_text = "Resume %s — Year %d (%d worlds)." % [
+			String(info.get("name", "Save")),
+			int(info.get("ticks", 0)),
+			int(info.get("world_count", 0)),
+		]
 	else:
 		continue_button.tooltip_text = "No save data found yet."
 
 
 func _on_new_game_pressed() -> void:
+	AudioManager.play_ui_click()
 	var err := GameManager.start_new_game()
 	if err != OK:
 		info_popup.show_info(
@@ -53,15 +60,18 @@ func _on_new_game_pressed() -> void:
 
 
 func _on_continue_pressed() -> void:
+	AudioManager.play_ui_click()
 	if GameManager.has_save_data():
-		info_popup.show_info(
-			"Continue",
-			"Save files were detected in %s, but full Save/Load deserialization is scheduled for Layer 11 — Polish, Save System, and Quality Assurance." % GameManager.SAVE_DIR
-		)
+		var err := GameManager.continue_latest_save()
+		if err != OK:
+			info_popup.show_info(
+				"Load Error",
+				"Failed to resume latest save (error code %d): %s" % [err, SaveManager.last_error]
+			)
 	else:
 		info_popup.show_info(
 			"No Save Data",
-			"No saved game was found in %s.\n\nSelect New Game to enter the Game Scene. Full Save and Load slots will be implemented in Layer 11." % GameManager.SAVE_DIR
+			"No saved game was found in %s.\n\nSelect New Game to begin, then use Save / Load inside the game." % GameManager.SAVE_DIR
 		)
 
 
@@ -75,16 +85,17 @@ func _on_settings_pressed() -> void:
 
 
 func _on_credits_pressed() -> void:
+	AudioManager.play_ui_click()
 	var credits_text := (
 		"%s\n"
 		+ "Version %s\n\n"
 		+ "Genre: God Game, Civilization Simulation, Sandbox\n"
-		+ "Engine: Godot 4.x (GDScript)\n\n"
+		+ "Engine: Godot 4.8 (GDScript, GL Compatibility)\n\n"
 		+ "Design & Development:\n"
 		+ "Primordial Void Project Team\n\n"
 		+ "Build Stage:\n"
 		+ "%s\n"
-		+ "Audio, cosmic visuals, and world simulation begin in subsequent layers."
+		+ "Includes 7-Era Kingdoms, 6 Paths, 5 Hybrids, Multi-World Portals, Save/Load, & Procedural Audio."
 	) % [GameManager.GAME_TITLE, GameManager.GAME_VERSION, GameManager.CURRENT_LAYER_LABEL]
 	info_popup.show_info("Credits", credits_text)
 

@@ -34,6 +34,9 @@ var _in_world_view: bool = false
 @onready var civ_info_popup: Control = $HUDLayer/CivilizationInfoPopup
 @onready var divine_upgrade_popup: Control = $HUDLayer/DivineUpgradePopup
 @onready var world_network_popup: Control = $HUDLayer/WorldNetworkPopup
+@onready var save_load_popup: Control = $HUDLayer/SaveLoadPopup
+@onready var save_load_top_button: Button = $HUDLayer/TopBar/HBoxContainer/SaveLoadTopButton
+@onready var pause_save_load_button: Button = $HUDLayer/PauseOverlay/CenterContainer/PausePanel/VBoxContainer/PauseSaveLoadButton
 @onready var view_badge_label: Label = $HUDLayer/TopBar/HBoxContainer/ViewBadgeLabel
 @onready var camera_controls: Control = $HUDLayer/CameraControls
 @onready var zoom_out_button: Button = $HUDLayer/CameraControls/HBoxContainer/ZoomOutButton
@@ -65,8 +68,11 @@ func _ready() -> void:
 	civ_info_popup.visible = false
 	divine_upgrade_popup.visible = false
 	world_network_popup.visible = false
+	save_load_popup.visible = false
 	view_badge_label.text = "Primordial Void"
 
+	save_load_top_button.pressed.connect(_on_open_save_load)
+	pause_save_load_button.pressed.connect(_on_open_save_load)
 	menu_button.pressed.connect(_on_toggle_pause_menu)
 	settings_button.pressed.connect(_on_settings_pressed)
 	main_menu_button.pressed.connect(_on_main_menu_requested)
@@ -107,6 +113,8 @@ func _ready() -> void:
 	divine_upgrade_popup.closed.connect(_on_modal_closed)
 	world_network_popup.closed.connect(_on_modal_closed)
 	world_network_popup.focus_world_requested.connect(_on_world_chosen_from_list)
+	save_load_popup.closed.connect(_on_modal_closed)
+	save_load_popup.state_loaded.connect(_on_save_state_loaded)
 
 	world_panel.focus_requested.connect(_on_focus_selected_world)
 	world_panel.enter_world_requested.connect(_on_panel_enter_world)
@@ -133,6 +141,14 @@ func _ready() -> void:
 	SimulationManager.time_state_changed.connect(_on_time_state_changed)
 	ResourceManager.energy_changed.connect(_on_energy_changed)
 
+	if GameManager.pending_load_slot >= 0:
+		var slot := GameManager.pending_load_slot
+		GameManager.pending_load_slot = -1
+		if SaveManager.load_slot(slot) == OK:
+			_on_save_state_loaded()
+		else:
+			info_popup.show_info("Load Error", SaveManager.last_error)
+
 	_refresh_world_list()
 	_refresh_sim_bar()
 	_sync_void_input_state()
@@ -157,6 +173,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			or civ_info_popup.visible
 			or divine_upgrade_popup.visible
 			or world_network_popup.visible
+			or save_load_popup.visible
 		):
 			return
 		_on_toggle_pause_menu()
@@ -236,6 +253,7 @@ func _sync_void_input_state() -> void:
 		or civ_info_popup.visible
 		or divine_upgrade_popup.visible
 		or world_network_popup.visible
+		or save_load_popup.visible
 	)
 	primordial_void.set_input_enabled(not (_in_world_view or modal_open))
 	SimulationManager.set_simulation_active(not pause_overlay.visible)
@@ -254,6 +272,28 @@ func _on_simulation_tick(tick_number: int) -> void:
 		civ_info_popup.refresh()
 	if world_network_popup.visible:
 		world_network_popup.refresh()
+	SaveManager.autosave_if_due(tick_number)
+
+
+func _on_open_save_load() -> void:
+	pause_overlay.visible = false
+	save_load_popup.open_popup(false)
+	_sync_void_input_state()
+
+
+func _on_save_state_loaded() -> void:
+	if _in_world_view:
+		_in_world_view = false
+		world_view.visible = false
+		world_list_panel.visible = true
+		camera_controls.visible = true
+		view_badge_label.text = "Primordial Void"
+	primordial_void.rebuild_planets()
+	primordial_void.refresh_planet_statuses()
+	world_panel.hide_panel()
+	_refresh_world_list()
+	_refresh_sim_bar()
+	_sync_void_input_state()
 
 
 func _on_open_world_network() -> void:
@@ -322,6 +362,7 @@ func _on_open_create_world() -> void:
 
 
 func _on_world_created(data: WorldData) -> void:
+	AudioManager.play_world_create()
 	_refresh_world_list()
 	if data != null:
 		primordial_void.select_world_by_id(data.world_id, true)

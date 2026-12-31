@@ -3,10 +3,13 @@ extends Node
 ## Holds global application metadata and high-level game entry actions.
 
 const GAME_TITLE := "Primordial: The Void Architect"
-const GAME_VERSION := "0.1.0"
-const CURRENT_LAYER_LABEL := "Layer 10 — Multi-World Network"
+const GAME_VERSION := "0.8.0"
+const CURRENT_LAYER_LABEL := "Layer 11 — Beta (Save & Polish)"
 const SAVE_DIR := "user://saves"
 const MIN_WINDOW_SIZE := Vector2i(960, 540)
+
+## When >= 0, GameScene automatically loads this slot upon entering (used by MainMenu Continue).
+var pending_load_slot: int = -1
 
 
 func _ready() -> void:
@@ -23,25 +26,22 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func start_new_game() -> Error:
+	pending_load_slot = -1
+	WorldManager.load_starter_worlds()
+	ResourceManager.reset_economy(false)
+	SimulationManager.reset_divine_state()
+	SimulationManager.reset_time()
+	SimulationManager.set_speed(SettingsManager.default_speed)
+	return SceneManager.go_to_game()
+
+
+func continue_latest_save() -> Error:
+	var slot := SaveManager.get_latest_loadable_slot()
+	if slot < 0:
+		return ERR_FILE_NOT_FOUND
+	pending_load_slot = slot
 	return SceneManager.go_to_game()
 
 
 func has_save_data() -> bool:
-	if not DirAccess.dir_exists_absolute(SAVE_DIR):
-		return false
-
-	var dir := DirAccess.open(SAVE_DIR)
-	if dir == null:
-		return false
-
-	dir.list_dir_begin()
-	var file_name := dir.get_next()
-	while not file_name.is_empty():
-		if not dir.current_is_dir():
-			var lower_name := file_name.to_lower()
-			if lower_name.ends_with(".json") or lower_name.ends_with(".sav"):
-				dir.list_dir_end()
-				return true
-		file_name = dir.get_next()
-	dir.list_dir_end()
-	return false
+	return SaveManager.has_any_save()

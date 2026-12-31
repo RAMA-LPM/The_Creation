@@ -399,6 +399,8 @@ func trigger_disaster(world_id: String, kind: String, cell: Vector2i = Vector2i(
 	if not ResourceManager.spend_energy(cost, "Cast %s (%s)" % [EnvironmentSystem.get_label(kind), world.world_name]):
 		return res
 	res = EnvironmentSystem.trigger_disaster(world, kind, SimulationManager.get_total_ticks(), cell)
+	if bool(res.get("ok", false)) and has_node("/root/AudioManager"):
+		AudioManager.play_disaster()
 	species_changed.emit(world.world_id)
 	return res
 
@@ -415,6 +417,8 @@ func cast_divine_power(world_id: String, power_id: String, cell: Vector2i = Vect
 	if not ResourceManager.spend_energy(cost, "Divine %s (%s, Lv %d)" % [DivinePowerSystem.get_label(power_id), world.world_name, lv]):
 		return res
 	res = DivinePowerSystem.apply_power(world, power_id, lv, SimulationManager.get_total_ticks(), cell)
+	if bool(res.get("ok", false)) and has_node("/root/AudioManager"):
+		AudioManager.play_divine_power()
 	SimulationManager.record_divine_action("Yr %d — %s (-%.0f E)" % [SimulationManager.get_total_ticks(), String(res.get("summary", "")), cost])
 	species_changed.emit(world.world_id)
 	return res
@@ -520,6 +524,8 @@ func connect_worlds(world_a_id: String, world_b_id: String, mode: String = "Auto
 		cost,
 	])
 	SimulationManager.record_divine_action("Yr %d — Linked %s <-> %s (-%.0f E)" % [SimulationManager.get_total_ticks(), wa.world_name, wb.world_name, cost])
+	if has_node("/root/AudioManager"):
+		AudioManager.play_milestone()
 	links_changed.emit()
 	return {"ok": true, "link": link}
 

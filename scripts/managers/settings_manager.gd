@@ -19,11 +19,17 @@ const DEFAULT_RESOLUTION_INDEX := 0
 const DEFAULT_FULLSCREEN := false
 const DEFAULT_VSYNC := true
 const DEFAULT_MASTER_VOLUME := 0.8
+const DEFAULT_MUSIC_VOLUME := 0.65
+const DEFAULT_SFX_VOLUME := 0.8
+const DEFAULT_SIM_SPEED := 1
 
 var resolution_index: int = DEFAULT_RESOLUTION_INDEX
 var fullscreen: bool = DEFAULT_FULLSCREEN
 var vsync: bool = DEFAULT_VSYNC
 var master_volume: float = DEFAULT_MASTER_VOLUME
+var music_volume: float = DEFAULT_MUSIC_VOLUME
+var sfx_volume: float = DEFAULT_SFX_VOLUME
+var default_speed: int = DEFAULT_SIM_SPEED
 
 
 func _ready() -> void:
@@ -61,6 +67,9 @@ func load_settings(path: String = SETTINGS_PATH) -> Error:
 
 	var loaded_volume: float = float(config.get_value(SECTION_AUDIO, "master_volume", DEFAULT_MASTER_VOLUME))
 	master_volume = clampf(loaded_volume, 0.0, 1.0)
+	music_volume = clampf(float(config.get_value(SECTION_AUDIO, "music_volume", DEFAULT_MUSIC_VOLUME)), 0.0, 1.0)
+	sfx_volume = clampf(float(config.get_value(SECTION_AUDIO, "sfx_volume", DEFAULT_SFX_VOLUME)), 0.0, 1.0)
+	default_speed = clampi(int(config.get_value(SECTION_DISPLAY, "default_speed", DEFAULT_SIM_SPEED)), 1, 4)
 	return OK
 
 
@@ -69,7 +78,10 @@ func save_settings(path: String = SETTINGS_PATH) -> Error:
 	config.set_value(SECTION_DISPLAY, "resolution_index", resolution_index)
 	config.set_value(SECTION_DISPLAY, "fullscreen", fullscreen)
 	config.set_value(SECTION_DISPLAY, "vsync", vsync)
+	config.set_value(SECTION_DISPLAY, "default_speed", default_speed)
 	config.set_value(SECTION_AUDIO, "master_volume", master_volume)
+	config.set_value(SECTION_AUDIO, "music_volume", music_volume)
+	config.set_value(SECTION_AUDIO, "sfx_volume", sfx_volume)
 
 	var err := config.save(path)
 	if err != OK:
@@ -89,12 +101,21 @@ func apply_values(
 	new_fullscreen: bool,
 	new_vsync: bool,
 	new_master_volume: float,
-	persist: bool = true
+	persist: bool = true,
+	new_music_volume: float = -1.0,
+	new_sfx_volume: float = -1.0,
+	new_default_speed: int = -1
 ) -> Error:
 	resolution_index = clampi(new_resolution_index, 0, RESOLUTIONS.size() - 1)
 	fullscreen = new_fullscreen
 	vsync = new_vsync
 	master_volume = clampf(new_master_volume, 0.0, 1.0)
+	if new_music_volume >= 0.0:
+		music_volume = clampf(new_music_volume, 0.0, 1.0)
+	if new_sfx_volume >= 0.0:
+		sfx_volume = clampf(new_sfx_volume, 0.0, 1.0)
+	if new_default_speed in [1, 2, 4]:
+		default_speed = new_default_speed
 	apply_settings()
 	if persist:
 		return save_settings()
@@ -120,6 +141,9 @@ func _set_default_values() -> void:
 	fullscreen = DEFAULT_FULLSCREEN
 	vsync = DEFAULT_VSYNC
 	master_volume = DEFAULT_MASTER_VOLUME
+	music_volume = DEFAULT_MUSIC_VOLUME
+	sfx_volume = DEFAULT_SFX_VOLUME
+	default_speed = DEFAULT_SIM_SPEED
 
 
 func _apply_display_settings() -> void:
@@ -144,12 +168,16 @@ func _center_window(window_size: Vector2i) -> void:
 
 
 func _apply_audio_settings() -> void:
-	var master_bus := AudioServer.get_bus_index("Master")
-	if master_bus < 0:
+	_set_bus_linear(&"Master", master_volume)
+	_set_bus_linear(&"Music", music_volume)
+	_set_bus_linear(&"SFX", sfx_volume)
+
+
+func _set_bus_linear(bus_name: StringName, val_0_1: float) -> void:
+	var bus := AudioServer.get_bus_index(bus_name)
+	if bus < 0:
 		return
-	if master_volume <= 0.001:
-		AudioServer.set_bus_mute(master_bus, true)
-		AudioServer.set_bus_volume_db(master_bus, -80.0)
-	else:
-		AudioServer.set_bus_mute(master_bus, false)
-		AudioServer.set_bus_volume_db(master_bus, linear_to_db(master_volume))
+	var clamped := clampf(val_0_1, 0.0, 1.0)
+	AudioServer.set_bus_mute(bus, clamped <= 0.001)
+	if clamped > 0.001:
+		AudioServer.set_bus_volume_linear(bus, clamped)

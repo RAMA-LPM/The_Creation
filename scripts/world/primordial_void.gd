@@ -83,6 +83,13 @@ func refresh_planet_statuses() -> void:
 			pnode.status_label.text = pnode.world_data.development_status
 
 
+func rebuild_planets() -> void:
+	selected_world_id = ""
+	_hovered_world_id = ""
+	_spawn_all_worlds()
+	world_deselected.emit()
+
+
 func select_world_by_id(world_id: String, focus_camera: bool = false) -> bool:
 	if not _planet_nodes.has(world_id):
 		return false
