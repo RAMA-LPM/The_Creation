@@ -77,6 +77,12 @@ func get_planet_count() -> int:
 	return _planet_nodes.size()
 
 
+func refresh_planet_statuses() -> void:
+	for pnode in _planet_nodes.values():
+		if pnode != null and pnode.world_data != null:
+			pnode.status_label.text = pnode.world_data.development_status
+
+
 func select_world_by_id(world_id: String, focus_camera: bool = false) -> bool:
 	if not _planet_nodes.has(world_id):
 		return false

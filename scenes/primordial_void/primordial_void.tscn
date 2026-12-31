@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/primordial_void.gd" id="1_void"]
 [ext_resource type="Resource" path="res://resources/worlds/aurelia.tres" id="2_aurelia"]
@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://scripts/world/primordial_core.gd" id="9_core_script"]
 [ext_resource type="Shader" path="res://assets/shaders/primordial_core.gdshader" id="10_core_shader"]
 [ext_resource type="Script" path="res://scripts/systems/void_camera.gd" id="11_camera"]
+[ext_resource type="Script" path="res://scripts/world/world_links_overlay.gd" id="12_links"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_nebula"]
 shader = ExtResource("6_nebula")
@@ -39,6 +40,9 @@ script = ExtResource("7_stars")
 
 [node name="OrbitGuides" type="Node2D" parent="."]
 script = ExtResource("8_guides")
+
+[node name="WorldLinksOverlay" type="Node2D" parent="."]
+script = ExtResource("12_links")
 
 [node name="PrimordialCore" type="Node2D" parent="."]
 script = ExtResource("9_core_script")

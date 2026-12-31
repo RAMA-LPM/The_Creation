@@ -33,6 +33,7 @@ var _in_world_view: bool = false
 @onready var edit_species_popup: Control = $HUDLayer/EditSpeciesPopup
 @onready var civ_info_popup: Control = $HUDLayer/CivilizationInfoPopup
 @onready var divine_upgrade_popup: Control = $HUDLayer/DivineUpgradePopup
+@onready var world_network_popup: Control = $HUDLayer/WorldNetworkPopup
 @onready var view_badge_label: Label = $HUDLayer/TopBar/HBoxContainer/ViewBadgeLabel
 @onready var camera_controls: Control = $HUDLayer/CameraControls
 @onready var zoom_out_button: Button = $HUDLayer/CameraControls/HBoxContainer/ZoomOutButton
@@ -63,6 +64,7 @@ func _ready() -> void:
 	edit_species_popup.visible = false
 	civ_info_popup.visible = false
 	divine_upgrade_popup.visible = false
+	world_network_popup.visible = false
 	view_badge_label.text = "Primordial Void"
 
 	menu_button.pressed.connect(_on_toggle_pause_menu)
@@ -85,6 +87,7 @@ func _ready() -> void:
 
 	world_list_panel.create_world_requested.connect(_on_open_create_world)
 	world_list_panel.world_chosen.connect(_on_world_chosen_from_list)
+	world_list_panel.network_requested.connect(_on_open_world_network)
 
 	create_world_popup.world_created.connect(_on_world_created)
 	create_world_popup.cancelled.connect(_on_modal_closed)
@@ -102,6 +105,8 @@ func _ready() -> void:
 	edit_species_popup.cancelled.connect(_on_modal_closed)
 	civ_info_popup.closed.connect(_on_modal_closed)
 	divine_upgrade_popup.closed.connect(_on_modal_closed)
+	world_network_popup.closed.connect(_on_modal_closed)
+	world_network_popup.focus_world_requested.connect(_on_world_chosen_from_list)
 
 	world_panel.focus_requested.connect(_on_focus_selected_world)
 	world_panel.enter_world_requested.connect(_on_panel_enter_world)
@@ -151,6 +156,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			or edit_species_popup.visible
 			or civ_info_popup.visible
 			or divine_upgrade_popup.visible
+			or world_network_popup.visible
 		):
 			return
 		_on_toggle_pause_menu()
@@ -229,6 +235,7 @@ func _sync_void_input_state() -> void:
 		or edit_species_popup.visible
 		or civ_info_popup.visible
 		or divine_upgrade_popup.visible
+		or world_network_popup.visible
 	)
 	primordial_void.set_input_enabled(not (_in_world_view or modal_open))
 	SimulationManager.set_simulation_active(not pause_overlay.visible)
@@ -237,6 +244,7 @@ func _sync_void_input_state() -> void:
 
 func _on_simulation_tick(tick_number: int) -> void:
 	year_label.text = "Year %d" % tick_number
+	primordial_void.refresh_planet_statuses()
 	world_panel.refresh_active_world()
 	if _in_world_view and world_view.active_world != null:
 		world_view.update_world_labels(world_view.active_world)
@@ -244,6 +252,13 @@ func _on_simulation_tick(tick_number: int) -> void:
 		species_info_popup.refresh()
 	if civ_info_popup.visible:
 		civ_info_popup.refresh()
+	if world_network_popup.visible:
+		world_network_popup.refresh()
+
+
+func _on_open_world_network() -> void:
+	world_network_popup.open_popup()
+	_sync_void_input_state()
 
 
 func _on_open_civ_info(world: WorldData) -> void:

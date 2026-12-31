@@ -137,6 +137,12 @@ func process_simulation_tick(tick_number: int) -> void:
 				tick_number
 			)
 
+	# 2b. Interworld portal interactions across connected planets (Layer 10)
+	if not WorldManager.world_links.is_empty():
+		var link_energy := WorldConnectionSystem.process_all_links(WorldManager.world_links, tick_number)
+		if link_energy > 0.001:
+			add_energy(link_energy, "Interworld conflict sparks", tick_number)
+
 	# 3. Bounded Core Resonance income (smaller trickle now that life cycles also generate Energy)
 	if tick_number > 0 and tick_number % RESONANCE_INTERVAL_TICKS == 0 and not worlds.is_empty():
 		var contributing := mini(worlds.size(), MAX_RESONANCE_WORLDS)

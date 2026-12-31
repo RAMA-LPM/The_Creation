@@ -1,0 +1,200 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/world_network_popup.gd" id="1_script"]
+[ext_resource type="Theme" path="res://resources/themes/base_theme.tres" id="2_theme"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.05, 0.07, 0.12, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.26, 0.38, 0.6, 0.9)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_log"]
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+bg_color = Color(0.045, 0.06, 0.1, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.24, 0.34, 0.54, 0.9)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="WorldNetworkPopup" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_script")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.015, 0.02, 0.04, 0.82)
+
+[node name="CenterContainer" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PanelContainer" type="PanelContainer" parent="CenterContainer"]
+custom_minimum_size = Vector2(840, 580)
+layout_mode = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/PanelContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TitleLabel" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.56, 0.84, 1, 1)
+theme_override_font_sizes/font_size = 21
+text = "Multi-World Network"
+horizontal_alignment = 1
+
+[node name="SummaryLabel" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.86, 0.98, 1)
+theme_override_font_sizes/font_size = 12
+text = "Worlds: 4   •   Active Portals: 0   •   Energy: 250 / 1000"
+horizontal_alignment = 1
+
+[node name="TabRow" type="HBoxContainer" parent="CenterContainer/PanelContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="TabLinksButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer/TabRow"]
+custom_minimum_size = Vector2(145, 30)
+layout_mode = 2
+toggle_mode = true
+button_pressed = true
+text = "Connections"
+
+[node name="TabCompareButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer/TabRow"]
+custom_minimum_size = Vector2(150, 30)
+layout_mode = 2
+toggle_mode = true
+text = "Compare Worlds"
+
+[node name="TabLogButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer/TabRow"]
+custom_minimum_size = Vector2(140, 30)
+layout_mode = 2
+toggle_mode = true
+text = "Network Log"
+
+[node name="ConnectionsView" type="VBoxContainer" parent="CenterContainer/PanelContainer/VBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="CreateLinkBox" type="PanelContainer" parent="CenterContainer/PanelContainer/VBoxContainer/ConnectionsView"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_bar")
+
+[node name="VBox" type="VBoxContainer" parent="CenterContainer/PanelContainer/VBoxContainer/ConnectionsView/CreateLinkBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Row" type="HBoxContainer" parent="CenterContainer/PanelContainer/VBoxContainer/ConnectionsView/CreateLinkBox/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="WorldAOption" type="OptionButton" parent="CenterContainer/PanelContainer/VBoxContainer/ConnectionsView/CreateLinkBox/VBox/Row"]
+custom_minimum_size = Vector2(180, 28)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ArrowLabel" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer/ConnectionsView/CreateLinkBox/VBox/Row"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.56, 0.84, 1, 1)
+text = "<->"
+
+[node name="WorldBOption" type="OptionButton" parent="CenterContainer/PanelContainer/VBoxContainer/ConnectionsView/CreateLinkBox/VBox/Row"]
+custom_minimum_size = Vector2(180, 28)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ModeOption" type="OptionButton" parent="CenterContainer/PanelContainer/VBoxContainer/ConnectionsView/CreateLinkBox/VBox/Row"]
+custom_minimum_size = Vector2(122, 28)
+layout_mode = 2
+
+[node name="ConnectButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer/ConnectionsView/CreateLinkBox/VBox/Row"]
+custom_minimum_size = Vector2(128, 28)
+layout_mode = 2
+text = "Connect (80 E)"
+
+[node name="StatusLabel" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer/ConnectionsView/CreateLinkBox/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.8, 0.94, 1)
+theme_override_font_sizes/font_size = 11
+text = "Select two worlds to open an interworld portal."
+
+[node name="LinksScroll" type="ScrollContainer" parent="CenterContainer/PanelContainer/VBoxContainer/ConnectionsView"]
+custom_minimum_size = Vector2(0, 290)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="LinksList" type="VBoxContainer" parent="CenterContainer/PanelContainer/VBoxContainer/ConnectionsView/LinksScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="CompareScroll" type="ScrollContainer" parent="CenterContainer/PanelContainer/VBoxContainer"]
+visible = false
+custom_minimum_size = Vector2(0, 390)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="CompareList" type="VBoxContainer" parent="CenterContainer/PanelContainer/VBoxContainer/CompareScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+
+[node name="LogBox" type="PanelContainer" parent="CenterContainer/PanelContainer/VBoxContainer"]
+visible = false
+custom_minimum_size = Vector2(0, 390)
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_log")
+
+[node name="LogText" type="RichTextLabel" parent="CenterContainer/PanelContainer/VBoxContainer/LogBox"]
+layout_mode = 2
+bbcode_enabled = true
+text = "No interworld events recorded yet."
+
+[node name="ButtonRow" type="HBoxContainer" parent="CenterContainer/PanelContainer/VBoxContainer"]
+layout_mode = 2
+alignment = 2
+
+[node name="CloseButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer/ButtonRow"]
+custom_minimum_size = Vector2(104, 34)
+layout_mode = 2
+text = "Close"

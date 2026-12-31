@@ -6,6 +6,7 @@ extends Node
 signal world_created(world_data: WorldData)
 signal world_renamed(world_id: String, new_name: String)
 signal species_changed(world_id: String)
+signal links_changed
 
 const MAX_WORLD_NAME_LENGTH := 24
 const MIN_PLANET_CLEARANCE := 156.0
@@ -28,6 +29,11 @@ var _worlds_by_id: Dictionary = {}
 var _next_world_number: int = 1
 var _name_rng := RandomNumberGenerator.new()
 
+## Layer 10 interworld portal connections & network chronicle.
+var world_links: Array[Dictionary] = []
+var network_log: Array[String] = []
+const MAX_NETWORK_LOG := 50
+
 
 func _ready() -> void:
 	_name_rng.seed = 90421
@@ -37,6 +43,8 @@ func _ready() -> void:
 func load_starter_worlds() -> void:
 	_worlds.clear()
 	_worlds_by_id.clear()
+	world_links.clear()
+	network_log.clear()
 	_next_world_number = 1
 
 	var starter_seeds := [1041, 2089, 3163, 4217]
@@ -69,6 +77,8 @@ func load_starter_worlds() -> void:
 func reset_to_empty() -> void:
 	_worlds.clear()
 	_worlds_by_id.clear()
+	world_links.clear()
+	network_log.clear()
 	_next_world_number = 1
 
 
@@ -471,6 +481,71 @@ func fuse_hybrid_civ(world_id: String, civ_a_id: String, civ_b_id: String) -> Ci
 		SimulationManager.record_divine_action("Yr %d — Fused %s + %s -> %s (-%.0f E)" % [SimulationManager.get_total_ticks(), civ_a.civ_name, civ_b.civ_name, hybrid.civ_name, cost])
 		species_changed.emit(world.world_id)
 	return hybrid
+
+
+func log_network_event(entry: String) -> void:
+	network_log.push_front(entry)
+	while network_log.size() > MAX_NETWORK_LOG:
+		network_log.pop_back()
+	links_changed.emit()
+
+
+func connect_worlds(world_a_id: String, world_b_id: String, mode: String = "Auto") -> Dictionary:
+	var wa := get_world(world_a_id)
+	var wb := get_world(world_b_id)
+	var check := WorldConnectionSystem.check_connect_requirement(wa, wb, world_links)
+	if not bool(check.get("ok", false)):
+		return check
+	var cost := WorldConnectionSystem.CONNECT_COST
+	if not ResourceManager.spend_energy(cost, "Portal Link: %s <-> %s" % [wa.world_name, wb.world_name]):
+		return {"ok": false, "reason": "Insufficient Primordial Energy."}
+	var valid_mode := mode if WorldConnectionSystem.LINK_MODES.has(mode) else "Auto"
+	var link := {
+		"world_a": wa.world_id,
+		"world_b": wb.world_id,
+		"mode": valid_mode,
+		"created_tick": SimulationManager.get_total_ticks(),
+		"last_tick": -1,
+		"age_ticks": 0,
+		"event_count": 0,
+		"last_kind": "Link",
+		"last_summary": "Portal opened between %s & %s" % [wa.world_name, wb.world_name],
+	}
+	world_links.append(link)
+	log_network_event("Yr %d — [Link] Opened portal %s <-> %s (%s, -%.0f E)" % [
+		SimulationManager.get_total_ticks(),
+		wa.world_name,
+		wb.world_name,
+		valid_mode,
+		cost,
+	])
+	SimulationManager.record_divine_action("Yr %d — Linked %s <-> %s (-%.0f E)" % [SimulationManager.get_total_ticks(), wa.world_name, wb.world_name, cost])
+	links_changed.emit()
+	return {"ok": true, "link": link}
+
+
+func disconnect_worlds(world_a_id: String, world_b_id: String) -> bool:
+	var idx := WorldConnectionSystem.find_link_index(world_links, world_a_id, world_b_id)
+	if idx < 0:
+		return false
+	var wa := get_world(world_a_id)
+	var wb := get_world(world_b_id)
+	world_links.remove_at(idx)
+	if wa != null and wb != null:
+		log_network_event("Yr %d — [Link] Severed portal %s <-> %s" % [SimulationManager.get_total_ticks(), wa.world_name, wb.world_name])
+	links_changed.emit()
+	return true
+
+
+func set_link_mode(world_a_id: String, world_b_id: String, mode: String) -> bool:
+	if not WorldConnectionSystem.LINK_MODES.has(mode):
+		return false
+	var idx := WorldConnectionSystem.find_link_index(world_links, world_a_id, world_b_id)
+	if idx < 0:
+		return false
+	world_links[idx]["mode"] = mode
+	links_changed.emit()
+	return true
 
 
 func _allocate_unique_id() -> String:
