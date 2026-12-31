@@ -51,3 +51,30 @@ class_name WorldData
 
 ## Runtime-only sculpted surface map (WorldBox-style layered pixel grid), lazily created on open.
 var map_data: WorldMapData = null
+## Living species belonging exclusively to this world (Layer 5).
+var species: Array[SpeciesData] = []
+## Queued visual spark notifications when creatures die (drained by active WorldView overlay).
+var pending_death_sparks: Array[Dictionary] = []
+var _next_species_number: int = 1
+
+
+func allocate_species_id() -> String:
+	var cid := "%s_sp_%03d" % [world_id, _next_species_number]
+	_next_species_number += 1
+	return cid
+
+
+func get_species(species_id: String) -> SpeciesData:
+	for sp in species:
+		if sp != null and sp.species_id == species_id:
+			return sp
+	return null
+
+
+func recalculate_population() -> int:
+	var total := 0
+	for sp in species:
+		if sp != null and sp.population > 0:
+			total += sp.population
+	population = total
+	return total

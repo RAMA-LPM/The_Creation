@@ -54,7 +54,8 @@ func show_world(data: WorldData) -> void:
 	water_value.text = data.water_label
 	fertility_value.text = data.fertility_label
 	age_value.text = "%d yr" % data.world_age
-	pop_value.text = str(data.population)
+	var cap := PopulationSystem.get_world_carrying_capacity(data)
+	pop_value.text = "%d / %d" % [data.population, cap]
 	seed_value.text = str(data.surface_seed)
 	_update_resource_rows(data)
 	visible = true
@@ -62,8 +63,10 @@ func show_world(data: WorldData) -> void:
 
 func refresh_active_world() -> void:
 	if visible and active_world != null:
+		status_label.text = "Status: %s" % active_world.development_status
 		age_value.text = "%d yr" % active_world.world_age
-		pop_value.text = str(active_world.population)
+		var cap := PopulationSystem.get_world_carrying_capacity(active_world)
+		pop_value.text = "%d / %d" % [active_world.population, cap]
 		_update_resource_rows(active_world)
 
 

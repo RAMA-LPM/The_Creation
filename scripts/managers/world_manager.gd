@@ -5,6 +5,7 @@ extends Node
 
 signal world_created(world_data: WorldData)
 signal world_renamed(world_id: String, new_name: String)
+signal species_changed(world_id: String)
 
 const MAX_WORLD_NAME_LENGTH := 24
 const MIN_PLANET_CLEARANCE := 156.0
@@ -50,6 +51,9 @@ func load_starter_worlds() -> void:
 		copy.resources = template.resources.duplicate(true)
 		copy.last_resource_deltas = {"food": 0.0, "water": 0.0, "minerals": 0.0, "biological": 0.0}
 		copy.surface_seed = starter_seeds[i] if i < starter_seeds.size() else (1000 + i * 111)
+		copy.species = []
+		copy.pending_death_sparks = []
+		copy.map_data = null
 		_register_world(copy)
 
 
@@ -174,6 +178,92 @@ func rename_world(world_id: String, raw_new_name: String) -> bool:
 	data.world_name = clean_name
 	world_renamed.emit(world_id, clean_name)
 	return true
+
+
+func create_species(
+	world_id: String,
+	raw_name: String,
+	archetype: String,
+	custom_color: Color,
+	initial_pop: int = 10,
+	strength_val: float = -1.0,
+	intel_val: float = -1.0,
+	adapt_val: float = -1.0,
+	repro_val: float = -1.0
+) -> SpeciesData:
+	var world := get_world(world_id)
+	if world == null:
+		push_warning("WorldManager: Target world not found for species creation.")
+		return null
+	var clean_name := validate_world_name(raw_name)
+	if clean_name.is_empty():
+		push_warning("WorldManager: Cannot create species with empty name.")
+		return null
+
+	var preview_id := world.allocate_species_id()
+	var sp := SpeciesData.create_from_archetype(
+		preview_id,
+		world.world_id,
+		clean_name,
+		archetype,
+		custom_color,
+		initial_pop,
+		strength_val,
+		intel_val,
+		adapt_val,
+		repro_val
+	)
+	if not ResourceManager.can_afford(sp.creation_cost):
+		push_warning("WorldManager: Insufficient energy (need %.0f) to create species." % sp.creation_cost)
+		return null
+	if not ResourceManager.spend_energy(sp.creation_cost, "Created species: %s (%s)" % [clean_name, world.world_name]):
+		return null
+
+	sp.last_adaptation_score = PopulationSystem.compute_adaptation(sp, world)
+	world.species.append(sp)
+	world.recalculate_population()
+	if world.population > 0 and (world.development_status == "Dormant" or world.development_status == "Barren" or world.development_status == "Nascent"):
+		world.development_status = "Living"
+	species_changed.emit(world.world_id)
+	return sp
+
+
+func spawn_species_population(world_id: String, species_id: String, size_idx: int, cell: Vector2i) -> int:
+	var world := get_world(world_id)
+	if world == null:
+		return 0
+	var sp := world.get_species(species_id)
+	if sp == null:
+		return 0
+	var idx := clampi(size_idx, 0, PopulationSystem.SPAWN_COUNTS.size() - 1)
+	var count: int = PopulationSystem.SPAWN_COUNTS[idx]
+	var cost: float = PopulationSystem.get_spawn_energy_cost(sp, idx)
+	if not ResourceManager.can_afford(cost):
+		return 0
+
+	var world_cap := PopulationSystem.get_world_carrying_capacity(world)
+	var hard_ceiling := int(round(float(world_cap) * 1.25))
+	var allowed := mini(count, maxi(0, hard_ceiling - world.population))
+	if allowed <= 0:
+		return 0
+
+	if not ResourceManager.spend_energy(cost, "Spawned +%d %s (%s)" % [allowed, sp.species_name, world.world_name]):
+		return 0
+
+	sp.population += allowed
+	if sp.health < 55.0:
+		sp.health = minf(100.0, sp.health + 8.0)
+	if sp.status_note == "Extinct":
+		sp.status_note = "Settling"
+	if cell.x >= 0 and cell.y >= 0:
+		sp.spawn_anchors.append(cell)
+		while sp.spawn_anchors.size() > 24:
+			sp.spawn_anchors.pop_front()
+	world.recalculate_population()
+	if world.population > 0:
+		world.development_status = "Living"
+	species_changed.emit(world.world_id)
+	return allowed
 
 
 func _allocate_unique_id() -> String:

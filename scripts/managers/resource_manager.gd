@@ -106,12 +106,21 @@ func process_simulation_tick(tick_number: int) -> void:
 	var worlds := WorldManager.get_all_worlds()
 
 	# 1. Regenerate each world's local resources toward its environment carrying capacity
+	# 2. Run bounded living population simulation (consumes food/water, yields death energy once per tick)
 	for data in worlds:
 		if data == null:
 			continue
 		_tick_world_resources(data)
+		var pop_res := PopulationSystem.process_world_tick(data, tick_number)
+		var death_energy := float(pop_res.get("energy_yield", 0.0))
+		if death_energy > 0.001:
+			add_energy(
+				death_energy,
+				"Life cycle (%s: %d deaths)" % [data.world_name, int(pop_res.get("total_deaths", 0))],
+				tick_number
+			)
 
-	# 2. Bounded Core Resonance income (temporary Layer 4 energy source until Layers 5-7 add life/civ sources)
+	# 3. Bounded Core Resonance income (smaller trickle now that life cycles also generate Energy)
 	if tick_number > 0 and tick_number % RESONANCE_INTERVAL_TICKS == 0 and not worlds.is_empty():
 		var contributing := mini(worlds.size(), MAX_RESONANCE_WORLDS)
 		var resonance_gain := float(contributing)

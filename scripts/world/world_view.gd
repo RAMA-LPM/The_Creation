@@ -5,6 +5,8 @@ extends Control
 ## integer zoom, pan, and an energy-gated Terrain Brush toolbar.
 
 signal return_to_void_requested
+signal create_species_requested(world: WorldData)
+signal inspect_species_requested(world: WorldData)
 
 const ZOOM_LEVELS: Array[int] = [2, 4, 6]  # Exact integer multiples of 448x272 -> 896x544 at 100%
 const MAP_ART_W := float(WorldMapData.ART_W)
@@ -35,14 +37,25 @@ var _last_drag_pos: Vector2 = Vector2.ZERO
 var _last_paint_cell: Vector2i = Vector2i(-999, -999)
 var _hover_cell: Vector2i = Vector2i(-1, -1)
 
+enum RailMode {
+	LAND = 0,
+	LIFE = 1,
+}
+
+var _rail_mode: int = RailMode.LAND
 var _selected_tool: int = -1  # -1 = Pan, otherwise WorldMapData.Terrain value
+var _selected_species_id: String = ""
 var _brush_size_idx: int = 0
 var _foam_timer: float = 0.0
 var _foam_phase: bool = false
 var _tool_buttons: Dictionary = {}
 
 @onready var background_tint: ColorRect = $BackgroundTint
+@onready var mode_land_btn: Button = $TerrainRail/VBoxContainer/ModeRow/ModeLandButton
+@onready var mode_life_btn: Button = $TerrainRail/VBoxContainer/ModeRow/ModeLifeButton
+@onready var rail_header: Label = $TerrainRail/VBoxContainer/RailHeader
 @onready var brush_list: VBoxContainer = $TerrainRail/VBoxContainer/BrushList
+@onready var size_header: Label = $TerrainRail/VBoxContainer/SizeHeader
 @onready var size_small_btn: Button = $TerrainRail/VBoxContainer/SizeRow/SizeSmallButton
 @onready var size_med_btn: Button = $TerrainRail/VBoxContainer/SizeRow/SizeMedButton
 @onready var size_large_btn: Button = $TerrainRail/VBoxContainer/SizeRow/SizeLargeButton
@@ -53,6 +66,7 @@ var _tool_buttons: Dictionary = {}
 @onready var terrain_sprite: Sprite2D = $MapViewport/MapRoot/TerrainSprite
 @onready var foam_sprite: Sprite2D = $MapViewport/MapRoot/FoamSprite
 @onready var props_sprite: Sprite2D = $MapViewport/MapRoot/PropsSprite
+@onready var creature_overlay: CreatureOverlay = $MapViewport/MapRoot/CreatureOverlay
 @onready var brush_cursor: Node2D = $MapViewport/MapRoot/BrushCursor
 
 @onready var map_zoom_label: Label = $MapControls/HBoxContainer/MapZoomLabel
@@ -74,11 +88,18 @@ var _tool_buttons: Dictionary = {}
 @onready var water_res_value: Label = $InfoCard/VBoxContainer/ResourceGrid/WaterResValue
 @onready var minerals_value: Label = $InfoCard/VBoxContainer/ResourceGrid/MineralsValue
 @onready var bio_value: Label = $InfoCard/VBoxContainer/ResourceGrid/BioValue
-@onready var return_button: Button = $InfoCard/VBoxContainer/ReturnButton
+@onready var species_button: Button = $InfoCard/VBoxContainer/ActionRow/SpeciesButton
+@onready var return_button: Button = $InfoCard/VBoxContainer/ActionRow/ReturnButton
 
 
 func _ready() -> void:
 	return_button.pressed.connect(_on_return_pressed)
+	species_button.pressed.connect(func() -> void:
+		if active_world != null:
+			inspect_species_requested.emit(active_world)
+	)
+	mode_land_btn.pressed.connect(func() -> void: set_rail_mode(RailMode.LAND))
+	mode_life_btn.pressed.connect(func() -> void: set_rail_mode(RailMode.LIFE))
 	zoom_out_button.pressed.connect(func() -> void: _step_zoom(-1))
 	zoom_in_button.pressed.connect(func() -> void: _step_zoom(1))
 	reset_map_button.pressed.connect(reset_map_view)
@@ -95,8 +116,15 @@ func _ready() -> void:
 	foam_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	props_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
-	_build_brush_buttons()
-	select_brush_tool(-1)
+	WorldManager.species_changed.connect(func(wid: String) -> void:
+		if visible and active_world != null and active_world.world_id == wid:
+			creature_overlay.sync_with_world()
+			update_world_labels(active_world)
+			if _rail_mode == RailMode.LIFE:
+				_build_life_buttons()
+	)
+
+	set_rail_mode(RailMode.LAND)
 	set_brush_size(0)
 
 
@@ -131,6 +159,10 @@ func display_world(data: WorldData) -> void:
 	_foam_phase = false
 	_foam_timer = 0.0
 
+	creature_overlay.bind_world(data)
+	_selected_species_id = ""
+	if _rail_mode == RailMode.LIFE:
+		_build_life_buttons()
 	update_world_labels(data)
 	reset_map_view()
 
@@ -147,12 +179,16 @@ func update_world_labels(data: WorldData) -> void:
 	fertility_value.text = data.fertility_label
 	size_value.text = "%d u" % int(round(data.radius))
 	age_value.text = "%d yr" % data.world_age
-	pop_value.text = str(data.population)
+	var cap := PopulationSystem.get_world_carrying_capacity(data)
+	pop_value.text = "%d / %d" % [data.population, cap]
 	seed_value.text = str(data.surface_seed)
 	food_value.text = _format_res(data, "food")
 	water_res_value.text = _format_res(data, "water")
 	minerals_value.text = _format_res(data, "minerals")
 	bio_value.text = _format_res(data, "biological")
+	creature_overlay.sync_with_world()
+	if _rail_mode == RailMode.LIFE:
+		_refresh_life_counts()
 
 
 func get_rendered_cell_count() -> int:
@@ -169,11 +205,45 @@ func get_renderer_images() -> Dictionary:
 	}
 
 
+func set_rail_mode(mode: int) -> void:
+	_rail_mode = mode
+	mode_land_btn.button_pressed = (mode == RailMode.LAND)
+	mode_life_btn.button_pressed = (mode == RailMode.LIFE)
+	if mode == RailMode.LAND:
+		rail_header.text = "TERRAIN"
+		size_header.text = "BRUSH"
+		size_small_btn.tooltip_text = "Small Brush (1 Energy)"
+		size_med_btn.tooltip_text = "Medium Brush (2 Energy)"
+		size_large_btn.tooltip_text = "Large Brush (4 Energy)"
+		_selected_species_id = ""
+		_build_brush_buttons()
+		select_brush_tool(-1)
+	else:
+		rail_header.text = "LIFE"
+		size_header.text = "DROP"
+		size_small_btn.tooltip_text = "Drop +5 Population"
+		size_med_btn.tooltip_text = "Drop +10 Population"
+		size_large_btn.tooltip_text = "Drop +20 Population"
+		_selected_tool = -1
+		_build_life_buttons()
+		_update_cost_label(false)
+	brush_cursor.queue_redraw()
+
+
+func select_species_brush(species_id: String) -> void:
+	_selected_species_id = species_id
+	for id_key in _tool_buttons.keys():
+		var btn: Button = _tool_buttons[id_key]
+		btn.button_pressed = (String(id_key) == species_id)
+	_update_cost_label(false)
+	brush_cursor.queue_redraw()
+
+
 func select_brush_tool(tool_id: int) -> void:
 	_selected_tool = tool_id
 	for id_key in _tool_buttons.keys():
 		var btn: Button = _tool_buttons[id_key]
-		btn.button_pressed = (int(id_key) == tool_id)
+		btn.button_pressed = (str(id_key) == str(tool_id))
 	_update_cost_label(false)
 	brush_cursor.queue_redraw()
 
@@ -188,9 +258,37 @@ func set_brush_size(idx: int) -> void:
 
 
 func apply_brush_at_cell(cx: int, cy: int) -> bool:
-	if active_world == null or active_world.map_data == null or _selected_tool < 0:
+	if active_world == null or active_world.map_data == null:
 		return false
 	if not active_world.map_data.in_bounds(cx, cy):
+		return false
+
+	if _rail_mode == RailMode.LIFE:
+		if _selected_species_id.is_empty():
+			return false
+		var sp := active_world.get_species(_selected_species_id)
+		if sp == null:
+			return false
+		var t := active_world.map_data.get_terrain(cx, cy)
+		var aquatic := sp.preferred_env == "Ocean"
+		if aquatic:
+			if t == WorldMapData.Terrain.DEEP_OCEAN or t == WorldMapData.Terrain.MOUNTAIN or t == WorldMapData.Terrain.SNOW:
+				return false
+		elif WorldMapData.is_water(t) or t == WorldMapData.Terrain.MOUNTAIN or t == WorldMapData.Terrain.SNOW:
+			return false
+		var drop_cost := PopulationSystem.get_spawn_energy_cost(sp, _brush_size_idx)
+		if not ResourceManager.can_afford(drop_cost):
+			_update_cost_label(true)
+			return false
+		var spawned := WorldManager.spawn_species_population(active_world.world_id, sp.species_id, _brush_size_idx, Vector2i(cx, cy))
+		if spawned <= 0:
+			return false
+		creature_overlay.sync_with_world()
+		update_world_labels(active_world)
+		_update_cost_label(false)
+		return true
+
+	if _selected_tool < 0:
 		return false
 
 	var cost := WorldMapData.BRUSH_COSTS[_brush_size_idx]
@@ -220,6 +318,62 @@ func reset_map_view() -> void:
 	_apply_map_transform()
 
 
+func _make_rail_btn(label_txt: String, swatch_col: Color, tip: String, has_swatch: bool = true) -> Button:
+	var btn := Button.new()
+	btn.toggle_mode = true
+	btn.custom_minimum_size = Vector2(0, 30)
+	btn.tooltip_text = tip
+	btn.clip_text = false
+
+	var sb_normal := StyleBoxFlat.new()
+	sb_normal.bg_color = Color(0.11, 0.14, 0.22, 1.0)
+	sb_normal.border_color = Color(0.28, 0.38, 0.56, 0.9)
+	sb_normal.set_border_width_all(1)
+	sb_normal.set_corner_radius_all(4)
+	sb_normal.set_content_margin_all(2.0)
+
+	var sb_active := StyleBoxFlat.new()
+	sb_active.bg_color = Color(0.20, 0.32, 0.48, 1.0)
+	sb_active.border_color = Color(0.96, 0.84, 0.44, 1.0)
+	sb_active.set_border_width_all(1)
+	sb_active.set_corner_radius_all(4)
+	sb_active.set_content_margin_all(2.0)
+
+	btn.add_theme_stylebox_override("normal", sb_normal)
+	btn.add_theme_stylebox_override("hover", sb_active)
+	btn.add_theme_stylebox_override("pressed", sb_active)
+	btn.add_theme_stylebox_override("focus", sb_active)
+
+	var hbox := HBoxContainer.new()
+	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hbox.add_theme_constant_override("separation", 4)
+	hbox.offset_left = 5
+	hbox.offset_right = -4
+
+	if has_swatch:
+		var swatch := ColorRect.new()
+		swatch.custom_minimum_size = Vector2(10, 10)
+		swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		swatch.color = swatch_col
+		swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hbox.add_child(swatch)
+
+	var lbl := Label.new()
+	lbl.name = "Lbl"
+	lbl.text = label_txt
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if has_swatch else HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 10)
+	lbl.clip_text = true
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_child(lbl)
+
+	btn.add_child(hbox)
+	return btn
+
+
 func _build_brush_buttons() -> void:
 	for child in brush_list.get_children():
 		child.queue_free()
@@ -227,61 +381,76 @@ func _build_brush_buttons() -> void:
 
 	for entry in BRUSH_TOOLS:
 		var tool_id: int = int(entry["id"])
-		var btn := Button.new()
-		btn.toggle_mode = true
-		btn.custom_minimum_size = Vector2(0, 31)
-		btn.tooltip_text = String(entry["tip"])
-		btn.clip_text = false
-
-		var sb_normal := StyleBoxFlat.new()
-		sb_normal.bg_color = Color(0.11, 0.14, 0.22, 1.0)
-		sb_normal.border_color = Color(0.28, 0.38, 0.56, 0.9)
-		sb_normal.set_border_width_all(1)
-		sb_normal.set_corner_radius_all(4)
-		sb_normal.set_content_margin_all(2.0)
-
-		var sb_active := StyleBoxFlat.new()
-		sb_active.bg_color = Color(0.20, 0.32, 0.48, 1.0)
-		sb_active.border_color = Color(0.96, 0.84, 0.44, 1.0)
-		sb_active.set_border_width_all(1)
-		sb_active.set_corner_radius_all(4)
-		sb_active.set_content_margin_all(2.0)
-
-		btn.add_theme_stylebox_override("normal", sb_normal)
-		btn.add_theme_stylebox_override("hover", sb_active)
-		btn.add_theme_stylebox_override("pressed", sb_active)
-		btn.add_theme_stylebox_override("focus", sb_active)
-
-		var hbox := HBoxContainer.new()
-		hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hbox.set_anchors_preset(Control.PRESET_FULL_RECT)
-		hbox.add_theme_constant_override("separation", 5)
-		hbox.offset_left = 5
-		hbox.offset_right = -4
-
-		var swatch := ColorRect.new()
-		swatch.custom_minimum_size = Vector2(10, 10)
-		swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		swatch.color = entry["color"]
-		swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hbox.add_child(swatch)
-
-		var lbl := Label.new()
-		lbl.text = String(entry["label"])
-		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		lbl.add_theme_font_size_override("font_size", 10)
-		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hbox.add_child(lbl)
-
-		btn.add_child(hbox)
+		var btn := _make_rail_btn(String(entry["label"]), entry["color"], String(entry["tip"]), true)
 		var captured_id := tool_id
 		btn.pressed.connect(func() -> void: select_brush_tool(captured_id))
 		brush_list.add_child(btn)
 		_tool_buttons[tool_id] = btn
 
 
+func _build_life_buttons() -> void:
+	for child in brush_list.get_children():
+		child.queue_free()
+	_tool_buttons.clear()
+
+	var pan_btn := _make_rail_btn("Pan", Color("#8aa4cc"), "Pan / Inspect", true)
+	pan_btn.pressed.connect(func() -> void: select_species_brush(""))
+	brush_list.add_child(pan_btn)
+	_tool_buttons[""] = pan_btn
+
+	var new_btn := _make_rail_btn("+ New", Color("#f5d76e"), "Create a New Species", false)
+	new_btn.toggle_mode = false
+	new_btn.pressed.connect(func() -> void:
+		if active_world != null:
+			create_species_requested.emit(active_world)
+	)
+	brush_list.add_child(new_btn)
+
+	if active_world != null:
+		for sp in active_world.species:
+			if sp == null:
+				continue
+			var short_name := sp.species_name
+			var btn := _make_rail_btn(short_name, sp.color, "Spawn %s (Pop %d)" % [sp.species_name, sp.population], true)
+			var cap_id := sp.species_id
+			btn.pressed.connect(func() -> void: select_species_brush(cap_id))
+			brush_list.add_child(btn)
+			_tool_buttons[cap_id] = btn
+
+	if _selected_species_id.is_empty() or not _tool_buttons.has(_selected_species_id):
+		_selected_species_id = ""
+	for id_key in _tool_buttons.keys():
+		var b: Button = _tool_buttons[id_key]
+		b.button_pressed = (String(id_key) == _selected_species_id)
+	_update_cost_label(false)
+
+
+func _refresh_life_counts() -> void:
+	if active_world == null:
+		return
+	for sp in active_world.species:
+		if sp != null and _tool_buttons.has(sp.species_id):
+			var btn: Button = _tool_buttons[sp.species_id]
+			btn.tooltip_text = "Spawn %s (Pop %d)" % [sp.species_name, sp.population]
+
+
 func _update_cost_label(insufficient: bool) -> void:
+	if _rail_mode == RailMode.LIFE:
+		if _selected_species_id.is_empty() or active_world == null:
+			brush_cost_label.text = "Pan"
+			brush_cost_label.add_theme_color_override("font_color", Color(0.68, 0.8, 0.96, 1.0))
+			return
+		var sp := active_world.get_species(_selected_species_id)
+		var lcost := PopulationSystem.get_spawn_energy_cost(sp, _brush_size_idx)
+		var drop_n := PopulationSystem.SPAWN_COUNTS[_brush_size_idx]
+		if insufficient or not ResourceManager.can_afford(lcost):
+			brush_cost_label.text = "Need %.0fE" % lcost
+			brush_cost_label.add_theme_color_override("font_color", Color(0.98, 0.52, 0.48, 1.0))
+		else:
+			brush_cost_label.text = "+%d/%.0fE" % [drop_n, lcost]
+			brush_cost_label.add_theme_color_override("font_color", Color(0.96, 0.84, 0.44, 1.0))
+		return
+
 	if _selected_tool < 0:
 		brush_cost_label.text = "Pan"
 		brush_cost_label.add_theme_color_override("font_color", Color(0.68, 0.8, 0.96, 1.0))
@@ -375,7 +544,8 @@ func _on_map_gui_input(event: InputEvent) -> void:
 			_last_drag_pos = mb.position
 			map_viewport.accept_event()
 		elif mb.button_index == MOUSE_BUTTON_LEFT:
-			if _selected_tool >= 0:
+			var has_active_tool := (_rail_mode == RailMode.LAND and _selected_tool >= 0) or (_rail_mode == RailMode.LIFE and not _selected_species_id.is_empty())
+			if has_active_tool:
 				_is_painting = mb.pressed
 				if mb.pressed:
 					var cell := _viewport_pos_to_cell(mb.position)
@@ -397,7 +567,7 @@ func _on_map_gui_input(event: InputEvent) -> void:
 			_last_drag_pos = mm.position
 			_apply_map_transform()
 			map_viewport.accept_event()
-		elif _is_painting and _selected_tool >= 0:
+		elif _is_painting and _rail_mode == RailMode.LAND and _selected_tool >= 0:
 			var step_min := maxi(1, WorldMapData.BRUSH_RADII[_brush_size_idx] / 2)
 			if _hover_cell.distance_to(_last_paint_cell) >= float(step_min):
 				_last_paint_cell = _hover_cell
@@ -413,9 +583,25 @@ func _on_map_mouse_exited() -> void:
 
 
 func _on_draw_brush_cursor() -> void:
-	if _selected_tool < 0 or active_world == null or active_world.map_data == null:
+	if active_world == null or active_world.map_data == null:
 		return
 	if not active_world.map_data.in_bounds(_hover_cell.x, _hover_cell.y):
+		return
+	if _rail_mode == RailMode.LIFE:
+		if _selected_species_id.is_empty():
+			return
+		var sp := active_world.get_species(_selected_species_id)
+		var lcost := PopulationSystem.get_spawn_energy_cost(sp, _brush_size_idx)
+		var center_l := Vector2(
+			(float(_hover_cell.x) + 0.5) * WorldMapData.CELL_PX,
+			(float(_hover_cell.y) + 0.5) * WorldMapData.CELL_PX
+		)
+		var ok_l := ResourceManager.can_afford(lcost)
+		var col_l := Color(0.55, 0.94, 0.68, 0.92) if ok_l else Color(0.98, 0.45, 0.42, 0.92)
+		brush_cursor.draw_arc(center_l, 5.5, 0.0, TAU, 20, col_l, 1.0 / _map_zoom * 1.6, false)
+		return
+
+	if _selected_tool < 0:
 		return
 	var r_art := float(WorldMapData.BRUSH_RADII[_brush_size_idx] * WorldMapData.CELL_PX) + 1.0
 	var center := Vector2(

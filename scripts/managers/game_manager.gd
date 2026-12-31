@@ -4,7 +4,7 @@ extends Node
 
 const GAME_TITLE := "Primordial: The Void Architect"
 const GAME_VERSION := "0.1.0"
-const CURRENT_LAYER_LABEL := "Layer 4 — Time & Resources"
+const CURRENT_LAYER_LABEL := "Layer 5 — Life & Population"
 const SAVE_DIR := "user://saves"
 const MIN_WINDOW_SIZE := Vector2i(960, 540)
 

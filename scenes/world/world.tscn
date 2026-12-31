@@ -1,7 +1,8 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world_view.gd" id="1_view"]
 [ext_resource type="Theme" path="res://resources/themes/base_theme.tres" id="2_theme"]
+[ext_resource type="Script" path="res://scripts/world/creature_overlay.gd" id="3_creatures"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_map_bar"]
 content_margin_left = 10.0
@@ -117,6 +118,35 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_rail")
 layout_mode = 2
 theme_override_constants/separation = 3
 
+[node name="ModeRow" type="HBoxContainer" parent="TerrainRail/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="ModeLandButton" type="Button" parent="TerrainRail/VBoxContainer/ModeRow"]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Terrain Brush Tools"
+theme_override_font_sizes/font_size = 10
+theme_override_styles/normal = SubResource("StyleBoxFlat_mini_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_mini_btn_on")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_mini_btn_on")
+toggle_mode = true
+button_pressed = true
+text = "Land"
+
+[node name="ModeLifeButton" type="Button" parent="TerrainRail/VBoxContainer/ModeRow"]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Create & Spawn Living Species"
+theme_override_font_sizes/font_size = 10
+theme_override_styles/normal = SubResource("StyleBoxFlat_mini_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_mini_btn_on")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_mini_btn_on")
+toggle_mode = true
+text = "Life"
+
 [node name="RailHeader" type="Label" parent="TerrainRail/VBoxContainer"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.68, 0.8, 0.96, 1)
@@ -216,8 +246,11 @@ centered = false
 texture_filter = 1
 centered = false
 
+[node name="CreatureOverlay" type="Node2D" parent="MapViewport/MapRoot"]
+texture_filter = 1
+script = ExtResource("3_creatures")
+
 [node name="BrushCursor" type="Node2D" parent="MapViewport/MapRoot"]
-z_index = 5
 
 [node name="MapControls" type="PanelContainer" parent="."]
 layout_mode = 1
@@ -482,10 +515,23 @@ horizontal_alignment = 2
 layout_mode = 2
 theme_override_colors/font_color = Color(0.54, 0.62, 0.76, 0.88)
 theme_override_font_sizes/font_size = 10
-text = "Life (L5) • Disasters (L6) • Kingdoms (L7) • Blessings (L8)."
+text = "Disasters (L6) • Kingdoms (L7) • Blessings (L8)."
 autowrap_mode = 3
 
-[node name="ReturnButton" type="Button" parent="InfoCard/VBoxContainer"]
-custom_minimum_size = Vector2(0, 34)
+[node name="ActionRow" type="HBoxContainer" parent="InfoCard/VBoxContainer"]
 layout_mode = 2
-text = "Return to Void"
+theme_override_constants/separation = 6
+
+[node name="SpeciesButton" type="Button" parent="InfoCard/VBoxContainer/ActionRow"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "Species"
+
+[node name="ReturnButton" type="Button" parent="InfoCard/VBoxContainer/ActionRow"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+text = "Void"
