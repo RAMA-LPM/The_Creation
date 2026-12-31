@@ -6,6 +6,100 @@ class_name SpeciesData
 ## anti-duplicate death-energy tick guards.
 
 const STARTER_RACE_IDS: Array[String] = ["Human", "Orc", "Elf", "Dwarf", "Demon", "Dragon"]
+const FAUNA_IDS: Array[String] = ["Sheep", "Rabbit", "Deer", "Crab", "Wolf", "Bear"]
+
+const FAUNA_PRESETS: Dictionary = {
+	"Sheep": {
+		"color": Color("#f0efe6"),
+		"preferred_env": "Grassland",
+		"role": "herbivore",
+		"health": 65.0,
+		"lifespan": 26.0,
+		"intelligence": 5.0,
+		"strength": 10.0,
+		"adaptability": 58.0,
+		"reproduction_rate": 0.18,
+		"rarity": 0.8,
+		"creation_cost": 8.0,
+		"starter_pop": 8,
+		"desc": "Gentle flock animal that enriches local food supplies.",
+	},
+	"Rabbit": {
+		"color": Color("#d8c2a8"),
+		"preferred_env": "Grassland",
+		"role": "herbivore",
+		"health": 50.0,
+		"lifespan": 18.0,
+		"intelligence": 6.0,
+		"strength": 6.0,
+		"adaptability": 64.0,
+		"reproduction_rate": 0.24,
+		"rarity": 0.7,
+		"creation_cost": 6.0,
+		"starter_pop": 10,
+		"desc": "Fast-breeding meadow fauna that sustains ecosystem food webs.",
+	},
+	"Deer": {
+		"color": Color("#b87c4b"),
+		"preferred_env": "Forest",
+		"role": "herbivore",
+		"health": 72.0,
+		"lifespan": 30.0,
+		"intelligence": 8.0,
+		"strength": 18.0,
+		"adaptability": 62.0,
+		"reproduction_rate": 0.15,
+		"rarity": 0.9,
+		"creation_cost": 10.0,
+		"starter_pop": 7,
+		"desc": "Swift woodland grazers enriching forest biodiversity.",
+	},
+	"Crab": {
+		"color": Color("#e05e42"),
+		"preferred_env": "Ocean",
+		"role": "herbivore",
+		"health": 60.0,
+		"lifespan": 24.0,
+		"intelligence": 4.0,
+		"strength": 14.0,
+		"adaptability": 68.0,
+		"reproduction_rate": 0.16,
+		"rarity": 0.85,
+		"creation_cost": 8.0,
+		"starter_pop": 8,
+		"desc": "Hardy coastal scavengers along beaches and shallow reefs.",
+	},
+	"Wolf": {
+		"color": Color("#7c8794"),
+		"preferred_env": "Forest",
+		"role": "predator",
+		"health": 78.0,
+		"lifespan": 28.0,
+		"intelligence": 12.0,
+		"strength": 42.0,
+		"adaptability": 68.0,
+		"reproduction_rate": 0.12,
+		"rarity": 1.15,
+		"creation_cost": 16.0,
+		"starter_pop": 5,
+		"desc": "Pack predator applying light hunting pressure & yielding extra Energy.",
+	},
+	"Bear": {
+		"color": Color("#6e472b"),
+		"preferred_env": "Mountain",
+		"role": "predator",
+		"health": 92.0,
+		"lifespan": 36.0,
+		"intelligence": 10.0,
+		"strength": 58.0,
+		"adaptability": 74.0,
+		"reproduction_rate": 0.09,
+		"rarity": 1.3,
+		"creation_cost": 20.0,
+		"starter_pop": 4,
+		"desc": "Apex wild beast prowling highlands and deep forests.",
+	},
+}
 
 const ARCHETYPE_PRESETS: Dictionary = {
 	"Human": {
@@ -180,6 +274,7 @@ const SWATCH_COLORS: Array[Color] = [
 @export var world_id: String = ""
 @export var archetype: String = "Verdan"
 @export var is_sentient_race: bool = true
+@export var fauna_role: String = ""  # "", "herbivore", "predator"
 @export var color: Color = Color("#7ce868")
 @export var preferred_env: String = "Grassland"
 
@@ -207,6 +302,11 @@ const SWATCH_COLORS: Array[Color] = [
 @export var last_adaptation_score: float = 0.8
 @export var last_processed_tick: int = -1
 @export var status_note: String = "Stable"
+@export var evolution_progress: float = 0.0
+@export var last_evo_tick: int = -1
+@export var food_efficiency: float = 0.0
+@export var cursed_ticks: int = 0
+@export var last_mutation_note: String = ""
 
 ## Fractional carry-overs so small populations evolve smoothly over ticks.
 var birth_accum: float = 0.0
@@ -220,6 +320,58 @@ static func get_archetype_names() -> Array[String]:
 	for key in ARCHETYPE_PRESETS.keys():
 		names.append(String(key))
 	return names
+
+
+static func get_fauna_preset(fauna_name: String) -> Dictionary:
+	if FAUNA_PRESETS.has(fauna_name):
+		return FAUNA_PRESETS[fauna_name]
+	return FAUNA_PRESETS["Sheep"]
+
+
+static func create_fauna(new_id: String, target_world_id: String, fauna_name: String, initial_pop: int = -1) -> SpeciesData:
+	var preset := get_fauna_preset(fauna_name)
+	var sp := SpeciesData.new()
+	sp.species_id = new_id
+	sp.world_id = target_world_id
+	sp.species_name = fauna_name
+	sp.archetype = fauna_name if FAUNA_PRESETS.has(fauna_name) else "Sheep"
+	sp.is_sentient_race = false
+	sp.fauna_role = String(preset.get("role", "herbivore"))
+	sp.color = preset["color"]
+	sp.preferred_env = String(preset["preferred_env"])
+	sp.population = initial_pop if initial_pop >= 0 else int(preset["starter_pop"])
+	sp.health = float(preset["health"])
+	sp.lifespan = float(preset["lifespan"])
+	sp.intelligence = float(preset["intelligence"])
+	sp.strength = float(preset["strength"])
+	sp.adaptability = float(preset["adaptability"])
+	sp.reproduction_rate = float(preset["reproduction_rate"])
+	sp.rarity = float(preset["rarity"])
+	sp.creation_cost = float(preset["creation_cost"])
+	sp.evolution_level = 1
+	sp.status_note = "Wild"
+	return sp
+
+
+static func compute_edit_stats_cost(
+	sp: SpeciesData,
+	new_health: float,
+	new_lifespan: float,
+	new_str: float,
+	new_int: float,
+	new_adp: float,
+	new_repro: float
+) -> float:
+	if sp == null:
+		return 0.0
+	var cost := 0.0
+	cost += maxf(0.0, new_health - sp.health) * 0.4
+	cost += maxf(0.0, new_lifespan - sp.lifespan) * 0.25
+	cost += maxf(0.0, new_str - sp.strength) * 0.7
+	cost += maxf(0.0, new_int - sp.intelligence) * 0.8
+	cost += maxf(0.0, new_adp - sp.adaptability) * 0.6
+	cost += maxf(0.0, new_repro - sp.reproduction_rate) * 220.0
+	return ceilf(cost)
 
 
 static func get_preset(arch_name: String) -> Dictionary:

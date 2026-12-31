@@ -1,7 +1,23 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/species_info_popup.gd" id="1_script"]
 [ext_resource type="Theme" path="res://resources/themes/base_theme.tres" id="2_theme"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_log"]
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+bg_color = Color(0.045, 0.06, 0.1, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.24, 0.34, 0.54, 0.9)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [node name="SpeciesInfoPopup" type="Control"]
 layout_mode = 3
@@ -31,26 +47,45 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="PanelContainer" type="PanelContainer" parent="CenterContainer"]
-custom_minimum_size = Vector2(720, 480)
+custom_minimum_size = Vector2(760, 510)
 layout_mode = 2
 
 [node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/PanelContainer"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
 [node name="TitleLabel" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
-theme_override_font_sizes/font_size = 22
-text = "Species — Aurelia"
+theme_override_font_sizes/font_size = 21
+text = "Life & Evolution — Aurelia"
 horizontal_alignment = 1
 
 [node name="WorldSummaryLabel" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.68, 0.84, 0.98, 1)
-theme_override_font_sizes/font_size = 13
-text = "Pop: 0 / 120 (0% capacity)   •   Food: 100   •   Water: 100"
+theme_override_font_sizes/font_size = 12
+text = "Pop: 0 / 120 (0%)   •   Temp: 20°C   •   Food: 100   •   Water: 100"
 horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="TabRow" type="HBoxContainer" parent="CenterContainer/PanelContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="TabSpeciesButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer/TabRow"]
+custom_minimum_size = Vector2(150, 30)
+layout_mode = 2
+toggle_mode = true
+button_pressed = true
+text = "Species & Fauna"
+
+[node name="TabHistoryButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer/TabRow"]
+custom_minimum_size = Vector2(150, 30)
+layout_mode = 2
+toggle_mode = true
+text = "Evolution Log"
 
 [node name="ScrollContainer" type="ScrollContainer" parent="CenterContainer/PanelContainer/VBoxContainer"]
 custom_minimum_size = Vector2(0, 320)
@@ -70,17 +105,29 @@ theme_override_font_sizes/font_size = 14
 text = "No species inhabit this world yet. Click \"+ Create Species\" to spark life!"
 horizontal_alignment = 1
 
+[node name="HistoryBox" type="PanelContainer" parent="CenterContainer/PanelContainer/VBoxContainer"]
+visible = false
+custom_minimum_size = Vector2(0, 320)
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_log")
+
+[node name="HistoryText" type="RichTextLabel" parent="CenterContainer/PanelContainer/VBoxContainer/HistoryBox"]
+layout_mode = 2
+bbcode_enabled = true
+text = "No evolution or disaster events recorded yet."
+
 [node name="ButtonRow" type="HBoxContainer" parent="CenterContainer/PanelContainer/VBoxContainer"]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 2
 
 [node name="CreateSpeciesButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer/ButtonRow"]
-custom_minimum_size = Vector2(160, 36)
+custom_minimum_size = Vector2(160, 34)
 layout_mode = 2
 text = "+ Create Species"
 
 [node name="CloseButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer/ButtonRow"]
-custom_minimum_size = Vector2(104, 36)
+custom_minimum_size = Vector2(104, 34)
 layout_mode = 2
 text = "Close"

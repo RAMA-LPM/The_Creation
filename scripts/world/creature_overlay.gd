@@ -73,6 +73,10 @@ func sync_with_world() -> void:
 				var target_pos := _find_and_remove_agent(sp.species_id)
 				if target_pos != Vector2(-1, -1):
 					_push_spark(target_pos, sp.color)
+		# Keep curse status synchronized visually
+		for ag in _agents:
+			if String(ag["species_id"]) == sp.species_id:
+				ag["cursed"] = sp.cursed_ticks > 0
 
 	# Drain queued death sparks emitted from abstract simulation ticks
 	while not _world.pending_death_sparks.is_empty():
@@ -147,6 +151,8 @@ func _draw() -> void:
 		var py := int(round(raw_p.y))
 		var body_col: Color = ag["color"]
 		var arch: String = String(ag.get("archetype", ""))
+		var is_race: bool = bool(ag.get("is_race", true))
+		var is_cursed: bool = bool(ag.get("cursed", false))
 		var head_col := body_col.lightened(0.28)
 		var shade_col := body_col.darkened(0.32)
 		var shadow_col := Color(0.06, 0.12, 0.10, 0.65)
@@ -160,6 +166,30 @@ func _draw() -> void:
 			draw_rect(Rect2(px - 1, py - 3 - hop, 3, 3), body_col)
 			draw_rect(Rect2(px - 1, py - 5 - hop, 3, 2), head_col)
 			draw_rect(Rect2(px, py - 6 - hop, 1, 1), Color(1.0, 0.96, 0.72))
+		elif not is_race:
+			# Distinct WorldBox-style quadruped / crab animal silhouettes
+			if arch == "Crab":
+				draw_rect(Rect2(px - 1, py, 3, 1), shadow_col)
+				draw_rect(Rect2(px - 1, py - 2 - hop, 3, 2), body_col)
+				draw_rect(Rect2(px - 2, py - 3 - hop, 1, 1), head_col)
+				draw_rect(Rect2(px + 2, py - 3 - hop, 1, 1), head_col)
+			elif arch == "Bear":
+				draw_rect(Rect2(px - 2, py, 5, 1), shadow_col)
+				draw_rect(Rect2(px - 2, py - 3 - hop, 4, 3), body_col)
+				draw_rect(Rect2(px + 1, py - 4 - hop, 2, 2), shade_col)
+			elif arch == "Deer":
+				draw_rect(Rect2(px - 1, py, 3, 1), shadow_col)
+				draw_rect(Rect2(px - 1, py - 2 - hop, 3, 2), body_col)
+				draw_rect(Rect2(px + 1, py - 4 - hop, 1, 2), head_col)
+				draw_rect(Rect2(px + 1, py - 5 - hop, 2, 1), Color(0.92, 0.86, 0.72))
+			elif arch == "Rabbit":
+				draw_rect(Rect2(px, py, 2, 1), shadow_col)
+				draw_rect(Rect2(px - 1, py - 2 - hop, 2, 2), body_col)
+				draw_rect(Rect2(px, py - 3 - hop, 1, 1), head_col)
+			else:  # Sheep / Wolf quadruped
+				draw_rect(Rect2(px - 1, py, 4, 1), shadow_col)
+				draw_rect(Rect2(px - 1, py - 2 - hop, 3, 2), body_col)
+				draw_rect(Rect2(px + 2, py - 3 - hop, 1, 2), shade_col)
 		else:
 			# Contact shadow (1px ground line)
 			draw_rect(Rect2(px - 1, py, 3, 1), shadow_col)
@@ -171,6 +201,8 @@ func _draw() -> void:
 			if arch == "Demon":
 				draw_rect(Rect2(px - 1, py - 5 - hop, 1, 1), Color(0.24, 0.06, 0.08))
 				draw_rect(Rect2(px + 1, py - 5 - hop, 1, 1), Color(0.24, 0.06, 0.08))
+		if is_cursed:
+			draw_rect(Rect2(px, py - 6 - hop, 1, 1), Color(0.86, 0.24, 0.56))
 
 	# Rising Primordial Energy sparks on creature death
 	for sk in _sparks:
@@ -194,6 +226,8 @@ func _spawn_agent_for(sp: SpeciesData) -> void:
 	var ag := {
 		"species_id": sp.species_id,
 		"archetype": sp.archetype,
+		"is_race": sp.is_sentient_race,
+		"cursed": sp.cursed_ticks > 0,
 		"preferred_env": sp.preferred_env,
 		"color": sp.color,
 		"pos": pos,
@@ -251,6 +285,8 @@ func _is_cell_walkable(cx: int, cy: int, aquatic: bool) -> bool:
 	if _world == null or _world.map_data == null:
 		return false
 	var t := _world.map_data.get_terrain(cx, cy)
+	if t == WorldMapData.Terrain.LAVA:
+		return false
 	if aquatic:
 		return t != WorldMapData.Terrain.DEEP_OCEAN and t != WorldMapData.Terrain.MOUNTAIN and t != WorldMapData.Terrain.SNOW
 	return not WorldMapData.is_water(t) and t != WorldMapData.Terrain.MOUNTAIN and t != WorldMapData.Terrain.SNOW

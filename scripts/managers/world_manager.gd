@@ -53,6 +53,11 @@ func load_starter_worlds() -> void:
 		copy.surface_seed = starter_seeds[i] if i < starter_seeds.size() else (1000 + i * 111)
 		copy.species = []
 		copy.pending_death_sparks = []
+		copy.active_disasters = []
+		copy.temp_offset_c = 0.0
+		copy.water_offset = 0.0
+		copy.fertility_offset = 0.0
+		copy.evolution_history = []
 		copy.map_data = null
 		_register_world(copy)
 
@@ -283,6 +288,105 @@ func spawn_species_population(world_id: String, species_id: String, size_idx: in
 		world.development_status = "Living"
 	species_changed.emit(world.world_id)
 	return allowed
+
+
+func spawn_fauna(world_id: String, fauna_name: String, cell: Vector2i) -> SpeciesData:
+	var world := get_world(world_id)
+	if world == null or not SpeciesData.FAUNA_PRESETS.has(fauna_name):
+		return null
+	var cost := float(SpeciesData.FAUNA_PRESETS[fauna_name]["creation_cost"])
+	if not ResourceManager.can_afford(cost):
+		push_warning("WorldManager: Insufficient energy (need %.0f) to spawn %s." % [cost, fauna_name])
+		return null
+	var count := int(SpeciesData.FAUNA_PRESETS[fauna_name]["starter_pop"])
+	var world_cap := PopulationSystem.get_world_carrying_capacity(world)
+	var hard_ceiling := int(round(float(world_cap) * 1.25))
+	var allowed := mini(count, maxi(0, hard_ceiling - world.population))
+	if allowed <= 0:
+		return null
+	if not ResourceManager.spend_energy(cost, "Spawned fauna: %s (%s)" % [fauna_name, world.world_name]):
+		return null
+
+	# Merge into existing fauna entry of the same species so the list stays tidy
+	var existing: SpeciesData = null
+	for sp in world.species:
+		if sp != null and not sp.is_sentient_race and sp.archetype == fauna_name:
+			existing = sp
+			break
+	if existing != null:
+		existing.population += allowed
+		if existing.status_note == "Extinct":
+			existing.status_note = "Wild"
+		if cell.x >= 0 and cell.y >= 0:
+			existing.spawn_anchors.append(cell)
+			while existing.spawn_anchors.size() > 24:
+				existing.spawn_anchors.pop_front()
+		world.recalculate_population()
+		if world.population > 0:
+			world.development_status = "Living"
+		species_changed.emit(world.world_id)
+		return existing
+
+	var sp_new := SpeciesData.create_fauna(world.allocate_species_id(), world.world_id, fauna_name, allowed)
+	sp_new.last_adaptation_score = PopulationSystem.compute_adaptation(sp_new, world)
+	if cell.x >= 0 and cell.y >= 0:
+		sp_new.spawn_anchors.append(cell)
+	world.species.append(sp_new)
+	world.recalculate_population()
+	if world.population > 0:
+		world.development_status = "Living"
+	species_changed.emit(world.world_id)
+	return sp_new
+
+
+func edit_species_stats(
+	world_id: String,
+	species_id: String,
+	new_health: float,
+	new_lifespan: float,
+	new_str: float,
+	new_int: float,
+	new_adp: float,
+	new_repro: float
+) -> bool:
+	var world := get_world(world_id)
+	if world == null:
+		return false
+	var sp := world.get_species(species_id)
+	if sp == null:
+		return false
+	var cost := SpeciesData.compute_edit_stats_cost(sp, new_health, new_lifespan, new_str, new_int, new_adp, new_repro)
+	if cost > 0.0:
+		if not ResourceManager.can_afford(cost):
+			return false
+		if not ResourceManager.spend_energy(cost, "Reshaped traits: %s (%s)" % [sp.species_name, world.world_name]):
+			return false
+	sp.health = clampf(new_health, 10.0, 100.0)
+	sp.lifespan = clampf(new_lifespan, 15.0, 300.0)
+	sp.strength = clampf(new_str, 1.0, 100.0)
+	sp.intelligence = clampf(new_int, 1.0, 100.0)
+	sp.adaptability = clampf(new_adp, 1.0, 100.0)
+	sp.reproduction_rate = clampf(new_repro, 0.02, 0.30)
+	sp.last_adaptation_score = PopulationSystem.compute_adaptation(sp, world)
+	if cost > 0.0:
+		world.log_evolution("Yr %d — Creator reshaped %s traits (-%.0f E)" % [SimulationManager.get_total_ticks(), sp.species_name, cost])
+	species_changed.emit(world.world_id)
+	return true
+
+
+func trigger_disaster(world_id: String, kind: String, cell: Vector2i = Vector2i(-1, -1)) -> Dictionary:
+	var res := {"ok": false, "dirty": Rect2i()}
+	var world := get_world(world_id)
+	if world == null or not EnvironmentSystem.DISASTER_DEFS.has(kind):
+		return res
+	var cost := EnvironmentSystem.get_cost(kind)
+	if not ResourceManager.can_afford(cost):
+		return res
+	if not ResourceManager.spend_energy(cost, "Cast %s (%s)" % [EnvironmentSystem.get_label(kind), world.world_name]):
+		return res
+	res = EnvironmentSystem.trigger_disaster(world, kind, SimulationManager.get_total_ticks(), cell)
+	species_changed.emit(world.world_id)
+	return res
 
 
 func _allocate_unique_id() -> String:

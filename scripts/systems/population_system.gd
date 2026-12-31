@@ -28,7 +28,7 @@ static func get_spawn_energy_cost(sp: SpeciesData, size_idx: int) -> float:
 static func get_world_carrying_capacity(data: WorldData) -> int:
 	if data == null:
 		return MIN_WORLD_POP_CAP
-	var base_env := data.fertility * 1.45 + data.water_level * 0.95
+	var base_env := data.get_effective_fertility() * 1.45 + data.get_effective_water_level() * 0.95
 	var food_val := float(data.resources.get("food", 0.0))
 	var water_val := float(data.resources.get("water", 0.0))
 	var res_factor := clampf((food_val + water_val) / 340.0, 0.35, 1.35)
@@ -39,11 +39,11 @@ static func compute_adaptation(sp: SpeciesData, data: WorldData) -> float:
 	if sp == null or data == null:
 		return 0.5
 	var env_match := 1.0 if sp.preferred_env == data.environment_type else 0.72
-	# Harsh temperature or very low water hurts unadapted species more
-	var temp_dist := absf(data.temperature_c - _preferred_temp(sp.preferred_env))
+	# Harsh effective temperature or very low water hurts unadapted species more
+	var temp_dist := absf(data.get_effective_temperature_c() - _preferred_temp(sp.preferred_env))
 	var temp_penalty := clampf(temp_dist / 85.0, 0.0, 0.45)
 	var water_need := 0.35 if sp.preferred_env == "Desert" else 0.55
-	var water_norm := clampf(data.water_level / 100.0, 0.0, 1.0)
+	var water_norm := clampf(data.get_effective_water_level() / 100.0, 0.0, 1.0)
 	var water_penalty := maxf(0.0, water_need - water_norm) * 0.45
 
 	var adapt_mitigation := clampf(sp.adaptability / 120.0, 0.0, 0.78)
@@ -81,7 +81,23 @@ static func process_world_tick(data: WorldData, tick_number: int) -> Dictionary:
 
 	var food := float(data.resources.get("food", 0.0))
 	var water := float(data.resources.get("water", 0.0))
+	var bio := float(data.resources.get("biological", 0.0))
+	var food_cap := ResourceManager.get_world_resource_cap(data, "food")
+	var bio_cap := ResourceManager.get_world_resource_cap(data, "biological")
 	var crowding := float(total_living) / float(maxi(1, world_cap))
+
+	# Ecosystem Fauna effects: herbivores gently enrich food/bio; predators apply mild hunting pressure
+	var predator_pop := 0
+	var has_plague := EnvironmentSystem.has_disaster(data, "plague")
+	for sp_ec in data.species:
+		if sp_ec == null or sp_ec.population <= 0:
+			continue
+		if sp_ec.fauna_role == "herbivore":
+			food = minf(food_cap, food + float(sp_ec.population) * 0.09)
+			bio = minf(bio_cap, bio + float(sp_ec.population) * 0.05)
+		elif sp_ec.fauna_role == "predator":
+			predator_pop += sp_ec.population
+	var predation_rate := clampf(float(predator_pop) * 0.0022, 0.0, 0.06)
 
 	var new_total_pop := 0
 	for sp in data.species:
@@ -109,9 +125,12 @@ static func process_world_tick(data: WorldData, tick_number: int) -> Dictionary:
 		var adaptation := compute_adaptation(sp, data)
 		sp.last_adaptation_score = adaptation
 
-		# Consume local food & water proportionally
-		var food_need := float(sp.population) * FOOD_CONSUMPTION_PER_POP
-		var water_need := float(sp.population) * WATER_CONSUMPTION_PER_POP
+		# Consume local food & water proportionally (evolved food_efficiency lowers demand)
+		var eff_mult := clampf(1.0 - sp.food_efficiency, 0.50, 1.0)
+		var food_need := float(sp.population) * FOOD_CONSUMPTION_PER_POP * eff_mult
+		var water_need := float(sp.population) * WATER_CONSUMPTION_PER_POP * eff_mult
+		if sp.fauna_role == "herbivore":
+			food_need *= 0.45
 		var food_ratio := 1.0 if food_need <= 0.01 else clampf(food / food_need, 0.0, 1.0)
 		var water_ratio := 1.0 if water_need <= 0.01 else clampf(water / water_need, 0.0, 1.0)
 
@@ -121,10 +140,14 @@ static func process_world_tick(data: WorldData, tick_number: int) -> Dictionary:
 		var supply_factor := minf(food_ratio, water_ratio)
 		var starving := supply_factor < 0.78
 
-		# Health drifts toward environmental/supply equilibrium
+		# Health drifts toward environmental/supply equilibrium (plague & curses drain health)
 		var health_delta := (adaptation - 0.52) * 4.5 + (supply_factor - 0.72) * 14.0
 		if crowding > 1.0:
 			health_delta -= (crowding - 1.0) * 16.0
+		if has_plague:
+			health_delta -= 6.5
+		if sp.cursed_ticks > 0:
+			health_delta -= 4.5
 		sp.health = clampf(sp.health + health_delta, 5.0, 100.0)
 
 		# Birth calculation (suppressed by scarcity, low health, harsh climate, or crowding)
@@ -140,12 +163,16 @@ static func process_world_tick(data: WorldData, tick_number: int) -> Dictionary:
 		if new_total_pop + sp.population + births > hard_ceiling:
 			births = maxi(0, hard_ceiling - (new_total_pop + sp.population))
 
-		# Mortality calculation: natural lifespan + starvation + overpopulation + harsh climate
+		# Mortality calculation: natural lifespan + starvation + overpopulation + climate + disaster + predation
 		var natural_rate := 1.0 / maxf(14.0, sp.lifespan * (0.75 + sp.health / 220.0))
 		var starve_rate := (1.0 - supply_factor) * 0.24 if starving else 0.0
 		var crowd_rate := maxf(0.0, crowding - 1.0) * 0.18
 		var climate_rate := maxf(0.0, 0.62 - adaptation) * 0.14
-		var death_raw := float(sp.population) * (natural_rate + starve_rate + crowd_rate + climate_rate)
+		var plague_rate := 0.08 if has_plague else 0.0
+		var prey_rate := predation_rate if sp.fauna_role != "predator" else 0.0
+		var curse_rate := 0.03 if sp.cursed_ticks > 0 else 0.0
+		var total_rate := natural_rate + starve_rate + crowd_rate + climate_rate + plague_rate + prey_rate + curse_rate
+		var death_raw := float(sp.population) * total_rate
 		sp.death_accum += death_raw
 		var deaths := int(floor(sp.death_accum))
 		sp.death_accum -= float(deaths)
@@ -153,7 +180,7 @@ static func process_world_tick(data: WorldData, tick_number: int) -> Dictionary:
 
 		var starved_count := 0
 		if starving and deaths > 0:
-			starved_count = mini(deaths, int(ceil(float(deaths) * (starve_rate / maxf(0.001, natural_rate + starve_rate + crowd_rate + climate_rate)))))
+			starved_count = mini(deaths, int(ceil(float(deaths) * (starve_rate / maxf(0.001, total_rate)))))
 
 		sp.population = maxi(0, sp.population + births - deaths)
 		sp.last_births = births
@@ -185,12 +212,18 @@ static func process_world_tick(data: WorldData, tick_number: int) -> Dictionary:
 		# Update clear status label for Species Inspector
 		if sp.population <= 0:
 			sp.status_note = "Extinct"
+		elif sp.cursed_ticks > 0:
+			sp.status_note = "Cursed"
+		elif has_plague:
+			sp.status_note = "Plagued"
 		elif crowding > 1.05:
 			sp.status_note = "Overpopulated"
 		elif starving:
 			sp.status_note = "Hungry"
 		elif adaptation < 0.55:
 			sp.status_note = "Harsh Climate"
+		elif not sp.is_sentient_race:
+			sp.status_note = "Wild"
 		elif births > deaths and sp.health >= 70.0:
 			sp.status_note = "Thriving"
 		elif births > deaths:
@@ -203,9 +236,10 @@ static func process_world_tick(data: WorldData, tick_number: int) -> Dictionary:
 		summary["energy_yield"] = float(summary["energy_yield"]) + energy_gain
 		new_total_pop += sp.population
 
-	# Persist consumed resources back into world
+	# Persist consumed/enriched resources back into world
 	data.resources["food"] = roundf(food * 10.0) / 10.0
 	data.resources["water"] = roundf(water * 10.0) / 10.0
+	data.resources["biological"] = roundf(bio * 10.0) / 10.0
 	data.population = new_total_pop
 	summary["world_pop"] = new_total_pop
 

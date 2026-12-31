@@ -105,11 +105,14 @@ func get_world_resource_cap(data: WorldData, resource_key: String) -> float:
 func process_simulation_tick(tick_number: int) -> void:
 	var worlds := WorldManager.get_all_worlds()
 
-	# 1. Regenerate each world's local resources toward its environment carrying capacity
-	# 2. Run bounded living population simulation (consumes food/water, yields death energy once per tick)
+	# 1. Tick environment drift & active disasters (finite duration)
+	# 2. Regenerate each world's local resources toward carrying capacity
+	# 3. Run bounded living population simulation (fauna, predation, curses, death energy once per tick)
+	# 4. Run evolution pressure & mutations (records Evolution History + bounded bonus Energy)
 	for data in worlds:
 		if data == null:
 			continue
+		EnvironmentSystem.process_world_tick(data, tick_number)
 		_tick_world_resources(data)
 		var pop_res := PopulationSystem.process_world_tick(data, tick_number)
 		var death_energy := float(pop_res.get("energy_yield", 0.0))
@@ -117,6 +120,13 @@ func process_simulation_tick(tick_number: int) -> void:
 			add_energy(
 				death_energy,
 				"Life cycle (%s: %d deaths)" % [data.world_name, int(pop_res.get("total_deaths", 0))],
+				tick_number
+			)
+		var evo_energy := EvolutionSystem.process_world_tick(data, tick_number)
+		if evo_energy > 0.001:
+			add_energy(
+				evo_energy,
+				"Evolution milestone (%s)" % data.world_name,
 				tick_number
 			)
 

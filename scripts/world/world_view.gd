@@ -40,11 +40,14 @@ var _hover_cell: Vector2i = Vector2i(-1, -1)
 enum RailMode {
 	LAND = 0,
 	LIFE = 1,
+	CURSE = 2,
 }
 
 var _rail_mode: int = RailMode.LAND
 var _selected_tool: int = -1  # -1 = Pan, otherwise WorldMapData.Terrain value
 var _selected_species_id: String = ""
+var _selected_fauna_name: String = ""
+var _selected_disaster: String = ""
 var _brush_size_idx: int = 0
 var _foam_timer: float = 0.0
 var _foam_phase: bool = false
@@ -53,6 +56,7 @@ var _tool_buttons: Dictionary = {}
 @onready var background_tint: ColorRect = $BackgroundTint
 @onready var mode_land_btn: Button = $TerrainRail/VBoxContainer/ModeRow/ModeLandButton
 @onready var mode_life_btn: Button = $TerrainRail/VBoxContainer/ModeRow/ModeLifeButton
+@onready var mode_curse_btn: Button = $TerrainRail/VBoxContainer/ModeRow/ModeCurseButton
 @onready var rail_header: Label = $TerrainRail/VBoxContainer/RailHeader
 @onready var brush_list: VBoxContainer = $TerrainRail/VBoxContainer/BrushList
 @onready var size_header: Label = $TerrainRail/VBoxContainer/SizeHeader
@@ -68,6 +72,7 @@ var _tool_buttons: Dictionary = {}
 @onready var props_sprite: Sprite2D = $MapViewport/MapRoot/PropsSprite
 @onready var creature_overlay: CreatureOverlay = $MapViewport/MapRoot/CreatureOverlay
 @onready var brush_cursor: Node2D = $MapViewport/MapRoot/BrushCursor
+@onready var disaster_tint: ColorRect = $MapViewport/DisasterTint
 
 @onready var map_zoom_label: Label = $MapControls/HBoxContainer/MapZoomLabel
 @onready var zoom_out_button: Button = $MapControls/HBoxContainer/MapZoomOutButton
@@ -88,6 +93,7 @@ var _tool_buttons: Dictionary = {}
 @onready var water_res_value: Label = $InfoCard/VBoxContainer/ResourceGrid/WaterResValue
 @onready var minerals_value: Label = $InfoCard/VBoxContainer/ResourceGrid/MineralsValue
 @onready var bio_value: Label = $InfoCard/VBoxContainer/ResourceGrid/BioValue
+@onready var note_label: Label = $InfoCard/VBoxContainer/NoteLabel
 @onready var species_button: Button = $InfoCard/VBoxContainer/ActionRow/SpeciesButton
 @onready var return_button: Button = $InfoCard/VBoxContainer/ActionRow/ReturnButton
 
@@ -100,6 +106,7 @@ func _ready() -> void:
 	)
 	mode_land_btn.pressed.connect(func() -> void: set_rail_mode(RailMode.LAND))
 	mode_life_btn.pressed.connect(func() -> void: set_rail_mode(RailMode.LIFE))
+	mode_curse_btn.pressed.connect(func() -> void: set_rail_mode(RailMode.CURSE))
 	zoom_out_button.pressed.connect(func() -> void: _step_zoom(-1))
 	zoom_in_button.pressed.connect(func() -> void: _step_zoom(1))
 	reset_map_button.pressed.connect(reset_map_view)
@@ -174,7 +181,7 @@ func update_world_labels(data: WorldData) -> void:
 	status_label.text = "Status: %s" % data.development_status
 	env_label.text = data.environment_type
 	desc_label.text = data.description
-	temp_value.text = data.temperature_label
+	temp_value.text = "%.0f°C" % data.get_effective_temperature_c()
 	water_value.text = data.water_label
 	fertility_value.text = data.fertility_label
 	size_value.text = "%d u" % int(round(data.radius))
@@ -186,6 +193,14 @@ func update_world_labels(data: WorldData) -> void:
 	water_res_value.text = _format_res(data, "water")
 	minerals_value.text = _format_res(data, "minerals")
 	bio_value.text = _format_res(data, "biological")
+	disaster_tint.color = EnvironmentSystem.get_primary_disaster_tint(data)
+	var dis_summary := EnvironmentSystem.get_active_summary(data)
+	if dis_summary.is_empty():
+		note_label.text = "Kingdoms (L7) • Blessings (L8)."
+		note_label.add_theme_color_override("font_color", Color(0.54, 0.62, 0.76, 0.88))
+	else:
+		note_label.text = "Active: %s" % dis_summary
+		note_label.add_theme_color_override("font_color", Color(0.98, 0.56, 0.50, 1.0))
 	creature_overlay.sync_with_world()
 	if _rail_mode == RailMode.LIFE:
 		_refresh_life_counts()
@@ -209,29 +224,57 @@ func set_rail_mode(mode: int) -> void:
 	_rail_mode = mode
 	mode_land_btn.button_pressed = (mode == RailMode.LAND)
 	mode_life_btn.button_pressed = (mode == RailMode.LIFE)
+	mode_curse_btn.button_pressed = (mode == RailMode.CURSE)
+	_selected_tool = -1
+	_selected_species_id = ""
+	_selected_fauna_name = ""
+	_selected_disaster = ""
 	if mode == RailMode.LAND:
 		rail_header.text = "TERRAIN"
 		size_header.text = "BRUSH"
 		size_small_btn.tooltip_text = "Small Brush (1 Energy)"
 		size_med_btn.tooltip_text = "Medium Brush (2 Energy)"
 		size_large_btn.tooltip_text = "Large Brush (4 Energy)"
-		_selected_species_id = ""
 		_build_brush_buttons()
 		select_brush_tool(-1)
-	else:
-		rail_header.text = "LIFE"
+	elif mode == RailMode.LIFE:
+		rail_header.text = "LIFE / FAUNA"
 		size_header.text = "DROP"
-		size_small_btn.tooltip_text = "Drop +5 Population"
-		size_med_btn.tooltip_text = "Drop +10 Population"
-		size_large_btn.tooltip_text = "Drop +20 Population"
-		_selected_tool = -1
+		size_small_btn.tooltip_text = "Drop +5 Race Pop"
+		size_med_btn.tooltip_text = "Drop +10 Race Pop"
+		size_large_btn.tooltip_text = "Drop +20 Race Pop"
 		_build_life_buttons()
 		_update_cost_label(false)
+	else:
+		rail_header.text = "DISASTERS"
+		size_header.text = "POWER"
+		_build_curse_buttons()
+		_update_cost_label(false)
+	brush_cursor.queue_redraw()
+
+
+func select_fauna_brush(fauna_name: String) -> void:
+	_selected_species_id = ""
+	_selected_fauna_name = fauna_name
+	for id_key in _tool_buttons.keys():
+		var btn: Button = _tool_buttons[id_key]
+		btn.button_pressed = (String(id_key) == "fauna:" + fauna_name)
+	_update_cost_label(false)
+	brush_cursor.queue_redraw()
+
+
+func select_disaster_tool(kind: String) -> void:
+	_selected_disaster = kind
+	for id_key in _tool_buttons.keys():
+		var btn: Button = _tool_buttons[id_key]
+		btn.button_pressed = (String(id_key) == kind)
+	_update_cost_label(false)
 	brush_cursor.queue_redraw()
 
 
 func select_species_brush(species_id: String) -> void:
 	_selected_species_id = species_id
+	_selected_fauna_name = ""
 	for id_key in _tool_buttons.keys():
 		var btn: Button = _tool_buttons[id_key]
 		btn.button_pressed = (String(id_key) == species_id)
@@ -263,7 +306,45 @@ func apply_brush_at_cell(cx: int, cy: int) -> bool:
 	if not active_world.map_data.in_bounds(cx, cy):
 		return false
 
+	if _rail_mode == RailMode.CURSE:
+		if _selected_disaster.is_empty():
+			return false
+		var d_cost := EnvironmentSystem.get_cost(_selected_disaster)
+		if not ResourceManager.can_afford(d_cost):
+			_update_cost_label(true)
+			return false
+		var d_res: Dictionary = WorldManager.trigger_disaster(active_world.world_id, _selected_disaster, Vector2i(cx, cy))
+		if not bool(d_res.get("ok", false)):
+			return false
+		var dirty: Rect2i = d_res.get("dirty", Rect2i())
+		if dirty.size.x > 0 and dirty.size.y > 0:
+			_renderer.render_dirty_rect(active_world.map_data, dirty)
+		creature_overlay.sync_with_world()
+		update_world_labels(active_world)
+		_update_cost_label(false)
+		return true
+
 	if _rail_mode == RailMode.LIFE:
+		if not _selected_fauna_name.is_empty():
+			var f_t := active_world.map_data.get_terrain(cx, cy)
+			var f_aqua := _selected_fauna_name == "Crab"
+			if f_aqua:
+				if f_t == WorldMapData.Terrain.DEEP_OCEAN or f_t == WorldMapData.Terrain.MOUNTAIN or f_t == WorldMapData.Terrain.LAVA:
+					return false
+			elif WorldMapData.is_water(f_t) or f_t == WorldMapData.Terrain.MOUNTAIN or f_t == WorldMapData.Terrain.LAVA:
+				return false
+			var f_cost := float(SpeciesData.FAUNA_PRESETS[_selected_fauna_name]["creation_cost"])
+			if not ResourceManager.can_afford(f_cost):
+				_update_cost_label(true)
+				return false
+			var f_sp := WorldManager.spawn_fauna(active_world.world_id, _selected_fauna_name, Vector2i(cx, cy))
+			if f_sp == null:
+				return false
+			creature_overlay.sync_with_world()
+			update_world_labels(active_world)
+			_update_cost_label(false)
+			return true
+
 		if _selected_species_id.is_empty():
 			return false
 		var sp := active_world.get_species(_selected_species_id)
@@ -272,9 +353,9 @@ func apply_brush_at_cell(cx: int, cy: int) -> bool:
 		var t := active_world.map_data.get_terrain(cx, cy)
 		var aquatic := sp.preferred_env == "Ocean"
 		if aquatic:
-			if t == WorldMapData.Terrain.DEEP_OCEAN or t == WorldMapData.Terrain.MOUNTAIN or t == WorldMapData.Terrain.SNOW:
+			if t == WorldMapData.Terrain.DEEP_OCEAN or t == WorldMapData.Terrain.MOUNTAIN or t == WorldMapData.Terrain.SNOW or t == WorldMapData.Terrain.LAVA:
 				return false
-		elif WorldMapData.is_water(t) or t == WorldMapData.Terrain.MOUNTAIN or t == WorldMapData.Terrain.SNOW:
+		elif WorldMapData.is_water(t) or t == WorldMapData.Terrain.MOUNTAIN or t == WorldMapData.Terrain.SNOW or t == WorldMapData.Terrain.LAVA:
 			return false
 		var drop_cost := PopulationSystem.get_spawn_energy_cost(sp, _brush_size_idx)
 		if not ResourceManager.can_afford(drop_cost):
@@ -394,11 +475,13 @@ func _build_life_buttons() -> void:
 	_tool_buttons.clear()
 
 	var pan_btn := _make_rail_btn("Pan", Color("#8aa4cc"), "Pan / Inspect", true)
+	pan_btn.custom_minimum_size = Vector2(0, 26)
 	pan_btn.pressed.connect(func() -> void: select_species_brush(""))
 	brush_list.add_child(pan_btn)
 	_tool_buttons[""] = pan_btn
 
-	var new_btn := _make_rail_btn("+ New", Color("#f5d76e"), "Create a New Species", false)
+	var new_btn := _make_rail_btn("+ Race", Color("#f5d76e"), "Create a New Sentient Race", false)
+	new_btn.custom_minimum_size = Vector2(0, 26)
 	new_btn.toggle_mode = false
 	new_btn.pressed.connect(func() -> void:
 		if active_world != null:
@@ -408,21 +491,66 @@ func _build_life_buttons() -> void:
 
 	if active_world != null:
 		for sp in active_world.species:
-			if sp == null:
+			if sp == null or not sp.is_sentient_race:
 				continue
-			var short_name := sp.species_name
-			var btn := _make_rail_btn(short_name, sp.color, "Spawn %s (Pop %d)" % [sp.species_name, sp.population], true)
+			var btn := _make_rail_btn(sp.species_name, sp.color, "Spawn %s (Pop %d)" % [sp.species_name, sp.population], true)
+			btn.custom_minimum_size = Vector2(0, 26)
 			var cap_id := sp.species_id
 			btn.pressed.connect(func() -> void: select_species_brush(cap_id))
 			brush_list.add_child(btn)
 			_tool_buttons[cap_id] = btn
 
-	if _selected_species_id.is_empty() or not _tool_buttons.has(_selected_species_id):
-		_selected_species_id = ""
-	for id_key in _tool_buttons.keys():
-		var b: Button = _tool_buttons[id_key]
-		b.button_pressed = (String(id_key) == _selected_species_id)
-	_update_cost_label(false)
+	var sep := HSeparator.new()
+	brush_list.add_child(sep)
+
+	var fauna_lbl := Label.new()
+	fauna_lbl.text = "FAUNA"
+	fauna_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	fauna_lbl.add_theme_font_size_override("font_size", 9)
+	fauna_lbl.add_theme_color_override("font_color", Color(0.62, 0.80, 0.78, 0.9))
+	brush_list.add_child(fauna_lbl)
+
+	for fname in SpeciesData.FAUNA_IDS:
+		var fp := SpeciesData.get_fauna_preset(fname)
+		var fbtn := _make_rail_btn(fname, fp["color"], "%s (%s) — %.0f E\n%s" % [fname, String(fp["role"]).capitalize(), float(fp["creation_cost"]), String(fp["desc"])], true)
+		fbtn.custom_minimum_size = Vector2(0, 25)
+		var cap_fn := fname
+		fbtn.pressed.connect(func() -> void: select_fauna_brush(cap_fn))
+		brush_list.add_child(fbtn)
+		_tool_buttons["fauna:" + fname] = fbtn
+
+	if not _selected_fauna_name.is_empty():
+		select_fauna_brush(_selected_fauna_name)
+	elif not _selected_species_id.is_empty() and _tool_buttons.has(_selected_species_id):
+		select_species_brush(_selected_species_id)
+	else:
+		select_species_brush("")
+
+
+func _build_curse_buttons() -> void:
+	for child in brush_list.get_children():
+		child.queue_free()
+	_tool_buttons.clear()
+
+	var pan_btn := _make_rail_btn("Pan", Color("#8aa4cc"), "Pan / Inspect", true)
+	pan_btn.pressed.connect(func() -> void: select_disaster_tool(""))
+	brush_list.add_child(pan_btn)
+	_tool_buttons[""] = pan_btn
+
+	for kind in EnvironmentSystem.DISASTER_ORDER:
+		var def: Dictionary = EnvironmentSystem.DISASTER_DEFS[kind]
+		var btn := _make_rail_btn(
+			"%s %.0f" % [String(def["short"]), float(def["cost"])],
+			def["color"],
+			"%s — %.0f E\n%s" % [String(def["label"]), float(def["cost"]), String(def["tip"])],
+			true
+		)
+		var cap_k := kind
+		btn.pressed.connect(func() -> void: select_disaster_tool(cap_k))
+		brush_list.add_child(btn)
+		_tool_buttons[kind] = btn
+
+	select_disaster_tool("")
 
 
 func _refresh_life_counts() -> void:
@@ -435,7 +563,31 @@ func _refresh_life_counts() -> void:
 
 
 func _update_cost_label(insufficient: bool) -> void:
+	if _rail_mode == RailMode.CURSE:
+		if _selected_disaster.is_empty():
+			brush_cost_label.text = "Pan"
+			brush_cost_label.add_theme_color_override("font_color", Color(0.68, 0.8, 0.96, 1.0))
+			return
+		var dcost := EnvironmentSystem.get_cost(_selected_disaster)
+		if insufficient or not ResourceManager.can_afford(dcost):
+			brush_cost_label.text = "Need %.0fE" % dcost
+			brush_cost_label.add_theme_color_override("font_color", Color(0.98, 0.52, 0.48, 1.0))
+		else:
+			brush_cost_label.text = "%.0f E" % dcost
+			brush_cost_label.add_theme_color_override("font_color", Color(0.96, 0.84, 0.44, 1.0))
+		return
+
 	if _rail_mode == RailMode.LIFE:
+		if not _selected_fauna_name.is_empty():
+			var fcost := float(SpeciesData.FAUNA_PRESETS[_selected_fauna_name]["creation_cost"])
+			var fcnt := int(SpeciesData.FAUNA_PRESETS[_selected_fauna_name]["starter_pop"])
+			if insufficient or not ResourceManager.can_afford(fcost):
+				brush_cost_label.text = "Need %.0fE" % fcost
+				brush_cost_label.add_theme_color_override("font_color", Color(0.98, 0.52, 0.48, 1.0))
+			else:
+				brush_cost_label.text = "+%d/%.0fE" % [fcnt, fcost]
+				brush_cost_label.add_theme_color_override("font_color", Color(0.96, 0.84, 0.44, 1.0))
+			return
 		if _selected_species_id.is_empty() or active_world == null:
 			brush_cost_label.text = "Pan"
 			brush_cost_label.add_theme_color_override("font_color", Color(0.68, 0.8, 0.96, 1.0))
@@ -544,7 +696,11 @@ func _on_map_gui_input(event: InputEvent) -> void:
 			_last_drag_pos = mb.position
 			map_viewport.accept_event()
 		elif mb.button_index == MOUSE_BUTTON_LEFT:
-			var has_active_tool := (_rail_mode == RailMode.LAND and _selected_tool >= 0) or (_rail_mode == RailMode.LIFE and not _selected_species_id.is_empty())
+			var has_active_tool := (
+				(_rail_mode == RailMode.LAND and _selected_tool >= 0)
+				or (_rail_mode == RailMode.LIFE and (not _selected_species_id.is_empty() or not _selected_fauna_name.is_empty()))
+				or (_rail_mode == RailMode.CURSE and not _selected_disaster.is_empty())
+			)
 			if has_active_tool:
 				_is_painting = mb.pressed
 				if mb.pressed:
@@ -587,11 +743,28 @@ func _on_draw_brush_cursor() -> void:
 		return
 	if not active_world.map_data.in_bounds(_hover_cell.x, _hover_cell.y):
 		return
-	if _rail_mode == RailMode.LIFE:
-		if _selected_species_id.is_empty():
+	if _rail_mode == RailMode.CURSE:
+		if _selected_disaster.is_empty():
 			return
-		var sp := active_world.get_species(_selected_species_id)
-		var lcost := PopulationSystem.get_spawn_energy_cost(sp, _brush_size_idx)
+		var dcost := EnvironmentSystem.get_cost(_selected_disaster)
+		var center_d := Vector2(
+			(float(_hover_cell.x) + 0.5) * WorldMapData.CELL_PX,
+			(float(_hover_cell.y) + 0.5) * WorldMapData.CELL_PX
+		)
+		var ok_d := ResourceManager.can_afford(dcost)
+		var col_d := Color(0.98, 0.42, 0.24, 0.95) if ok_d else Color(0.98, 0.45, 0.42, 0.92)
+		brush_cursor.draw_arc(center_d, 10.0, 0.0, TAU, 24, col_d, 1.0 / _map_zoom * 1.8, false)
+		return
+
+	if _rail_mode == RailMode.LIFE:
+		if _selected_species_id.is_empty() and _selected_fauna_name.is_empty():
+			return
+		var lcost := 0.0
+		if not _selected_fauna_name.is_empty():
+			lcost = float(SpeciesData.FAUNA_PRESETS[_selected_fauna_name]["creation_cost"])
+		else:
+			var sp := active_world.get_species(_selected_species_id)
+			lcost = PopulationSystem.get_spawn_energy_cost(sp, _brush_size_idx)
 		var center_l := Vector2(
 			(float(_hover_cell.x) + 0.5) * WorldMapData.CELL_PX,
 			(float(_hover_cell.y) + 0.5) * WorldMapData.CELL_PX

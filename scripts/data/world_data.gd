@@ -57,6 +57,32 @@ var species: Array[SpeciesData] = []
 var pending_death_sparks: Array[Dictionary] = []
 var _next_species_number: int = 1
 
+## Dynamic environment & disaster state (Layer 6).
+const MAX_EVOLUTION_HISTORY := 40
+var active_disasters: Array[Dictionary] = []
+var temp_offset_c: float = 0.0
+var water_offset: float = 0.0
+var fertility_offset: float = 0.0
+var evolution_history: Array[String] = []
+
+
+func get_effective_temperature_c() -> float:
+	return temperature_c + temp_offset_c
+
+
+func get_effective_water_level() -> float:
+	return clampf(water_level + water_offset, 5.0, 100.0)
+
+
+func get_effective_fertility() -> float:
+	return clampf(fertility + fertility_offset, 5.0, 100.0)
+
+
+func log_evolution(entry: String) -> void:
+	evolution_history.push_front(entry)
+	while evolution_history.size() > MAX_EVOLUTION_HISTORY:
+		evolution_history.pop_back()
+
 
 func allocate_species_id() -> String:
 	var cid := "%s_sp_%03d" % [world_id, _next_species_number]

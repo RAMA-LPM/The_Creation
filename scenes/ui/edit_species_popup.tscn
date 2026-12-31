@@ -1,0 +1,204 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/edit_species_popup.gd" id="1_script"]
+[ext_resource type="Theme" path="res://resources/themes/base_theme.tres" id="2_theme"]
+
+[node name="EditSpeciesPopup" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_script")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.015, 0.02, 0.04, 0.82)
+
+[node name="CenterContainer" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PanelContainer" type="PanelContainer" parent="CenterContainer"]
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/PanelContainer"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TitleLabel" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 21
+text = "Edit Traits — Human"
+horizontal_alignment = 1
+
+[node name="SubtitleLabel" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.64, 0.78, 0.96, 1)
+theme_override_font_sizes/font_size = 11
+text = "Raising stats spends Primordial Energy; lowering is free."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="TraitsGrid" type="GridContainer" parent="CenterContainer/PanelContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 8
+columns = 3
+
+[node name="HpLbl" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer/TraitsGrid"]
+custom_minimum_size = Vector2(105, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Health"
+
+[node name="HpSlider" type="HSlider" parent="CenterContainer/PanelContainer/VBoxContainer/TraitsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 20.0
+max_value = 100.0
+value = 84.0
+
+[node name="HpVal" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer/TraitsGrid"]
+custom_minimum_size = Vector2(52, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "84%"
+horizontal_alignment = 2
+
+[node name="LifeLbl" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer/TraitsGrid"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Lifespan"
+
+[node name="LifeSlider" type="HSlider" parent="CenterContainer/PanelContainer/VBoxContainer/TraitsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 20.0
+max_value = 260.0
+value = 60.0
+
+[node name="LifeVal" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer/TraitsGrid"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "60 yr"
+horizontal_alignment = 2
+
+[node name="StrLbl" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer/TraitsGrid"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Strength"
+
+[node name="StrSlider" type="HSlider" parent="CenterContainer/PanelContainer/VBoxContainer/TraitsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 5.0
+max_value = 100.0
+value = 30.0
+
+[node name="StrVal" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer/TraitsGrid"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "30"
+horizontal_alignment = 2
+
+[node name="IntLbl" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer/TraitsGrid"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Intelligence"
+
+[node name="IntSlider" type="HSlider" parent="CenterContainer/PanelContainer/VBoxContainer/TraitsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 5.0
+max_value = 100.0
+value = 30.0
+
+[node name="IntVal" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer/TraitsGrid"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "30"
+horizontal_alignment = 2
+
+[node name="AdpLbl" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer/TraitsGrid"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Adaptability"
+
+[node name="AdpSlider" type="HSlider" parent="CenterContainer/PanelContainer/VBoxContainer/TraitsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 10.0
+max_value = 100.0
+value = 64.0
+
+[node name="AdpVal" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer/TraitsGrid"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "64"
+horizontal_alignment = 2
+
+[node name="RepLbl" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer/TraitsGrid"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Reproduction"
+
+[node name="RepSlider" type="HSlider" parent="CenterContainer/PanelContainer/VBoxContainer/TraitsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 4.0
+max_value = 28.0
+value = 14.0
+
+[node name="RepVal" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer/TraitsGrid"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "14%"
+horizontal_alignment = 2
+
+[node name="CostLabel" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.84, 0.44, 1)
+theme_override_font_sizes/font_size = 13
+text = "Trait Cost: 0 Energy • Balance: 250"
+horizontal_alignment = 1
+
+[node name="ErrorLabel" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.52, 0.48, 1)
+theme_override_font_sizes/font_size = 12
+horizontal_alignment = 1
+
+[node name="ButtonRow" type="HBoxContainer" parent="CenterContainer/PanelContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 2
+
+[node name="CancelButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer/ButtonRow"]
+custom_minimum_size = Vector2(104, 34)
+layout_mode = 2
+text = "Cancel"
+
+[node name="SaveButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer/ButtonRow"]
+custom_minimum_size = Vector2(140, 34)
+layout_mode = 2
+text = "Save Traits"

@@ -109,7 +109,7 @@ anchors_preset = 9
 anchor_bottom = 1.0
 offset_left = 10.0
 offset_top = 80.0
-offset_right = 92.0
+offset_right = 114.0
 offset_bottom = -78.0
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_rail")
@@ -127,7 +127,7 @@ custom_minimum_size = Vector2(0, 24)
 layout_mode = 2
 size_flags_horizontal = 3
 tooltip_text = "Terrain Brush Tools"
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 9
 theme_override_styles/normal = SubResource("StyleBoxFlat_mini_btn")
 theme_override_styles/hover = SubResource("StyleBoxFlat_mini_btn_on")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_mini_btn_on")
@@ -139,13 +139,25 @@ text = "Land"
 custom_minimum_size = Vector2(0, 24)
 layout_mode = 2
 size_flags_horizontal = 3
-tooltip_text = "Create & Spawn Living Species"
-theme_override_font_sizes/font_size = 10
+tooltip_text = "Races & Wild Fauna"
+theme_override_font_sizes/font_size = 9
 theme_override_styles/normal = SubResource("StyleBoxFlat_mini_btn")
 theme_override_styles/hover = SubResource("StyleBoxFlat_mini_btn_on")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_mini_btn_on")
 toggle_mode = true
 text = "Life"
+
+[node name="ModeCurseButton" type="Button" parent="TerrainRail/VBoxContainer/ModeRow"]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Disasters & Curses"
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("StyleBoxFlat_mini_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_mini_btn_on")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_mini_btn_on")
+toggle_mode = true
+text = "Curse"
 
 [node name="RailHeader" type="Label" parent="TerrainRail/VBoxContainer"]
 layout_mode = 2
@@ -223,9 +235,9 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 98.0
+offset_left = 120.0
 offset_top = 72.0
-offset_right = -286.0
+offset_right = -264.0
 offset_bottom = -74.0
 grow_horizontal = 2
 grow_vertical = 2
@@ -251,6 +263,16 @@ texture_filter = 1
 script = ExtResource("3_creatures")
 
 [node name="BrushCursor" type="Node2D" parent="MapViewport/MapRoot"]
+
+[node name="DisasterTint" type="ColorRect" parent="MapViewport"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0)
 
 [node name="MapControls" type="PanelContainer" parent="."]
 layout_mode = 1
@@ -303,9 +325,9 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -278.0
+offset_left = -258.0
 offset_top = 80.0
-offset_right = -12.0
+offset_right = -10.0
 grow_horizontal = 0
 theme_override_styles/panel = SubResource("StyleBoxFlat_info")
 
@@ -515,7 +537,7 @@ horizontal_alignment = 2
 layout_mode = 2
 theme_override_colors/font_color = Color(0.54, 0.62, 0.76, 0.88)
 theme_override_font_sizes/font_size = 10
-text = "Disasters (L6) • Kingdoms (L7) • Blessings (L8)."
+text = "Kingdoms (L7) • Blessings (L8)."
 autowrap_mode = 3
 
 [node name="ActionRow" type="HBoxContainer" parent="InfoCard/VBoxContainer"]

@@ -64,6 +64,9 @@ const C_TUNDRA := Color8(0x6e, 0x85, 0x8f, 255)
 
 const C_FLOWER_GOLD := Color8(0xf5, 0xe2, 0x5d, 255)
 const C_FLOWER_PINK := Color8(0xed, 0x8a, 0xa8, 255)
+const C_LAVA_DARK := Color8(0xcc, 0x2e, 0x14, 255)
+const C_LAVA_MID := Color8(0xff, 0x62, 0x1f, 255)
+const C_LAVA_LIT := Color8(0xff, 0xad, 0x33, 255)
 const C_SHADOW_PROP := Color8(0x19, 0x3d, 0x24, 145)
 
 var _terrain_bytes: PackedByteArray = PackedByteArray()
@@ -341,6 +344,11 @@ func _color_for_cell(map: WorldMapData, cx: int, cy: int, t: int) -> Color:
 			if slope_s <= -2:
 				return C_SNOW_SHADE
 			return C_SNOW_LIT
+		WorldMapData.Terrain.LAVA:
+			var lh := (cx * 7 + cy * 13 + map.map_seed) & 7
+			if lh == 0 or lh == 3:
+				return C_LAVA_LIT
+			return C_LAVA_DARK if lh >= 6 else C_LAVA_MID
 		_:
 			return C_GRASS_MID
 

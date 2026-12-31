@@ -30,6 +30,7 @@ var _in_world_view: bool = false
 @onready var resource_history_popup: Control = $HUDLayer/ResourceHistoryPopup
 @onready var create_species_popup: Control = $HUDLayer/CreateSpeciesPopup
 @onready var species_info_popup: Control = $HUDLayer/SpeciesInfoPopup
+@onready var edit_species_popup: Control = $HUDLayer/EditSpeciesPopup
 @onready var view_badge_label: Label = $HUDLayer/TopBar/HBoxContainer/ViewBadgeLabel
 @onready var camera_controls: Control = $HUDLayer/CameraControls
 @onready var zoom_out_button: Button = $HUDLayer/CameraControls/HBoxContainer/ZoomOutButton
@@ -57,6 +58,7 @@ func _ready() -> void:
 	resource_history_popup.visible = false
 	create_species_popup.visible = false
 	species_info_popup.visible = false
+	edit_species_popup.visible = false
 	view_badge_label.text = "Primordial Void"
 
 	menu_button.pressed.connect(_on_toggle_pause_menu)
@@ -90,7 +92,10 @@ func _ready() -> void:
 	create_species_popup.species_created.connect(_on_species_created)
 	create_species_popup.cancelled.connect(_on_modal_closed)
 	species_info_popup.create_species_requested.connect(_on_open_create_species)
+	species_info_popup.edit_species_requested.connect(_on_open_edit_species)
 	species_info_popup.closed.connect(_on_modal_closed)
+	edit_species_popup.stats_saved.connect(_on_species_stats_saved)
+	edit_species_popup.cancelled.connect(_on_modal_closed)
 
 	world_panel.focus_requested.connect(_on_focus_selected_world)
 	world_panel.enter_world_requested.connect(_on_panel_enter_world)
@@ -135,6 +140,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			or resource_history_popup.visible
 			or create_species_popup.visible
 			or species_info_popup.visible
+			or edit_species_popup.visible
 		):
 			return
 		_on_toggle_pause_menu()
@@ -210,6 +216,7 @@ func _sync_void_input_state() -> void:
 		or resource_history_popup.visible
 		or create_species_popup.visible
 		or species_info_popup.visible
+		or edit_species_popup.visible
 	)
 	primordial_void.set_input_enabled(not (_in_world_view or modal_open))
 	SimulationManager.set_simulation_active(not pause_overlay.visible)
@@ -232,6 +239,19 @@ func _on_open_create_species(world: WorldData) -> void:
 
 func _on_open_species_info(world: WorldData) -> void:
 	species_info_popup.open_for_world(world)
+	_sync_void_input_state()
+
+
+func _on_open_edit_species(world: WorldData, sp: SpeciesData) -> void:
+	edit_species_popup.open_for_species(world, sp)
+	_sync_void_input_state()
+
+
+func _on_species_stats_saved(_sp: SpeciesData) -> void:
+	world_panel.refresh_active_world()
+	if _in_world_view and world_view.active_world != null:
+		world_view.update_world_labels(world_view.active_world)
+		species_info_popup.open_for_world(world_view.active_world)
 	_sync_void_input_state()
 
 

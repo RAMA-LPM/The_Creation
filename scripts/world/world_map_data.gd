@@ -26,6 +26,7 @@ enum Terrain {
 	OASIS_WATER = 11,
 	ICE_SHELF = 12,
 	MESA = 13,
+	LAVA = 14,
 }
 
 enum Prop {
@@ -532,8 +533,75 @@ func _default_height_for_terrain(t: int, x: int, y: int) -> int:
 			return 208 + jitter * 2
 		Terrain.SNOW:
 			return 236 + jitter
+		Terrain.LAVA:
+			return 192 + jitter
 		_:
 			return 124
+
+
+func stamp_volcano_crater(cx: int, cy: int, rad: int = 5) -> Dictionary:
+	var min_x := maxi(0, cx - rad - 3)
+	var max_x := mini(MAP_W - 1, cx + rad + 3)
+	var min_y := maxi(0, cy - rad - 3)
+	var max_y := mini(MAP_H - 1, cy + rad + 3)
+	var changed := 0
+	for y in range(min_y, max_y + 1):
+		var dy := float(y - cy)
+		for x in range(min_x, max_x + 1):
+			var dx := float(x - cx)
+			var d := sqrt(dx * dx + dy * dy)
+			var idx := y * MAP_W + x
+			if d <= float(rad) * 0.56:
+				terrain[idx] = Terrain.LAVA
+				height[idx] = 198
+				props[idx] = Prop.NONE
+				changed += 1
+			elif d <= float(rad):
+				terrain[idx] = Terrain.MOUNTAIN
+				height[idx] = 212
+				props[idx] = Prop.NONE
+				changed += 1
+			elif d <= float(rad) + 1.8 and not is_water(terrain[idx]):
+				terrain[idx] = Terrain.SOIL
+				height[idx] = maxi(130, height[idx])
+				props[idx] = Prop.NONE
+				changed += 1
+	if changed > 0:
+		edit_count += changed
+	var pad := 7
+	var d_x := maxi(0, min_x - pad)
+	var d_y := maxi(0, min_y - pad)
+	var d_w := mini(MAP_W, max_x + pad + 1) - d_x
+	var d_h := mini(MAP_H, max_y + pad + 1) - d_y
+	return {"changed": changed, "dirty": Rect2i(d_x, d_y, maxi(0, d_w), maxi(0, d_h))}
+
+
+func stamp_flood_pool(cx: int, cy: int, rad: int = 6) -> Dictionary:
+	var min_x := maxi(0, cx - rad)
+	var max_x := mini(MAP_W - 1, cx + rad)
+	var min_y := maxi(0, cy - rad)
+	var max_y := mini(MAP_H - 1, cy + rad)
+	var changed := 0
+	for y in range(min_y, max_y + 1):
+		var dy := float(y - cy)
+		for x in range(min_x, max_x + 1):
+			var dx := float(x - cx)
+			var d := sqrt(dx * dx + dy * dy)
+			if d <= float(rad):
+				var idx := y * MAP_W + x
+				if terrain[idx] != Terrain.MOUNTAIN and terrain[idx] != Terrain.LAVA:
+					terrain[idx] = Terrain.SHALLOW_WATER if d > float(rad) * 0.45 else Terrain.CLOSE_OCEAN
+					height[idx] = 90
+					props[idx] = Prop.NONE
+					changed += 1
+	if changed > 0:
+		edit_count += changed
+	var pad := 7
+	var d_x := maxi(0, min_x - pad)
+	var d_y := maxi(0, min_y - pad)
+	var d_w := mini(MAP_W, max_x + pad + 1) - d_x
+	var d_h := mini(MAP_H, max_y + pad + 1) - d_y
+	return {"changed": changed, "dirty": Rect2i(d_x, d_y, maxi(0, d_w), maxi(0, d_h))}
 
 
 func in_bounds(x: int, y: int) -> bool:
