@@ -81,8 +81,15 @@ func validate_world_name(raw_name: String) -> String:
 	return raw_name.strip_edges().left(MAX_WORLD_NAME_LENGTH)
 
 
-func validate_creation_cost(env_type: String) -> bool:
-	var cost := EnvironmentPresets.get_creation_cost(env_type)
+func get_total_creation_cost(env_type: String, starter_races: Array[String] = []) -> float:
+	var total := EnvironmentPresets.get_creation_cost(env_type)
+	for arch in starter_races:
+		total += SpeciesData.get_starter_race_cost(arch)
+	return total
+
+
+func validate_creation_cost(env_type: String, starter_races: Array[String] = []) -> bool:
+	var cost := get_total_creation_cost(env_type, starter_races)
 	return ResourceManager.can_afford(cost)
 
 
@@ -100,20 +107,26 @@ func generate_random_name() -> String:
 	return p + s
 
 
-func create_world(raw_name: String, env_type: String, custom_seed: int = -1) -> WorldData:
+func create_world(raw_name: String, env_type: String, custom_seed: int = -1, starter_races: Array[String] = []) -> WorldData:
 	var clean_name := validate_world_name(raw_name)
 	if clean_name.is_empty():
 		push_warning("WorldManager: Cannot create world with empty name.")
 		return null
 
-	if not validate_creation_cost(env_type):
+	var chosen_env := env_type if EnvironmentPresets.PRESETS.has(env_type) else "Grassland"
+	var unique_races: Array[String] = []
+	for arch in starter_races:
+		if SpeciesData.ARCHETYPE_PRESETS.has(arch) and not unique_races.has(arch):
+			unique_races.append(arch)
+
+	var total_cost := get_total_creation_cost(chosen_env, unique_races)
+	if not ResourceManager.can_afford(total_cost):
 		push_warning("WorldManager: Insufficient energy to create world.")
 		return null
 
-	var chosen_env := env_type if EnvironmentPresets.PRESETS.has(env_type) else "Grassland"
-	var cost := EnvironmentPresets.get_creation_cost(chosen_env)
-	if not ResourceManager.spend_energy(cost, "Created world: %s (%s)" % [clean_name, chosen_env]):
-		push_warning("WorldManager: Failed to spend %.0f energy for world creation." % cost)
+	var world_cost := EnvironmentPresets.get_creation_cost(chosen_env)
+	if not ResourceManager.spend_energy(world_cost, "Created world: %s (%s)" % [clean_name, chosen_env]):
+		push_warning("WorldManager: Failed to spend %.0f energy for world creation." % world_cost)
 		return null
 
 	var preset := EnvironmentPresets.get_preset(chosen_env)
@@ -164,6 +177,12 @@ func create_world(raw_name: String, env_type: String, custom_seed: int = -1) -> 
 	data.is_preview = false
 
 	_register_world(data)
+	# Seed selected mythical/starter races immediately on day 1 (paid by Primordial Energy!)
+	for arch in unique_races:
+		var race_preset := SpeciesData.get_preset(arch)
+		var r_pop := SpeciesData.get_starter_race_pop(arch)
+		create_species(data.world_id, arch, arch, race_preset["color"], r_pop)
+
 	world_created.emit(data)
 	return data
 

@@ -15,7 +15,11 @@ signal cancelled
 @onready var water_value: Label = $CenterContainer/PanelContainer/VBoxContainer/PreviewCard/VBoxContainer/AttrGrid/WaterValue
 @onready var temp_value: Label = $CenterContainer/PanelContainer/VBoxContainer/PreviewCard/VBoxContainer/AttrGrid/TempValue
 @onready var minerals_value: Label = $CenterContainer/PanelContainer/VBoxContainer/PreviewCard/VBoxContainer/AttrGrid/MineralsValue
+@onready var race_grid: GridContainer = $CenterContainer/PanelContainer/VBoxContainer/RaceSection/RaceGrid
 @onready var cost_label: Label = $CenterContainer/PanelContainer/VBoxContainer/CostNote
+
+var _selected_races: Array[String] = []
+var _race_buttons: Dictionary = {}
 @onready var error_label: Label = $CenterContainer/PanelContainer/VBoxContainer/ErrorLabel
 @onready var cancel_button: Button = $CenterContainer/PanelContainer/VBoxContainer/ButtonRow/CancelButton
 @onready var create_button: Button = $CenterContainer/PanelContainer/VBoxContainer/ButtonRow/CreateButton
@@ -30,6 +34,7 @@ func _ready() -> void:
 	create_button.pressed.connect(_on_create_pressed)
 	name_input.text_submitted.connect(_on_text_submitted)
 	ResourceManager.energy_changed.connect(_on_energy_changed)
+	_build_race_buttons()
 	_refresh_preview()
 
 
@@ -37,6 +42,8 @@ func open_popup() -> void:
 	name_input.text = WorldManager.generate_random_name()
 	seed_input.text = ""
 	error_label.text = ""
+	_selected_races.clear()
+	_sync_race_buttons()
 	env_option.select(0)
 	_refresh_preview()
 	visible = true
@@ -79,19 +86,123 @@ func _refresh_preview() -> void:
 	temp_value.text = "%s (%d°C)" % [String(preset["temperature_label"]), int(preset["temperature_c"])]
 	minerals_value.text = str(int(preset["minerals"]))
 
-	var cost := EnvironmentPresets.get_creation_cost(env_name)
+	var world_cost := EnvironmentPresets.get_creation_cost(env_name)
+	var race_cost := 0.0
+	for arch in _selected_races:
+		race_cost += SpeciesData.get_starter_race_cost(arch)
+	var total_cost := world_cost + race_cost
 	var balance := ResourceManager.primordial_energy
-	var affordable := ResourceManager.can_afford(cost)
-	cost_label.text = "Cost: %.0f Energy  •  Balance: %.0f" % [cost, balance]
+	var affordable := ResourceManager.can_afford(total_cost)
+	if _selected_races.is_empty():
+		cost_label.text = "World: %.0f E  •  Total: %.0f Energy  •  Balance: %.0f" % [world_cost, total_cost, balance]
+	else:
+		cost_label.text = "World: %.0f E + Races: %.0f E = %.0f Energy  •  Balance: %.0f" % [world_cost, race_cost, total_cost, balance]
 	cost_label.add_theme_color_override(
 		"font_color",
 		Color(0.96, 0.84, 0.44, 1.0) if affordable else Color(0.98, 0.52, 0.48, 1.0)
 	)
 	create_button.disabled = not affordable
 	if not affordable:
-		error_label.text = "Insufficient Primordial Energy (need %.0f, have %.0f)." % [cost, balance]
+		error_label.text = "Insufficient Primordial Energy (need %.0f, have %.0f)." % [total_cost, balance]
 	elif error_label.text.begins_with("Insufficient"):
 		error_label.text = ""
+
+
+func get_selected_starter_races() -> Array[String]:
+	return _selected_races.duplicate()
+
+
+func toggle_starter_race(arch_name: String) -> void:
+	if _selected_races.has(arch_name):
+		_selected_races.erase(arch_name)
+	else:
+		_selected_races.append(arch_name)
+	_sync_race_buttons()
+	_refresh_preview()
+
+
+func _build_race_buttons() -> void:
+	for child in race_grid.get_children():
+		child.queue_free()
+	_race_buttons.clear()
+
+	for arch in SpeciesData.STARTER_RACE_IDS:
+		var preset := SpeciesData.get_preset(arch)
+		var r_cost := SpeciesData.get_starter_race_cost(arch)
+		var r_pop := SpeciesData.get_starter_race_pop(arch)
+
+		var btn := Button.new()
+		btn.toggle_mode = true
+		btn.custom_minimum_size = Vector2(0, 34)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.tooltip_text = "%s — Str %.0f, Int %.0f, Life %.0fyr, Pop %d (+%.0f E)\n%s" % [
+			arch,
+			float(preset["strength"]),
+			float(preset["intelligence"]),
+			float(preset["lifespan"]),
+			r_pop,
+			r_cost,
+			String(preset["desc"]),
+		]
+
+		var sb_off := StyleBoxFlat.new()
+		sb_off.bg_color = Color(0.08, 0.11, 0.18, 1.0)
+		sb_off.border_color = Color(0.28, 0.38, 0.56, 0.9)
+		sb_off.set_border_width_all(1)
+		sb_off.set_corner_radius_all(5)
+
+		var sb_on := StyleBoxFlat.new()
+		sb_on.bg_color = Color(0.18, 0.28, 0.44, 1.0)
+		sb_on.border_color = Color(0.96, 0.84, 0.44, 1.0)
+		sb_on.set_border_width_all(2)
+		sb_on.set_corner_radius_all(5)
+
+		btn.add_theme_stylebox_override("normal", sb_off)
+		btn.add_theme_stylebox_override("hover", sb_on)
+		btn.add_theme_stylebox_override("pressed", sb_on)
+		btn.add_theme_stylebox_override("focus", sb_on)
+
+		var hbox := HBoxContainer.new()
+		hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hbox.set_anchors_preset(Control.PRESET_FULL_RECT)
+		hbox.offset_left = 8
+		hbox.offset_right = -8
+		hbox.add_theme_constant_override("separation", 6)
+
+		var sw := ColorRect.new()
+		sw.custom_minimum_size = Vector2(12, 12)
+		sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sw.color = preset["color"]
+		sw.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hbox.add_child(sw)
+
+		var name_lbl := Label.new()
+		name_lbl.text = arch
+		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		name_lbl.add_theme_font_size_override("font_size", 12)
+		name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hbox.add_child(name_lbl)
+
+		var cost_lbl := Label.new()
+		cost_lbl.text = "%.0fE" % r_cost
+		cost_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		cost_lbl.add_theme_font_size_override("font_size", 11)
+		cost_lbl.add_theme_color_override("font_color", Color(0.96, 0.84, 0.44, 1.0))
+		cost_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hbox.add_child(cost_lbl)
+
+		btn.add_child(hbox)
+		var captured_arch := arch
+		btn.pressed.connect(func() -> void: toggle_starter_race(captured_arch))
+		race_grid.add_child(btn)
+		_race_buttons[arch] = btn
+
+
+func _sync_race_buttons() -> void:
+	for arch in _race_buttons.keys():
+		var btn: Button = _race_buttons[arch]
+		btn.button_pressed = _selected_races.has(String(arch))
 
 
 func _on_environment_selected(_idx: int) -> void:
@@ -129,12 +240,12 @@ func _on_create_pressed() -> void:
 		custom_seed = absi(seed_text.to_int())
 
 	var env_name := _get_selected_environment()
-	var cost := EnvironmentPresets.get_creation_cost(env_name)
-	if not ResourceManager.can_afford(cost):
-		error_label.text = "Insufficient Primordial Energy (need %.0f, have %.0f)." % [cost, ResourceManager.primordial_energy]
+	var total_cost := WorldManager.get_total_creation_cost(env_name, _selected_races)
+	if not ResourceManager.can_afford(total_cost):
+		error_label.text = "Insufficient Primordial Energy (need %.0f, have %.0f)." % [total_cost, ResourceManager.primordial_energy]
 		return
 
-	var created := WorldManager.create_world(clean_name, env_name, custom_seed)
+	var created := WorldManager.create_world(clean_name, env_name, custom_seed, _selected_races)
 	if created == null:
 		error_label.text = "Failed to create world. Check name and resources."
 		return

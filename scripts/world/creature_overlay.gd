@@ -146,17 +146,31 @@ func _draw() -> void:
 		var px := int(round(raw_p.x))
 		var py := int(round(raw_p.y))
 		var body_col: Color = ag["color"]
+		var arch: String = String(ag.get("archetype", ""))
 		var head_col := body_col.lightened(0.28)
 		var shade_col := body_col.darkened(0.32)
 		var shadow_col := Color(0.06, 0.12, 0.10, 0.65)
 
-		# Contact shadow (1px ground line)
-		draw_rect(Rect2(px - 1, py, 3, 1), shadow_col)
-		# Crisp 3x4 pixel WorldBox-style humanoid/creature silhouette
-		draw_rect(Rect2(px - 1, py - 2 - hop, 3, 2), body_col)
-		draw_rect(Rect2(px + 1, py - 2 - hop, 1, 2), shade_col)
-		draw_rect(Rect2(px - 1, py - 4 - hop, 2, 2), head_col)
-		draw_rect(Rect2(px + 1, py - 4 - hop, 1, 2), body_col)
+		if arch == "Dragon":
+			# Winged apex wyrm silhouette (wider span + gold crest)
+			var wing_flap := 1 if sin(float(ag["phase"]) * 1.4) > 0.0 else 0
+			draw_rect(Rect2(px - 2, py, 5, 1), shadow_col)
+			draw_rect(Rect2(px - 3, py - 4 - wing_flap, 2, 2), shade_col)
+			draw_rect(Rect2(px + 2, py - 4 - wing_flap, 2, 2), shade_col)
+			draw_rect(Rect2(px - 1, py - 3 - hop, 3, 3), body_col)
+			draw_rect(Rect2(px - 1, py - 5 - hop, 3, 2), head_col)
+			draw_rect(Rect2(px, py - 6 - hop, 1, 1), Color(1.0, 0.96, 0.72))
+		else:
+			# Contact shadow (1px ground line)
+			draw_rect(Rect2(px - 1, py, 3, 1), shadow_col)
+			# Crisp 3x4 pixel WorldBox-style humanoid/creature silhouette
+			draw_rect(Rect2(px - 1, py - 2 - hop, 3, 2), body_col)
+			draw_rect(Rect2(px + 1, py - 2 - hop, 1, 2), shade_col)
+			draw_rect(Rect2(px - 1, py - 4 - hop, 2, 2), head_col)
+			draw_rect(Rect2(px + 1, py - 4 - hop, 1, 2), body_col)
+			if arch == "Demon":
+				draw_rect(Rect2(px - 1, py - 5 - hop, 1, 1), Color(0.24, 0.06, 0.08))
+				draw_rect(Rect2(px + 1, py - 5 - hop, 1, 1), Color(0.24, 0.06, 0.08))
 
 	# Rising Primordial Energy sparks on creature death
 	for sk in _sparks:
@@ -179,6 +193,7 @@ func _spawn_agent_for(sp: SpeciesData) -> void:
 	)
 	var ag := {
 		"species_id": sp.species_id,
+		"archetype": sp.archetype,
 		"preferred_env": sp.preferred_env,
 		"color": sp.color,
 		"pos": pos,

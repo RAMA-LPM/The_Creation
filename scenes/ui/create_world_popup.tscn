@@ -47,12 +47,12 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="PanelContainer" type="PanelContainer" parent="CenterContainer"]
-custom_minimum_size = Vector2(560, 0)
+custom_minimum_size = Vector2(590, 0)
 layout_mode = 2
 
 [node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/PanelContainer"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 10
 
 [node name="TitleLabel" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer"]
 layout_mode = 2
@@ -194,6 +194,22 @@ size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.84, 0.88, 0.96, 1)
 theme_override_font_sizes/font_size = 13
 text = "45"
+
+[node name="RaceSection" type="VBoxContainer" parent="CenterContainer/PanelContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="RaceHeader" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer/RaceSection"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.86, 1, 0.95)
+theme_override_font_sizes/font_size = 13
+text = "Starter Races (optional — requires Primordial Energy)"
+
+[node name="RaceGrid" type="GridContainer" parent="CenterContainer/PanelContainer/VBoxContainer/RaceSection"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
+columns = 3
 
 [node name="CostNote" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer"]
 layout_mode = 2

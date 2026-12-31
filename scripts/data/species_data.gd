@@ -5,7 +5,93 @@ class_name SpeciesData
 ## Tracks biological traits, population telemetry, adaptation score, and
 ## anti-duplicate death-energy tick guards.
 
+const STARTER_RACE_IDS: Array[String] = ["Human", "Orc", "Elf", "Dwarf", "Demon", "Dragon"]
+
 const ARCHETYPE_PRESETS: Dictionary = {
+	"Human": {
+		"color": Color("#e8c49e"),
+		"preferred_env": "Grassland",
+		"health": 84.0,
+		"lifespan": 60.0,
+		"intelligence": 30.0,
+		"strength": 30.0,
+		"adaptability": 64.0,
+		"reproduction_rate": 0.14,
+		"rarity": 1.0,
+		"creation_cost": 25.0,
+		"starter_pop": 12,
+		"desc": "Adaptable builders and explorers who thrive across temperate realms.",
+	},
+	"Orc": {
+		"color": Color("#6fa84e"),
+		"preferred_env": "Desert",
+		"health": 92.0,
+		"lifespan": 48.0,
+		"intelligence": 18.0,
+		"strength": 48.0,
+		"adaptability": 66.0,
+		"reproduction_rate": 0.16,
+		"rarity": 1.15,
+		"creation_cost": 35.0,
+		"starter_pop": 14,
+		"desc": "Fierce, fast-breeding clans forged for rugged frontiers and conflict.",
+	},
+	"Elf": {
+		"color": Color("#80e8c8"),
+		"preferred_env": "Forest",
+		"health": 80.0,
+		"lifespan": 95.0,
+		"intelligence": 42.0,
+		"strength": 28.0,
+		"adaptability": 62.0,
+		"reproduction_rate": 0.11,
+		"rarity": 1.25,
+		"creation_cost": 45.0,
+		"starter_pop": 10,
+		"desc": "Graceful long-lived scholars attuned to ancient forests and wisdom.",
+	},
+	"Dwarf": {
+		"color": Color("#c9a06b"),
+		"preferred_env": "Mountain",
+		"health": 98.0,
+		"lifespan": 82.0,
+		"intelligence": 32.0,
+		"strength": 46.0,
+		"adaptability": 70.0,
+		"reproduction_rate": 0.10,
+		"rarity": 1.25,
+		"creation_cost": 45.0,
+		"starter_pop": 10,
+		"desc": "Stout mountain artisans resilient to cold heights and rich in craft.",
+	},
+	"Demon": {
+		"color": Color("#e04848"),
+		"preferred_env": "Desert",
+		"health": 96.0,
+		"lifespan": 90.0,
+		"intelligence": 38.0,
+		"strength": 68.0,
+		"adaptability": 82.0,
+		"reproduction_rate": 0.12,
+		"rarity": 1.65,
+		"creation_cost": 85.0,
+		"starter_pop": 8,
+		"desc": "Horned infernal sovereigns built for extreme climates and dominion.",
+	},
+	"Dragon": {
+		"color": Color("#f5b82e"),
+		"preferred_env": "Mountain",
+		"health": 100.0,
+		"lifespan": 180.0,
+		"intelligence": 65.0,
+		"strength": 90.0,
+		"adaptability": 90.0,
+		"reproduction_rate": 0.06,
+		"rarity": 2.2,
+		"creation_cost": 140.0,
+		"starter_pop": 4,
+		"desc": "Apex mythical wyrms of immense power, longevity, and Primordial worth.",
+	},
 	"Verdan": {
 		"color": Color("#7ce868"),
 		"preferred_env": "Grassland",
@@ -17,6 +103,7 @@ const ARCHETYPE_PRESETS: Dictionary = {
 		"reproduction_rate": 0.14,
 		"rarity": 1.0,
 		"creation_cost": 25.0,
+		"starter_pop": 10,
 		"desc": "Hardy meadow dwellers that thrive on open plains and balanced climates.",
 	},
 	"Sylvan": {
@@ -30,6 +117,7 @@ const ARCHETYPE_PRESETS: Dictionary = {
 		"reproduction_rate": 0.13,
 		"rarity": 1.15,
 		"creation_cost": 30.0,
+		"starter_pop": 10,
 		"desc": "Agile woodland folk attuned to dense canopies and rich flora.",
 	},
 	"Emberling": {
@@ -43,6 +131,7 @@ const ARCHETYPE_PRESETS: Dictionary = {
 		"reproduction_rate": 0.11,
 		"rarity": 1.25,
 		"creation_cost": 35.0,
+		"starter_pop": 10,
 		"desc": "Heat-forged nomads resilient against arid dunes and scarcity.",
 	},
 	"Frostkin": {
@@ -56,6 +145,7 @@ const ARCHETYPE_PRESETS: Dictionary = {
 		"reproduction_rate": 0.10,
 		"rarity": 1.35,
 		"creation_cost": 38.0,
+		"starter_pop": 10,
 		"desc": "Stout glacial survivors built for polar ridges and biting winds.",
 	},
 	"Aquari": {
@@ -69,6 +159,7 @@ const ARCHETYPE_PRESETS: Dictionary = {
 		"reproduction_rate": 0.13,
 		"rarity": 1.4,
 		"creation_cost": 40.0,
+		"starter_pop": 10,
 		"desc": "Amphibious islanders comfortable along shallow coasts and reefs.",
 	},
 }
@@ -88,6 +179,7 @@ const SWATCH_COLORS: Array[Color] = [
 @export var species_name: String = "Unnamed Species"
 @export var world_id: String = ""
 @export var archetype: String = "Verdan"
+@export var is_sentient_race: bool = true
 @export var color: Color = Color("#7ce868")
 @export var preferred_env: String = "Grassland"
 
@@ -133,7 +225,19 @@ static func get_archetype_names() -> Array[String]:
 static func get_preset(arch_name: String) -> Dictionary:
 	if ARCHETYPE_PRESETS.has(arch_name):
 		return ARCHETYPE_PRESETS[arch_name]
-	return ARCHETYPE_PRESETS["Verdan"]
+	return ARCHETYPE_PRESETS["Human"]
+
+
+static func get_starter_race_cost(arch_name: String) -> float:
+	if not ARCHETYPE_PRESETS.has(arch_name):
+		return 0.0
+	return float(ARCHETYPE_PRESETS[arch_name]["creation_cost"])
+
+
+static func get_starter_race_pop(arch_name: String) -> int:
+	if not ARCHETYPE_PRESETS.has(arch_name):
+		return 10
+	return int(ARCHETYPE_PRESETS[arch_name].get("starter_pop", 10))
 
 
 static func create_from_archetype(
@@ -146,19 +250,22 @@ static func create_from_archetype(
 	strength_override: float = -1.0,
 	intelligence_override: float = -1.0,
 	adaptability_override: float = -1.0,
-	repro_override: float = -1.0
+	repro_override: float = -1.0,
+	health_override: float = -1.0,
+	lifespan_override: float = -1.0
 ) -> SpeciesData:
 	var preset := get_preset(arch_name)
 	var sp := SpeciesData.new()
 	sp.species_id = new_id
 	sp.world_id = target_world_id
 	sp.species_name = clean_name
-	sp.archetype = arch_name if ARCHETYPE_PRESETS.has(arch_name) else "Verdan"
+	sp.archetype = arch_name if ARCHETYPE_PRESETS.has(arch_name) else "Human"
+	sp.is_sentient_race = true
 	sp.color = custom_color
 	sp.preferred_env = String(preset["preferred_env"])
 	sp.population = maxi(0, initial_pop)
-	sp.health = float(preset["health"])
-	sp.lifespan = float(preset["lifespan"])
+	sp.health = clampf(health_override if health_override >= 0.0 else float(preset["health"]), 20.0, 100.0)
+	sp.lifespan = clampf(lifespan_override if lifespan_override >= 0.0 else float(preset["lifespan"]), 15.0, 300.0)
 	sp.intelligence = clampf(intelligence_override if intelligence_override >= 0.0 else float(preset["intelligence"]), 1.0, 100.0)
 	sp.strength = clampf(strength_override if strength_override >= 0.0 else float(preset["strength"]), 1.0, 100.0)
 	sp.adaptability = clampf(adaptability_override if adaptability_override >= 0.0 else float(preset["adaptability"]), 1.0, 100.0)
@@ -166,10 +273,11 @@ static func create_from_archetype(
 
 	# Derive rarity & cost transparently from trait budget so strong/rare species cannot be farmed cheaply
 	var base_cost := float(preset["creation_cost"])
+	var preset_trait_sum := float(preset["strength"]) + float(preset["intelligence"]) + float(preset["adaptability"])
 	var trait_sum := sp.strength + sp.intelligence + sp.adaptability
-	var extra_rarity := clampf((trait_sum - 108.0) / 140.0, 0.0, 0.7)
+	var extra_rarity := clampf((trait_sum - preset_trait_sum) / 140.0, 0.0, 0.6)
 	sp.rarity = roundf((float(preset["rarity"]) + extra_rarity) * 100.0) / 100.0
-	sp.creation_cost = roundf(base_cost + maxf(0.0, trait_sum - 110.0) * 0.25)
+	sp.creation_cost = roundf(base_cost + maxf(0.0, trait_sum - preset_trait_sum) * 0.45)
 	sp.evolution_level = 1
 	sp.last_processed_tick = -1
 	sp.status_note = "Settling"
