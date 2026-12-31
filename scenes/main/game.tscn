@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/game_scene.gd" id="1_script"]
 [ext_resource type="Theme" path="res://resources/themes/base_theme.tres" id="2_theme"]
@@ -12,6 +12,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/create_species_popup.tscn" id="12_create_species"]
 [ext_resource type="PackedScene" path="res://scenes/ui/species_info_popup.tscn" id="13_species_info"]
 [ext_resource type="PackedScene" path="res://scenes/ui/edit_species_popup.tscn" id="14_edit_species"]
+[ext_resource type="PackedScene" path="res://scenes/ui/civilization_info_popup.tscn" id="15_civ_info"]
 [ext_resource type="PackedScene" path="res://scenes/ui/info_popup.tscn" id="10_info_popup"]
 [ext_resource type="PackedScene" path="res://scenes/ui/confirm_popup.tscn" id="11_confirm_popup"]
 
@@ -319,6 +320,9 @@ visible = false
 visible = false
 
 [node name="EditSpeciesPopup" parent="HUDLayer" instance=ExtResource("14_edit_species")]
+visible = false
+
+[node name="CivilizationInfoPopup" parent="HUDLayer" instance=ExtResource("15_civ_info")]
 visible = false
 
 [node name="InfoPopup" parent="HUDLayer" instance=ExtResource("10_info_popup")]

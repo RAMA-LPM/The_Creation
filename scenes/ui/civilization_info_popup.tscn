@@ -1,0 +1,127 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/civilization_info_popup.gd" id="1_script"]
+[ext_resource type="Theme" path="res://resources/themes/base_theme.tres" id="2_theme"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_log"]
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+bg_color = Color(0.045, 0.06, 0.1, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.24, 0.34, 0.54, 0.9)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="CivilizationInfoPopup" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_script")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.015, 0.02, 0.04, 0.82)
+
+[node name="CenterContainer" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PanelContainer" type="PanelContainer" parent="CenterContainer"]
+custom_minimum_size = Vector2(780, 520)
+layout_mode = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/PanelContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TitleLabel" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.88, 0.54, 1)
+theme_override_font_sizes/font_size = 21
+text = "Civilizations — Aurelia"
+horizontal_alignment = 1
+
+[node name="SummaryLabel" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.84, 0.98, 1)
+theme_override_font_sizes/font_size = 12
+text = "Kingdoms: 0   •   No kingdoms founded yet   •   At War: 0"
+horizontal_alignment = 1
+
+[node name="TabRow" type="HBoxContainer" parent="CenterContainer/PanelContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="TabKingdomsButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer/TabRow"]
+custom_minimum_size = Vector2(150, 30)
+layout_mode = 2
+toggle_mode = true
+button_pressed = true
+text = "Kingdoms (7 Eras)"
+
+[node name="TabHistoryButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer/TabRow"]
+custom_minimum_size = Vector2(150, 30)
+layout_mode = 2
+toggle_mode = true
+text = "Civ History"
+
+[node name="ScrollContainer" type="ScrollContainer" parent="CenterContainer/PanelContainer/VBoxContainer"]
+custom_minimum_size = Vector2(0, 330)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="CivList" type="VBoxContainer" parent="CenterContainer/PanelContainer/VBoxContainer/ScrollContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="EmptyLabel" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer/ScrollContainer/CivList"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.64, 0.72, 0.86, 0.9)
+theme_override_font_sizes/font_size = 13
+text = "No kingdoms yet. Races form Stone Age kingdoms automatically at Pop 12+, Int 18+."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="HistoryBox" type="PanelContainer" parent="CenterContainer/PanelContainer/VBoxContainer"]
+visible = false
+custom_minimum_size = Vector2(0, 330)
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_log")
+
+[node name="HistoryText" type="RichTextLabel" parent="CenterContainer/PanelContainer/VBoxContainer/HistoryBox"]
+layout_mode = 2
+bbcode_enabled = true
+text = "No civilization events recorded yet."
+
+[node name="ButtonRow" type="HBoxContainer" parent="CenterContainer/PanelContainer/VBoxContainer"]
+layout_mode = 2
+alignment = 2
+
+[node name="CloseButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer/ButtonRow"]
+custom_minimum_size = Vector2(104, 34)
+layout_mode = 2
+text = "Close"

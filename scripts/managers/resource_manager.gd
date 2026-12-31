@@ -129,6 +129,13 @@ func process_simulation_tick(tick_number: int) -> void:
 				"Evolution milestone (%s)" % data.world_name,
 				tick_number
 			)
+		var civ_energy := CivilizationSystem.process_world_tick(data, tick_number)
+		if civ_energy > 0.001:
+			add_energy(
+				civ_energy,
+				"Civilization era milestone (%s)" % data.world_name,
+				tick_number
+			)
 
 	# 3. Bounded Core Resonance income (smaller trickle now that life cycles also generate Energy)
 	if tick_number > 0 and tick_number % RESONANCE_INTERVAL_TICKS == 0 and not worlds.is_empty():

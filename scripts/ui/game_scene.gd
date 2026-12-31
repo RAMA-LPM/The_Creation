@@ -31,6 +31,7 @@ var _in_world_view: bool = false
 @onready var create_species_popup: Control = $HUDLayer/CreateSpeciesPopup
 @onready var species_info_popup: Control = $HUDLayer/SpeciesInfoPopup
 @onready var edit_species_popup: Control = $HUDLayer/EditSpeciesPopup
+@onready var civ_info_popup: Control = $HUDLayer/CivilizationInfoPopup
 @onready var view_badge_label: Label = $HUDLayer/TopBar/HBoxContainer/ViewBadgeLabel
 @onready var camera_controls: Control = $HUDLayer/CameraControls
 @onready var zoom_out_button: Button = $HUDLayer/CameraControls/HBoxContainer/ZoomOutButton
@@ -59,6 +60,7 @@ func _ready() -> void:
 	create_species_popup.visible = false
 	species_info_popup.visible = false
 	edit_species_popup.visible = false
+	civ_info_popup.visible = false
 	view_badge_label.text = "Primordial Void"
 
 	menu_button.pressed.connect(_on_toggle_pause_menu)
@@ -96,6 +98,7 @@ func _ready() -> void:
 	species_info_popup.closed.connect(_on_modal_closed)
 	edit_species_popup.stats_saved.connect(_on_species_stats_saved)
 	edit_species_popup.cancelled.connect(_on_modal_closed)
+	civ_info_popup.closed.connect(_on_modal_closed)
 
 	world_panel.focus_requested.connect(_on_focus_selected_world)
 	world_panel.enter_world_requested.connect(_on_panel_enter_world)
@@ -105,6 +108,7 @@ func _ready() -> void:
 	world_view.return_to_void_requested.connect(_on_return_to_void)
 	world_view.create_species_requested.connect(_on_open_create_species)
 	world_view.inspect_species_requested.connect(_on_open_species_info)
+	world_view.inspect_civs_requested.connect(_on_open_civ_info)
 
 	zoom_out_button.pressed.connect(_on_zoom_out_pressed)
 	zoom_in_button.pressed.connect(_on_zoom_in_pressed)
@@ -141,6 +145,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			or create_species_popup.visible
 			or species_info_popup.visible
 			or edit_species_popup.visible
+			or civ_info_popup.visible
 		):
 			return
 		_on_toggle_pause_menu()
@@ -217,6 +222,7 @@ func _sync_void_input_state() -> void:
 		or create_species_popup.visible
 		or species_info_popup.visible
 		or edit_species_popup.visible
+		or civ_info_popup.visible
 	)
 	primordial_void.set_input_enabled(not (_in_world_view or modal_open))
 	SimulationManager.set_simulation_active(not pause_overlay.visible)
@@ -230,6 +236,13 @@ func _on_simulation_tick(tick_number: int) -> void:
 		world_view.update_world_labels(world_view.active_world)
 	if species_info_popup.visible:
 		species_info_popup.refresh()
+	if civ_info_popup.visible:
+		civ_info_popup.refresh()
+
+
+func _on_open_civ_info(world: WorldData) -> void:
+	civ_info_popup.open_for_world(world)
+	_sync_void_input_state()
 
 
 func _on_open_create_species(world: WorldData) -> void:

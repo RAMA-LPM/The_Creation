@@ -1,0 +1,83 @@
+extends Resource
+class_name CivilizationData
+
+## Data resource for an autonomous kingdom/civilization progressing across 7 eras (Layer 7).
+## From Era 1 (Stone Age) through Era 7 (Cosmic Age — ready for Layer 9 Paths & Layer 10 Portals).
+
+const ERA_NAMES: Array[String] = [
+	"",
+	"Stone Age",
+	"Tribal Age",
+	"Bronze Age",
+	"Medieval Age",
+	"Industrial Age",
+	"Quantum Age",
+	"Cosmic Age",
+]
+
+const ERA_TECH_THRESHOLDS: Array[float] = [
+	0.0,
+	0.0,
+	20.0,
+	45.0,
+	75.0,
+	110.0,
+	155.0,
+	210.0,
+]
+
+const MAX_ERA := 7
+const MAX_SETTLEMENTS := 5
+
+@export var civ_id: String = ""
+@export var civ_name: String = "Unnamed Kingdom"
+@export var world_id: String = ""
+@export var species_id: String = ""
+@export var species_name: String = ""
+@export var archetype: String = "Human"
+@export var banner_color: Color = Color("#e8c49e")
+@export var civ_path: String = ""  # Reserved for Layer 9 (Magic, Cultivation, Tech, Biology, etc.)
+
+@export_group("Progression")
+@export var era: int = 1
+@export var founded_tick: int = 0
+@export var capital_cell: Vector2i = Vector2i(112, 68)
+@export var settlements: Array[Vector2i] = []
+@export var territory_radius: int = 11
+
+@export_group("Core Statistics")
+@export var population: int = 0
+@export var intelligence: float = 20.0
+@export var knowledge: float = 0.0
+@export var technology: float = 0.0
+@export var culture: float = 0.0
+@export var stability: float = 78.0
+@export var military_strength: float = 10.0
+@export var economy: float = 10.0
+
+@export_group("Diplomacy & State")
+@export var at_war_with: Array[String] = []
+@export var war_ticks_remaining: int = 0
+@export var status: String = "Active"
+@export var collapsed: bool = false
+@export var last_processed_tick: int = -1
+
+
+func get_era_name() -> String:
+	return ERA_NAMES[clampi(era, 1, MAX_ERA)]
+
+
+func get_next_era_threshold() -> float:
+	if era >= MAX_ERA:
+		return ERA_TECH_THRESHOLDS[MAX_ERA]
+	return ERA_TECH_THRESHOLDS[era + 1]
+
+
+func get_era_progress_ratio() -> float:
+	if era >= MAX_ERA:
+		return 1.0
+	var cur_min := ERA_TECH_THRESHOLDS[era]
+	var next_t := ERA_TECH_THRESHOLDS[era + 1]
+	if next_t <= cur_min:
+		return 1.0
+	return clampf((technology - cur_min) / (next_t - cur_min), 0.0, 1.0)

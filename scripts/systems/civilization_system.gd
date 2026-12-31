@@ -1,0 +1,326 @@
+extends RefCounted
+class_name CivilizationSystem
+
+## Autonomous 7-era civilization formation, expansion, diplomacy/war, and history system (Layer 7).
+## Only sentient races (is_sentient_race == true) can found kingdoms; wild Fauna cannot.
+
+const MIN_POP_TO_FOUND := 12
+const MIN_INT_TO_FOUND := 18.0
+const MIN_CAPITAL_SPACING := 28.0
+const MAX_ENERGY_MILESTONE := 9.0
+
+const NAME_BY_ARCH: Dictionary = {
+	"Human": ["Aurelian Crown", "Valen Republic", "Solis Kingdom"],
+	"Elf": ["Sylvan Spire", "Lunari Grove", "Thalassia Court"],
+	"Dwarf": ["Ironhold", "Deepforge Clan", "Stonecrest"],
+	"Orc": ["Redfang Horde", "Grimtooth Pact", "Kargath Warband"],
+	"Demon": ["Obsidian Dominion", "Ashveil Throne", "Pyre Empire"],
+	"Dragon": ["Draconic Ascendancy", "Sunwyrm Conclave", "Amber Sovereignty"],
+	"Verdan": ["Emerald League", "Greenveil Realm", "Meadowhold"],
+	"Sylvan": ["Canopy Concord", "Leafsong Order", "Elderwood"],
+	"Emberling": ["Dune Covenant", "Sunforge Sultanate", "Ochre Bastion"],
+	"Frostkin": ["Glacier Hold", "Boreal Keep", "Frostspire"],
+	"Aquari": ["Coral Dynasty", "Tidecrest League", "Pearl Atoll"],
+}
+
+
+static func process_world_tick(world: WorldData, tick_number: int) -> float:
+	if world == null:
+		return 0.0
+	var energy_bonus := 0.0
+
+	# 1. Check eligible sentient races for founding a new kingdom
+	for sp in world.species:
+		if sp == null or not sp.is_sentient_race or sp.population < MIN_POP_TO_FOUND:
+			continue
+		if sp.intelligence < MIN_INT_TO_FOUND:
+			continue
+		if _has_active_civ_for_species(world, sp.species_id):
+			continue
+		if sp.health < 40.0:
+			continue
+		_found_civilization(world, sp, tick_number)
+
+	# 2. Tick existing active civilizations (stats, 7-era tech advancement, expansion)
+	var active_civs: Array[CivilizationData] = []
+	for civ in world.civilizations:
+		if civ == null or civ.collapsed:
+			continue
+		if tick_number > 0 and civ.last_processed_tick >= tick_number:
+			active_civs.append(civ)
+			continue
+		civ.last_processed_tick = tick_number
+
+		var sp := world.get_species(civ.species_id)
+		if sp == null or sp.population <= 0:
+			civ.collapsed = true
+			civ.population = 0
+			civ.status = "Collapsed"
+			civ.at_war_with.clear()
+			world.civ_map_dirty = true
+			world.log_civ_event("Yr %d — Civilization Collapsed: %s" % [tick_number, civ.civ_name])
+			continue
+
+		civ.population = sp.population
+		civ.intelligence = sp.intelligence
+
+		var has_disaster := not world.active_disasters.is_empty()
+		var mineral_bonus := clampf(float(world.resources.get("minerals", 0.0)) / 140.0, 0.2, 1.5)
+		var food_ratio := clampf(float(world.resources.get("food", 0.0)) / 120.0, 0.25, 1.35)
+		var pop_scale := clampf(sqrt(float(sp.population)) * 0.42, 0.6, 4.0)
+
+		var stab_delta := (sp.health - 65.0) * 0.08 + (food_ratio - 0.6) * 2.5
+		if has_disaster:
+			stab_delta -= 4.5
+		if sp.cursed_ticks > 0:
+			stab_delta -= 3.5
+		if not civ.at_war_with.is_empty():
+			stab_delta -= 2.2
+		civ.stability = clampf(civ.stability + stab_delta, 10.0, 100.0)
+
+		var stab_mult := clampf(civ.stability / 80.0, 0.45, 1.25)
+		var know_gain := (0.9 + sp.intelligence / 26.0) * pop_scale * stab_mult
+		var tech_gain := (1.1 + sp.intelligence / 22.0 + float(sp.evolution_level - 1) * 0.4) * mineral_bonus * stab_mult
+		civ.knowledge += know_gain
+		civ.technology += tech_gain
+		civ.culture += (0.7 + sp.lifespan / 95.0) * stab_mult
+		civ.economy += (0.8 + food_ratio * 1.1 + mineral_bonus * 0.8) * stab_mult
+		civ.military_strength = roundf((float(sp.population) * (0.45 + sp.strength / 65.0) + float(civ.era) * 8.0) * 10.0) / 10.0
+
+		# Advance through 7 Eras (Stone -> Tribal -> Bronze -> Medieval -> Industrial -> Quantum -> Cosmic)
+		var prev_era := civ.era
+		while civ.era < CivilizationData.MAX_ERA and civ.technology >= CivilizationData.ERA_TECH_THRESHOLDS[civ.era + 1]:
+			civ.era += 1
+			civ.territory_radius = 10 + civ.era * 3
+			world.civ_map_dirty = true
+			var milestone_e := minf(MAX_ENERGY_MILESTONE, 2.5 + float(civ.era) * 1.1)
+			milestone_e = roundf(milestone_e * 10.0) / 10.0
+			energy_bonus += milestone_e
+			world.log_civ_event("Yr %d — Tech Discovered: %s entered %s (Era %d) (+%.1f E)" % [
+				tick_number,
+				civ.civ_name,
+				civ.get_era_name(),
+				civ.era,
+				milestone_e,
+			])
+		if civ.era > prev_era:
+			_try_expand_settlement(world, civ, tick_number)
+
+		# Autonomous settlement expansion based on era & economy
+		var desired_settlements := mini(CivilizationData.MAX_SETTLEMENTS, 1 + int(civ.era / 2) + (1 if civ.economy > 90.0 else 0))
+		if civ.settlements.size() < desired_settlements and civ.economy >= float(civ.settlements.size()) * 24.0:
+			_try_expand_settlement(world, civ, tick_number)
+
+		# Refresh territory gently with population growth
+		var target_rad := clampi(10 + civ.era * 3 + int(civ.population / 45), 11, 32)
+		if target_rad != civ.territory_radius:
+			civ.territory_radius = target_rad
+			world.civ_map_dirty = true
+
+		# Clear invalid war references
+		for w_i in range(civ.at_war_with.size() - 1, -1, -1):
+			var enemy := world.get_civ(civ.at_war_with[w_i])
+			if enemy == null or enemy.collapsed:
+				civ.at_war_with.remove_at(w_i)
+
+		if not civ.at_war_with.is_empty():
+			civ.status = "At War"
+		elif civ.stability < 40.0:
+			civ.status = "Declining"
+		else:
+			civ.status = "Active"
+
+		active_civs.append(civ)
+
+	# 3. Diplomacy & autonomous conflicts between rival kingdoms
+	if active_civs.size() >= 2:
+		_process_wars(world, active_civs, tick_number)
+
+	# 4. Update world's macro development status
+	var highest_era := 0
+	for c in active_civs:
+		highest_era = maxi(highest_era, c.era)
+	if highest_era >= 7:
+		world.development_status = "Cosmic"
+	elif highest_era >= 1:
+		world.development_status = "Era %d" % highest_era
+
+	return energy_bonus
+
+
+static func _found_civilization(world: WorldData, sp: SpeciesData, tick_number: int) -> CivilizationData:
+	var capital := _find_capital_cell(world, sp)
+	var civ := CivilizationData.new()
+	civ.civ_id = world.allocate_civ_id()
+	civ.world_id = world.world_id
+	civ.species_id = sp.species_id
+	civ.species_name = sp.species_name
+	civ.archetype = sp.archetype
+	civ.banner_color = sp.color
+	civ.civ_name = _pick_civ_name(world, sp)
+	civ.era = 1
+	civ.founded_tick = tick_number
+	civ.capital_cell = capital
+	civ.settlements = [capital]
+	civ.territory_radius = 12
+	civ.population = sp.population
+	civ.intelligence = sp.intelligence
+	civ.knowledge = 5.0
+	civ.technology = 2.0
+	civ.culture = 5.0
+	civ.stability = 80.0
+	civ.military_strength = roundf(float(sp.population) * (0.45 + sp.strength / 65.0) * 10.0) / 10.0
+	civ.economy = 12.0
+	civ.status = "Active"
+	civ.last_processed_tick = tick_number
+
+	world.civilizations.append(civ)
+	world.civ_map_dirty = true
+	world.log_civ_event("Yr %d — Civilization Founded: %s (%s, Stone Age)" % [tick_number, civ.civ_name, sp.species_name])
+	return civ
+
+
+static func _process_wars(world: WorldData, active_civs: Array[CivilizationData], tick_number: int) -> void:
+	# Step active wars & end them via peace treaty once timer expires
+	var handled_pairs := {}
+	for civ in active_civs:
+		if civ.at_war_with.is_empty():
+			continue
+		civ.war_ticks_remaining -= 1
+		var enemy_id: String = civ.at_war_with[0]
+		var pair_key := (civ.civ_id + "|" + enemy_id) if civ.civ_id < enemy_id else (enemy_id + "|" + civ.civ_id)
+		if handled_pairs.has(pair_key):
+			continue
+		handled_pairs[pair_key] = true
+
+		var enemy := world.get_civ(enemy_id)
+		if enemy == null or enemy.collapsed:
+			civ.at_war_with.erase(enemy_id)
+			continue
+
+		var sp_a := world.get_species(civ.species_id)
+		var sp_b := world.get_species(enemy.species_id)
+		if sp_a != null and sp_b != null and sp_a.population > 2 and sp_b.population > 2:
+			var loss_a := 1 if civ.military_strength >= enemy.military_strength else 2
+			var loss_b := 1 if enemy.military_strength >= civ.military_strength else 2
+			loss_a = mini(loss_a, sp_a.population - 1)
+			loss_b = mini(loss_b, sp_b.population - 1)
+			sp_a.population -= loss_a
+			sp_b.population -= loss_b
+			sp_a.total_deaths += loss_a
+			sp_b.total_deaths += loss_b
+			world.recalculate_population()
+
+		if civ.war_ticks_remaining <= 0:
+			civ.at_war_with.erase(enemy_id)
+			enemy.at_war_with.erase(civ.civ_id)
+			civ.status = "Active"
+			enemy.status = "Active"
+			world.log_civ_event("Yr %d — Peace Treaty: %s & %s" % [tick_number, civ.civ_name, enemy.civ_name])
+
+	# Chance to spark a new rivalry war when 2 peaceful kingdoms coexist after year 10
+	if tick_number >= 10 and tick_number % 11 == 0:
+		for i in range(active_civs.size()):
+			var a := active_civs[i]
+			if not a.at_war_with.is_empty():
+				continue
+			for j in range(i + 1, active_civs.size()):
+				var b := active_civs[j]
+				if not b.at_war_with.is_empty():
+					continue
+				var aggressive := a.archetype in ["Orc", "Demon"] or b.archetype in ["Orc", "Demon"]
+				if aggressive or a.stability < 68.0 or b.stability < 68.0 or tick_number % 22 == 0:
+					a.at_war_with.append(b.civ_id)
+					b.at_war_with.append(a.civ_id)
+					a.war_ticks_remaining = 6
+					b.war_ticks_remaining = 6
+					a.status = "At War"
+					b.status = "At War"
+					world.log_civ_event("Yr %d — War Started: %s vs %s" % [tick_number, a.civ_name, b.civ_name])
+					return
+
+
+static func _try_expand_settlement(world: WorldData, civ: CivilizationData, tick_number: int) -> void:
+	if civ.settlements.size() >= CivilizationData.MAX_SETTLEMENTS:
+		return
+	var map := world.map_data
+	if map == null:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = world.surface_seed + tick_number * 73 + civ.settlements.size() * 911
+
+	for _attempt in range(36):
+		var angle := rng.randf_range(0.0, TAU)
+		var dist := rng.randf_range(14.0, 32.0)
+		var nx := clampi(int(round(civ.capital_cell.x + cos(angle) * dist)), 10, WorldMapData.MAP_W - 11)
+		var ny := clampi(int(round(civ.capital_cell.y + sin(angle) * dist)), 10, WorldMapData.MAP_H - 11)
+		if not _is_buildable_cell(map, nx, ny, civ.archetype == "Aquari"):
+			continue
+		var too_close := false
+		for s in civ.settlements:
+			if s.distance_to(Vector2i(nx, ny)) < 13.0:
+				too_close = true
+				break
+		if too_close:
+			continue
+		civ.settlements.append(Vector2i(nx, ny))
+		world.civ_map_dirty = true
+		world.log_civ_event("Yr %d — New Settlement founded by %s" % [tick_number, civ.civ_name])
+		return
+
+
+static func _find_capital_cell(world: WorldData, sp: SpeciesData) -> Vector2i:
+	var map := world.map_data
+	if map == null:
+		var slot := world.civilizations.size()
+		return Vector2i(clampi(74 + slot * 42, 30, WorldMapData.MAP_W - 30), clampi(58 + (slot % 2) * 20, 24, WorldMapData.MAP_H - 24))
+	var aquatic := sp.archetype == "Aquari"
+	if not sp.spawn_anchors.is_empty():
+		var a := sp.spawn_anchors[0]
+		if _is_buildable_cell(map, a.x, a.y, aquatic) and _clear_of_other_capitals(world, a):
+			return a
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = world.surface_seed + sp.species_name.hash() + world.civilizations.size() * 577
+	for _attempt in range(80):
+		var rx := rng.randi_range(24, WorldMapData.MAP_W - 25)
+		var ry := rng.randi_range(20, WorldMapData.MAP_H - 21)
+		if _is_buildable_cell(map, rx, ry, aquatic) and _clear_of_other_capitals(world, Vector2i(rx, ry)):
+			return Vector2i(rx, ry)
+	return Vector2i(WorldMapData.MAP_W / 2, WorldMapData.MAP_H / 2)
+
+
+static func _clear_of_other_capitals(world: WorldData, cell: Vector2i) -> bool:
+	for c in world.civilizations:
+		if c != null and not c.collapsed and c.capital_cell.distance_to(cell) < MIN_CAPITAL_SPACING:
+			return false
+	return true
+
+
+static func _is_buildable_cell(map: WorldMapData, x: int, y: int, aquatic: bool) -> bool:
+	var t := map.get_terrain(x, y)
+	if t == WorldMapData.Terrain.LAVA or t == WorldMapData.Terrain.SNOW:
+		return false
+	if aquatic:
+		return t == WorldMapData.Terrain.SAND or t == WorldMapData.Terrain.PLAINS or t == WorldMapData.Terrain.SHALLOW_WATER
+	return not WorldMapData.is_water(t) and t != WorldMapData.Terrain.MOUNTAIN
+
+
+static func _has_active_civ_for_species(world: WorldData, sp_id: String) -> bool:
+	for c in world.civilizations:
+		if c != null and not c.collapsed and c.species_id == sp_id:
+			return true
+	return false
+
+
+static func _pick_civ_name(world: WorldData, sp: SpeciesData) -> String:
+	var pool: Array = NAME_BY_ARCH.get(sp.archetype, ["%s Realm" % sp.species_name])
+	for candidate in pool:
+		var taken := false
+		for c in world.civilizations:
+			if c != null and c.civ_name == String(candidate):
+				taken = true
+				break
+		if not taken:
+			return String(candidate)
+	return "%s Kingdom %d" % [sp.species_name, world.civilizations.size() + 1]

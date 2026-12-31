@@ -58,6 +58,10 @@ func load_starter_worlds() -> void:
 		copy.water_offset = 0.0
 		copy.fertility_offset = 0.0
 		copy.evolution_history = []
+		copy.civilizations = []
+		copy.civ_history = []
+		copy.civ_map_dirty = true
+		copy._next_civ_number = 1
 		copy.map_data = null
 		_register_world(copy)
 

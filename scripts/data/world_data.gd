@@ -65,6 +65,32 @@ var water_offset: float = 0.0
 var fertility_offset: float = 0.0
 var evolution_history: Array[String] = []
 
+## Autonomous 7-era civilizations & chronicle (Layer 7).
+const MAX_CIV_HISTORY := 50
+var civilizations: Array[CivilizationData] = []
+var civ_history: Array[String] = []
+var civ_map_dirty: bool = true
+var _next_civ_number: int = 1
+
+
+func allocate_civ_id() -> String:
+	var cid := "%s_civ_%02d" % [world_id, _next_civ_number]
+	_next_civ_number += 1
+	return cid
+
+
+func get_civ(civ_id: String) -> CivilizationData:
+	for c in civilizations:
+		if c != null and c.civ_id == civ_id:
+			return c
+	return null
+
+
+func log_civ_event(entry: String) -> void:
+	civ_history.push_front(entry)
+	while civ_history.size() > MAX_CIV_HISTORY:
+		civ_history.pop_back()
+
 
 func get_effective_temperature_c() -> float:
 	return temperature_c + temp_offset_c

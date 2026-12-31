@@ -7,6 +7,7 @@ extends Control
 signal return_to_void_requested
 signal create_species_requested(world: WorldData)
 signal inspect_species_requested(world: WorldData)
+signal inspect_civs_requested(world: WorldData)
 
 const ZOOM_LEVELS: Array[int] = [2, 4, 6]  # Exact integer multiples of 448x272 -> 896x544 at 100%
 const MAP_ART_W := float(WorldMapData.ART_W)
@@ -70,6 +71,7 @@ var _tool_buttons: Dictionary = {}
 @onready var terrain_sprite: Sprite2D = $MapViewport/MapRoot/TerrainSprite
 @onready var foam_sprite: Sprite2D = $MapViewport/MapRoot/FoamSprite
 @onready var props_sprite: Sprite2D = $MapViewport/MapRoot/PropsSprite
+@onready var civ_overlay: CivilizationOverlay = $MapViewport/MapRoot/CivilizationOverlay
 @onready var creature_overlay: CreatureOverlay = $MapViewport/MapRoot/CreatureOverlay
 @onready var brush_cursor: Node2D = $MapViewport/MapRoot/BrushCursor
 @onready var disaster_tint: ColorRect = $MapViewport/DisasterTint
@@ -94,12 +96,17 @@ var _tool_buttons: Dictionary = {}
 @onready var minerals_value: Label = $InfoCard/VBoxContainer/ResourceGrid/MineralsValue
 @onready var bio_value: Label = $InfoCard/VBoxContainer/ResourceGrid/BioValue
 @onready var note_label: Label = $InfoCard/VBoxContainer/NoteLabel
+@onready var civs_button: Button = $InfoCard/VBoxContainer/ActionRow/CivsButton
 @onready var species_button: Button = $InfoCard/VBoxContainer/ActionRow/SpeciesButton
 @onready var return_button: Button = $InfoCard/VBoxContainer/ActionRow/ReturnButton
 
 
 func _ready() -> void:
 	return_button.pressed.connect(_on_return_pressed)
+	civs_button.pressed.connect(func() -> void:
+		if active_world != null:
+			inspect_civs_requested.emit(active_world)
+	)
 	species_button.pressed.connect(func() -> void:
 		if active_world != null:
 			inspect_species_requested.emit(active_world)
@@ -166,6 +173,7 @@ func display_world(data: WorldData) -> void:
 	_foam_phase = false
 	_foam_timer = 0.0
 
+	civ_overlay.bind_world(data)
 	creature_overlay.bind_world(data)
 	_selected_species_id = ""
 	if _rail_mode == RailMode.LIFE:
@@ -196,11 +204,18 @@ func update_world_labels(data: WorldData) -> void:
 	disaster_tint.color = EnvironmentSystem.get_primary_disaster_tint(data)
 	var dis_summary := EnvironmentSystem.get_active_summary(data)
 	if dis_summary.is_empty():
-		note_label.text = "Kingdoms (L7) • Blessings (L8)."
-		note_label.add_theme_color_override("font_color", Color(0.54, 0.62, 0.76, 0.88))
+		var active_c := 0
+		for c in data.civilizations:
+			if c != null and not c.collapsed:
+				active_c += 1
+		note_label.text = ("Kingdoms: %d  •  Blessings (L8)." % active_c) if active_c > 0 else "Blessings (L8) • Paths (L9)."
+		note_label.add_theme_color_override("font_color", Color(0.72, 0.84, 0.96, 0.92) if active_c > 0 else Color(0.54, 0.62, 0.76, 0.88))
 	else:
 		note_label.text = "Active: %s" % dis_summary
 		note_label.add_theme_color_override("font_color", Color(0.98, 0.56, 0.50, 1.0))
+	if data.civ_map_dirty:
+		civ_overlay.rebuild_territory()
+	civ_overlay.queue_redraw()
 	creature_overlay.sync_with_world()
 	if _rail_mode == RailMode.LIFE:
 		_refresh_life_counts()
