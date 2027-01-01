@@ -159,6 +159,7 @@ func _ready() -> void:
 	for b in [save_load_top_button, menu_button, settings_button, main_menu_button, ledger_button, resume_button, pause_settings_button, pause_save_load_button, pause_main_menu_button, pause_exit_button]:
 		UIStyles.wire_button_motion(b)
 	primordial_void.play_intro_drift()
+	AudioManager.play_void_music()
 
 
 func _exit_tree() -> void:
@@ -209,6 +210,7 @@ func enter_world_view(data: WorldData) -> void:
 	world_list_panel.visible = false
 	camera_controls.visible = false
 	view_badge_label.text = "World View — %s" % data.world_name
+	AudioManager.play_world_music(data)
 	_sync_void_input_state()
 
 
@@ -222,6 +224,7 @@ func return_to_void() -> void:
 	if selected != null:
 		world_panel.show_world(selected)
 	_refresh_world_list()
+	AudioManager.play_void_music()
 	_sync_void_input_state()
 
 
@@ -279,6 +282,7 @@ func _on_simulation_tick(tick_number: int) -> void:
 	world_panel.refresh_active_world()
 	if _in_world_view and world_view.active_world != null:
 		world_view.update_world_labels(world_view.active_world)
+		AudioManager.play_world_music(world_view.active_world)
 	if species_info_popup.visible:
 		species_info_popup.refresh()
 	if civ_info_popup.visible:
@@ -311,6 +315,7 @@ func _on_save_state_loaded() -> void:
 	for b in [save_load_top_button, menu_button, settings_button, main_menu_button, ledger_button, resume_button, pause_settings_button, pause_save_load_button, pause_main_menu_button, pause_exit_button]:
 		UIStyles.wire_button_motion(b)
 	primordial_void.play_intro_drift()
+	AudioManager.play_void_music()
 
 
 func _on_open_world_network() -> void:
@@ -353,6 +358,7 @@ func _on_species_stats_saved(_sp: SpeciesData) -> void:
 	world_panel.refresh_active_world()
 	if _in_world_view and world_view.active_world != null:
 		world_view.update_world_labels(world_view.active_world)
+		AudioManager.play_world_music(world_view.active_world)
 		species_info_popup.open_for_world(world_view.active_world)
 	_sync_void_input_state()
 
@@ -361,6 +367,7 @@ func _on_species_created(sp: SpeciesData) -> void:
 	world_panel.refresh_active_world()
 	if _in_world_view and world_view.active_world != null:
 		world_view.update_world_labels(world_view.active_world)
+		AudioManager.play_world_music(world_view.active_world)
 		if world_view._rail_mode == world_view.RailMode.LIFE and sp != null:
 			world_view.select_species_brush(sp.species_id)
 	_sync_void_input_state()

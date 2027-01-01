@@ -8,6 +8,7 @@ signal cancelled
 @onready var name_input: LineEdit = $CenterContainer/PanelContainer/VBoxContainer/NameRow/NameInput
 @onready var random_name_button: Button = $CenterContainer/PanelContainer/VBoxContainer/NameRow/RandomNameButton
 @onready var env_option: OptionButton = $CenterContainer/PanelContainer/VBoxContainer/EnvRow/EnvOption
+@onready var size_option: OptionButton = $CenterContainer/PanelContainer/VBoxContainer/SizeRow/SizeOption
 @onready var seed_input: LineEdit = $CenterContainer/PanelContainer/VBoxContainer/SeedRow/SeedInput
 @onready var color_swatch: ColorRect = $CenterContainer/PanelContainer/VBoxContainer/PreviewCard/VBoxContainer/PreviewHeader/ColorSwatch
 @onready var env_desc_label: Label = $CenterContainer/PanelContainer/VBoxContainer/PreviewCard/VBoxContainer/PreviewHeader/EnvDescLabel
@@ -28,7 +29,9 @@ var _race_buttons: Dictionary = {}
 func _ready() -> void:
 	visible = false
 	_populate_environments()
+	_populate_sizes()
 	env_option.item_selected.connect(_on_environment_selected)
+	size_option.item_selected.connect(_on_size_selected)
 	random_name_button.pressed.connect(_on_random_name_pressed)
 	cancel_button.pressed.connect(_on_cancel_pressed)
 	create_button.pressed.connect(_on_create_pressed)
@@ -45,6 +48,7 @@ func open_popup() -> void:
 	_selected_races.clear()
 	_sync_race_buttons()
 	env_option.select(0)
+	select_size_preset("Standard")
 	_refresh_preview()
 	visible = true
 	name_input.grab_focus()
@@ -69,6 +73,32 @@ func _populate_environments() -> void:
 		env_option.add_item(env_name)
 
 
+func _populate_sizes() -> void:
+	size_option.clear()
+	var names := WorldMapData.get_size_names()
+	for i in range(names.size()):
+		var pname := names[i]
+		size_option.add_item(WorldMapData.get_size_label(pname), i)
+		size_option.set_item_metadata(i, pname)
+	select_size_preset("Standard")
+
+
+func select_size_preset(preset_name: String) -> void:
+	for i in range(size_option.item_count):
+		if String(size_option.get_item_metadata(i)) == preset_name:
+			size_option.select(i)
+			_refresh_preview()
+			return
+
+
+func get_selected_size_preset() -> String:
+	var idx := size_option.selected
+	if idx < 0:
+		return "Standard"
+	var meta: Variant = size_option.get_item_metadata(idx)
+	return String(meta) if meta != null else "Standard"
+
+
 func _get_selected_environment() -> String:
 	var idx := env_option.selected
 	if idx < 0:
@@ -78,9 +108,14 @@ func _get_selected_environment() -> String:
 
 func _refresh_preview() -> void:
 	var env_name := _get_selected_environment()
+	var size_name := get_selected_size_preset()
+	var size_preset := WorldMapData.get_size_preset(size_name)
+	var size_cost := WorldMapData.get_size_cost(size_name)
+	size_option.tooltip_text = "%s — %s" % [String(size_preset["label"]), String(size_preset["desc"])]
+
 	var preset := EnvironmentPresets.get_preset(env_name)
 	color_swatch.color = preset["atmosphere_color"]
-	env_desc_label.text = String(preset["description"])
+	env_desc_label.text = "%s  •  %s" % [String(preset["description"]), String(size_preset["desc"])]
 	fertility_value.text = "%s (%d)" % [String(preset["fertility_label"]), int(preset["fertility"])]
 	water_value.text = "%s (%d)" % [String(preset["water_label"]), int(preset["water_level"])]
 	temp_value.text = "%s (%d°C)" % [String(preset["temperature_label"]), int(preset["temperature_c"])]
@@ -90,13 +125,18 @@ func _refresh_preview() -> void:
 	var race_cost := 0.0
 	for arch in _selected_races:
 		race_cost += SpeciesData.get_starter_race_cost(arch)
-	var total_cost := world_cost + race_cost
+	var total_cost := world_cost + size_cost + race_cost
 	var balance := ResourceManager.primordial_energy
 	var affordable := ResourceManager.can_afford(total_cost)
-	if _selected_races.is_empty():
-		cost_label.text = "World: %.0f E  •  Total: %.0f Energy  •  Balance: %.0f" % [world_cost, total_cost, balance]
+	var parts: Array[String] = ["World: %.0f E" % world_cost]
+	if size_cost > 0.0:
+		parts.append("Size: %.0f E" % size_cost)
+	if race_cost > 0.0:
+		parts.append("Races: %.0f E" % race_cost)
+	if parts.size() == 1:
+		cost_label.text = "%s  •  Total: %.0f Energy  •  Balance: %.0f" % [parts[0], total_cost, balance]
 	else:
-		cost_label.text = "World: %.0f E + Races: %.0f E = %.0f Energy  •  Balance: %.0f" % [world_cost, race_cost, total_cost, balance]
+		cost_label.text = "%s = %.0f Energy  •  Balance: %.0f" % [" + ".join(parts), total_cost, balance]
 	cost_label.add_theme_color_override(
 		"font_color",
 		Color(0.96, 0.84, 0.44, 1.0) if affordable else Color(0.98, 0.52, 0.48, 1.0)
@@ -209,6 +249,10 @@ func _on_environment_selected(_idx: int) -> void:
 	_refresh_preview()
 
 
+func _on_size_selected(_idx: int) -> void:
+	_refresh_preview()
+
+
 func _on_energy_changed(_new_balance: float, _last_delta: float, _reason: String) -> void:
 	if visible:
 		_refresh_preview()
@@ -240,12 +284,13 @@ func _on_create_pressed() -> void:
 		custom_seed = absi(seed_text.to_int())
 
 	var env_name := _get_selected_environment()
-	var total_cost := WorldManager.get_total_creation_cost(env_name, _selected_races)
+	var size_name := get_selected_size_preset()
+	var total_cost := WorldManager.get_total_creation_cost(env_name, _selected_races, size_name)
 	if not ResourceManager.can_afford(total_cost):
 		error_label.text = "Insufficient Primordial Energy (need %.0f, have %.0f)." % [total_cost, ResourceManager.primordial_energy]
 		return
 
-	var created := WorldManager.create_world(clean_name, env_name, custom_seed, _selected_races)
+	var created := WorldManager.create_world(clean_name, env_name, custom_seed, _selected_races, size_name)
 	if created == null:
 		error_label.text = "Failed to create world. Check name and resources."
 		return

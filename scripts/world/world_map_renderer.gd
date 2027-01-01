@@ -1,17 +1,14 @@
 extends RefCounted
 class_name WorldMapRenderer
 
-## Renders a WorldMapData (224x136 logical cells) into crisp 896x544 RGBA8 pixel-art layers:
+## Renders a WorldMapData (Classic 224x136 up to Titanic 512x320 logical cells) into crisp RGBA8 layers:
 ## 1. terrain_img: organic sub-cell beveled terrain + NW->SE height slope shading + cliff contact rims
 ## 2. foam_img_a / foam_img_b: 2-frame coastal surf foam hugging shorelines
 ## 3. props_img: Y-sorted multi-pixel trees, pines, palms, cacti, bushes, flowers, boulders, ores
+## 4. minimap_image: compact 1px-per-cell terrain overview for interactive minimap navigation
 ## Strictly uses only the 42 colors from resources/palettes/world_palette.hex.
 
-const W := WorldMapData.MAP_W
-const H := WorldMapData.MAP_H
 const CELL_PX := WorldMapData.CELL_PX
-const ART_W := WorldMapData.ART_W
-const ART_H := WorldMapData.ART_H
 
 # Locked 42-color palette (RGB triplets) matching resources/palettes/world_palette.hex
 const C_ABYSS := Color8(0x0f, 0x2d, 0x59, 255)
@@ -69,22 +66,33 @@ const C_LAVA_MID := Color8(0xff, 0x62, 0x1f, 255)
 const C_LAVA_LIT := Color8(0xff, 0xad, 0x33, 255)
 const C_SHADOW_PROP := Color8(0x19, 0x3d, 0x24, 145)
 
+var _w: int = WorldMapData.MAP_W
+var _h: int = WorldMapData.MAP_H
+var _art_w: int = WorldMapData.ART_W
+var _art_h: int = WorldMapData.ART_H
+
 var _terrain_bytes: PackedByteArray = PackedByteArray()
 var _foam_bytes_a: PackedByteArray = PackedByteArray()
 var _foam_bytes_b: PackedByteArray = PackedByteArray()
 var _props_bytes: PackedByteArray = PackedByteArray()
+var _minimap_bytes: PackedByteArray = PackedByteArray()
 
 var terrain_image: Image
 var foam_image_a: Image
 var foam_image_b: Image
 var props_image: Image
+var minimap_image: Image
 
 var terrain_texture: ImageTexture
 var foam_texture_a: ImageTexture
 var foam_texture_b: ImageTexture
 var props_texture: ImageTexture
+var minimap_texture: ImageTexture
 
 var _prop_images: Dictionary = {}
+var _prop_bytes_cache: Dictionary = {}
+var _prop_w_cache: Dictionary = {}
+var _prop_h_cache: Dictionary = {}
 var _prop_foot_y: Dictionary = {}
 var _prop_shadow_w: Dictionary = {}
 
@@ -136,43 +144,64 @@ func _ensure_prop_sprites() -> void:
 				if img.get_pixel(px, py).a8 > 0:
 					max_y = py
 		_prop_images[k] = img
+		_prop_bytes_cache[k] = img.get_data()
+		_prop_w_cache[k] = img.get_width()
+		_prop_h_cache[k] = img.get_height()
 		_prop_foot_y[k] = max_y
 		_prop_shadow_w[k] = int(shadows.get(k, 0))
 
 
 func _init() -> void:
-	var byte_len := ART_W * ART_H * 4
+	_allocate_buffers(WorldMapData.MAP_W, WorldMapData.MAP_H)
+
+
+func _allocate_buffers(w: int, h: int) -> void:
+	_w = w
+	_h = h
+	_art_w = w * CELL_PX
+	_art_h = h * CELL_PX
+	var byte_len := _art_w * _art_h * 4
 	_terrain_bytes.resize(byte_len)
 	_foam_bytes_a.resize(byte_len)
 	_foam_bytes_b.resize(byte_len)
 	_props_bytes.resize(byte_len)
+	_minimap_bytes.resize(_w * _h * 4)
 
 
 func render_all(map: WorldMapData) -> void:
+	if map == null:
+		return
+	if map.map_w != _w or map.map_h != _h or _terrain_bytes.size() != map.get_art_w() * map.get_art_h() * 4:
+		_allocate_buffers(map.map_w, map.map_h)
+
 	_foam_bytes_a.fill(0)
 	_foam_bytes_b.fill(0)
 	_props_bytes.fill(0)
 
-	var full_rect := Rect2i(0, 0, W, H)
+	var full_rect := Rect2i(0, 0, _w, _h)
 	_write_terrain_and_foam(map, full_rect)
 	_write_props(map, full_rect)
 
-	terrain_image = Image.create_from_data(ART_W, ART_H, false, Image.FORMAT_RGBA8, _terrain_bytes)
-	foam_image_a = Image.create_from_data(ART_W, ART_H, false, Image.FORMAT_RGBA8, _foam_bytes_a)
-	foam_image_b = Image.create_from_data(ART_W, ART_H, false, Image.FORMAT_RGBA8, _foam_bytes_b)
-	props_image = Image.create_from_data(ART_W, ART_H, false, Image.FORMAT_RGBA8, _props_bytes)
+	terrain_image = Image.create_from_data(_art_w, _art_h, false, Image.FORMAT_RGBA8, _terrain_bytes)
+	foam_image_a = Image.create_from_data(_art_w, _art_h, false, Image.FORMAT_RGBA8, _foam_bytes_a)
+	foam_image_b = Image.create_from_data(_art_w, _art_h, false, Image.FORMAT_RGBA8, _foam_bytes_b)
+	props_image = Image.create_from_data(_art_w, _art_h, false, Image.FORMAT_RGBA8, _props_bytes)
+	minimap_image = Image.create_from_data(_w, _h, false, Image.FORMAT_RGBA8, _minimap_bytes)
 
 	terrain_texture = ImageTexture.create_from_image(terrain_image)
 	foam_texture_a = ImageTexture.create_from_image(foam_image_a)
 	foam_texture_b = ImageTexture.create_from_image(foam_image_b)
 	props_texture = ImageTexture.create_from_image(props_image)
+	minimap_texture = ImageTexture.create_from_image(minimap_image)
 
 
 func render_dirty_rect(map: WorldMapData, cell_rect: Rect2i) -> void:
-	if terrain_texture == null:
+	if map == null:
+		return
+	if terrain_texture == null or map.map_w != _w or map.map_h != _h:
 		render_all(map)
 		return
-	var clamped := cell_rect.intersection(Rect2i(0, 0, W, H))
+	var clamped := cell_rect.intersection(Rect2i(0, 0, _w, _h))
 	if clamped.size.x <= 0 or clamped.size.y <= 0:
 		return
 
@@ -183,24 +212,26 @@ func render_dirty_rect(map: WorldMapData, cell_rect: Rect2i) -> void:
 	_write_terrain_and_foam(map, clamped)
 	_write_props(map, clamped)
 
-	terrain_image.set_data(ART_W, ART_H, false, Image.FORMAT_RGBA8, _terrain_bytes)
-	foam_image_a.set_data(ART_W, ART_H, false, Image.FORMAT_RGBA8, _foam_bytes_a)
-	foam_image_b.set_data(ART_W, ART_H, false, Image.FORMAT_RGBA8, _foam_bytes_b)
-	props_image.set_data(ART_W, ART_H, false, Image.FORMAT_RGBA8, _props_bytes)
+	terrain_image.set_data(_art_w, _art_h, false, Image.FORMAT_RGBA8, _terrain_bytes)
+	foam_image_a.set_data(_art_w, _art_h, false, Image.FORMAT_RGBA8, _foam_bytes_a)
+	foam_image_b.set_data(_art_w, _art_h, false, Image.FORMAT_RGBA8, _foam_bytes_b)
+	props_image.set_data(_art_w, _art_h, false, Image.FORMAT_RGBA8, _props_bytes)
+	minimap_image.set_data(_w, _h, false, Image.FORMAT_RGBA8, _minimap_bytes)
 
 	terrain_texture.update(terrain_image)
 	foam_texture_a.update(foam_image_a)
 	foam_texture_b.update(foam_image_b)
 	props_texture.update(props_image)
+	minimap_texture.update(minimap_image)
 
 
 func _clear_overlay_rect(buf: PackedByteArray, cell_rect: Rect2i) -> void:
 	var px0 := cell_rect.position.x * CELL_PX
 	var py0 := cell_rect.position.y * CELL_PX
-	var px1 := mini(ART_W, (cell_rect.position.x + cell_rect.size.x) * CELL_PX)
-	var py1 := mini(ART_H, (cell_rect.position.y + cell_rect.size.y) * CELL_PX)
+	var px1 := mini(_art_w, (cell_rect.position.x + cell_rect.size.x) * CELL_PX)
+	var py1 := mini(_art_h, (cell_rect.position.y + cell_rect.size.y) * CELL_PX)
 	for py in range(py0, py1):
-		var row_base := py * ART_W * 4
+		var row_base := py * _art_w * 4
 		for px in range(px0, px1):
 			var idx := row_base + px * 4
 			buf[idx] = 0
@@ -262,6 +293,13 @@ func _write_terrain_and_foam(map: WorldMapData, cell_rect: Rect2i) -> void:
 			_put_subcell(_terrain_bytes, ax, ay + 2, c_bl)
 			_put_subcell(_terrain_bytes, ax + 2, ay + 2, c_br)
 
+			# Sync crisp 1px-per-cell minimap overview pixel
+			var mm_idx := (cy * _w + cx) * 4
+			_minimap_bytes[mm_idx] = base_col.r8
+			_minimap_bytes[mm_idx + 1] = base_col.g8
+			_minimap_bytes[mm_idx + 2] = base_col.b8
+			_minimap_bytes[mm_idx + 3] = 255
+
 			# Animated 2-frame coastal surf foam hugging land/sand/ice edges (2x2 crisp art sub-pixels)
 			if WorldMapData.is_water(t):
 				var touch_n := not WorldMapData.is_water(t_n)
@@ -287,10 +325,10 @@ func _write_terrain_and_foam(map: WorldMapData, cell_rect: Rect2i) -> void:
 						_put_subcell(_foam_bytes_b, ax + 2, ay + 2, C_COAST_CYAN)
 				elif t == WorldMapData.Terrain.DEEP_OCEAN or t == WorldMapData.Terrain.CLOSE_OCEAN:
 					var wh := _fast_hash(cx, cy, map.map_seed + 91)
-					if wh % 103 == 0 and cx + 1 < W:
+					if wh % 103 == 0 and cx + 1 < _w:
 						_put_subcell(_foam_bytes_a, ax, ay, C_COAST_CYAN)
 						_put_subcell(_foam_bytes_a, ax + 2, ay, C_COAST_CYAN)
-					elif wh % 103 == 51 and cx + 1 < W:
+					elif wh % 103 == 51 and cx + 1 < _w:
 						_put_subcell(_foam_bytes_b, ax, ay + 2, C_COAST_CYAN)
 						_put_subcell(_foam_bytes_b, ax + 2, ay + 2, C_COAST_CYAN)
 
@@ -324,7 +362,7 @@ func _darken_for_cliff_shadow(t: int) -> Color:
 
 func _color_for_cell(map: WorldMapData, cx: int, cy: int, t: int) -> Color:
 	var h := map.get_height(cx, cy)
-	var m := map.moisture[cy * W + cx] if map.in_bounds(cx, cy) else 128
+	var m := map.moisture[cy * _w + cx] if map.in_bounds(cx, cy) else 128
 	var band := ((cx >> 2) * 31 + (cy >> 2) * 17 + map.map_seed) & 7
 
 	match t:
@@ -423,18 +461,18 @@ func _write_props(map: WorldMapData, cell_rect: Rect2i) -> void:
 	_ensure_prop_sprites()
 	# Expand read range so tall 20-24px crowns overlapping into dirty_rect redraw completely
 	var x0 := maxi(0, cell_rect.position.x - 6)
-	var x1 := mini(W, cell_rect.position.x + cell_rect.size.x + 6)
+	var x1 := mini(_w, cell_rect.position.x + cell_rect.size.x + 6)
 	var y0 := maxi(0, cell_rect.position.y - 6)
-	var y1 := mini(H, cell_rect.position.y + cell_rect.size.y + 8)
+	var y1 := mini(_h, cell_rect.position.y + cell_rect.size.y + 8)
 
 	var clip_x0 := cell_rect.position.x * CELL_PX
 	var clip_y0 := cell_rect.position.y * CELL_PX
-	var clip_x1 := mini(ART_W, (cell_rect.position.x + cell_rect.size.x) * CELL_PX)
-	var clip_y1 := mini(ART_H, (cell_rect.position.y + cell_rect.size.y) * CELL_PX)
+	var clip_x1 := mini(_art_w, (cell_rect.position.x + cell_rect.size.x) * CELL_PX)
+	var clip_y1 := mini(_art_h, (cell_rect.position.y + cell_rect.size.y) * CELL_PX)
 
 	# Y-sorted loop guarantees closer/lower trees properly overlap trees behind them
 	for cy in range(y0, y1):
-		var row := cy * W
+		var row := cy * _w
 		for cx in range(x0, x1):
 			var p := map.props[row + cx]
 			if p == WorldMapData.Prop.NONE:
@@ -455,7 +493,7 @@ func _span_clip(x: int, y: int, length: int, col: Color, cx0: int, cy0: int, cx1
 func _p_clip(x: int, y: int, col: Color, cx0: int, cy0: int, cx1: int, cy1: int) -> void:
 	if x < cx0 or x >= cx1 or y < cy0 or y >= cy1:
 		return
-	var idx := (y * ART_W + x) * 4
+	var idx := (y * _art_w + x) * 4
 	if col.a8 == 255:
 		_props_bytes[idx] = col.r8
 		_props_bytes[idx + 1] = col.g8
@@ -476,16 +514,18 @@ func _put_subcell(buf: PackedByteArray, x: int, y: int, col: Color) -> void:
 
 
 func _draw_prop(prop: int, fx: int, fy: int, jh: int, cx0: int, cy0: int, cx1: int, cy1: int) -> void:
-	# Blit lush 1:1 handcrafted pixel-art prop PNGs with grounded SE contact shadow!
+	# Blit lush 1:1 handcrafted pixel-art prop PNGs using pre-cached byte arrays!
 	var key := prop
 	if prop == WorldMapData.Prop.BUSH and jh % 3 == 0:
 		key = 1001  # berry bush variant
 	elif prop == WorldMapData.Prop.FLOWERS and jh % 2 == 1:
 		key = 1002  # pink blossom variant
 
-	var img: Image = _prop_images.get(key, null)
-	if img == null:
+	if not _prop_bytes_cache.has(key):
 		return
+	var data: PackedByteArray = _prop_bytes_cache[key]
+	var iw: int = int(_prop_w_cache[key])
+	var ih: int = int(_prop_h_cache[key])
 
 	var sh_w: int = int(_prop_shadow_w.get(prop, 0))
 	if sh_w > 0:
@@ -493,25 +533,24 @@ func _draw_prop(prop: int, fx: int, fy: int, jh: int, cx0: int, cy0: int, cx1: i
 		if sh_w >= 5:
 			_span_clip(fx + 2, fy + 1, sh_w - 2, C_SHADOW_PROP, cx0, cy0, cx1, cy1)
 
-	var iw := img.get_width()
-	var ih := img.get_height()
 	var foot_row: int = int(_prop_foot_y.get(key, ih - 1))
 	var dst_x0 := fx - (iw >> 1)
 	var dst_y0 := fy - foot_row
-	var data := img.get_data()
 
 	for sy in range(ih):
 		var dy := dst_y0 + sy
 		if dy < cy0 or dy >= cy1:
 			continue
+		var s_row := sy * iw * 4
+		var d_row := dy * _art_w * 4
 		for sx in range(iw):
-			var s_idx := (sy * iw + sx) * 4
+			var s_idx := s_row + sx * 4
 			if data[s_idx + 3] == 0:
 				continue
 			var dx := dst_x0 + sx
 			if dx < cx0 or dx >= cx1:
 				continue
-			var d_idx := (dy * ART_W + dx) * 4
+			var d_idx := d_row + dx * 4
 			_props_bytes[d_idx] = data[s_idx]
 			_props_bytes[d_idx + 1] = data[s_idx + 1]
 			_props_bytes[d_idx + 2] = data[s_idx + 2]
@@ -531,9 +570,9 @@ func _span2(x: int, y: int, count: int, col: Color, cx0: int, cy0: int, cx1: int
 
 
 func _put_px(buf: PackedByteArray, x: int, y: int, col: Color) -> void:
-	if x < 0 or x >= ART_W or y < 0 or y >= ART_H:
+	if x < 0 or x >= _art_w or y < 0 or y >= _art_h:
 		return
-	var idx := (y * ART_W + x) * 4
+	var idx := (y * _art_w + x) * 4
 	buf[idx] = col.r8
 	buf[idx + 1] = col.g8
 	buf[idx + 2] = col.b8

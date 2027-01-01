@@ -9,10 +9,8 @@ class_name CreatureOverlay
 ##   - Joy/birth sparkles, cursed markers, idle breathing bob, distinct race & fauna silhouettes
 ## Visual-only representation: authoritative births, deaths, and energy live in PopulationSystem.
 
-const MAX_VISIBLE_PER_SPECIES := 30
+const MAX_VISIBLE_PER_SPECIES := 40
 const MAX_VISIBLE_TOTAL := 120
-const ART_W := float(WorldMapData.ART_W)
-const ART_H := float(WorldMapData.ART_H)
 const SPRITE_SIZE := 16
 const SPRITE_PATHS: Dictionary = {
 	"Human": "res://assets/sprites/creatures/human.png",
@@ -53,6 +51,10 @@ const FLYING_OR_SWIM: Array[String] = [
 ]
 
 var _world: WorldData = null
+var _map_w: int = WorldMapData.MAP_W
+var _map_h: int = WorldMapData.MAP_H
+var _max_visible_total: int = MAX_VISIBLE_TOTAL
+var _view_bounds: Rect2 = Rect2()
 var _agents: Array[Dictionary] = []
 var _sparks: Array[Dictionary] = []
 var _rings: Array[Dictionary] = []
@@ -95,8 +97,17 @@ func bind_world(data: WorldData) -> void:
 	_behavior_timer = 0.0
 	_clash_cooldown = 0.0
 	if data != null:
+		var dims := data.get_map_dims()
+		_map_w = dims.x
+		_map_h = dims.y
+		_max_visible_total = data.get_max_visible_agents()
 		_rng.seed = data.surface_seed + 505
 		sync_with_world()
+	queue_redraw()
+
+
+func set_view_bounds(art_rect: Rect2) -> void:
+	_view_bounds = art_rect
 	queue_redraw()
 
 
@@ -140,13 +151,14 @@ func sync_with_world() -> void:
 			by_sp[sid] = []
 		by_sp[sid].append(i)
 
-	var total_cap_remaining := MAX_VISIBLE_TOTAL
+	var total_cap_remaining := _max_visible_total
+	var per_sp_cap := maxi(MAX_VISIBLE_PER_SPECIES, int(round(float(_max_visible_total) / 4.0)))
 	for sp in _world.species:
 		if sp == null:
 			continue
 		var desired := 0
 		if sp.population > 0:
-			desired = mini(MAX_VISIBLE_PER_SPECIES, maxi(1, int(ceil(float(sp.population) / 2.5))))
+			desired = mini(per_sp_cap, maxi(1, int(ceil(float(sp.population) / 2.5))))
 			desired = mini(desired, total_cap_remaining)
 			total_cap_remaining -= desired
 
@@ -265,7 +277,7 @@ func _run_social_interactions() -> void:
 			if d < 44.0 and d > 0.1:
 				var away := (hp - pp) / d
 				var flee_tgt := hp + away * 34.0
-				var fc := Vector2i(clampi(int(flee_tgt.x / WorldMapData.CELL_PX), 2, WorldMapData.MAP_W - 3), clampi(int(flee_tgt.y / WorldMapData.CELL_PX), 3, WorldMapData.MAP_H - 3))
+				var fc := Vector2i(clampi(int(flee_tgt.x / WorldMapData.CELL_PX), 2, _map_w - 3), clampi(int(flee_tgt.y / WorldMapData.CELL_PX), 3, _map_h - 3))
 				if _is_cell_walkable(fc.x, fc.y, String(ag["preferred_env"]) == "Ocean"):
 					ag["target"] = Vector2((float(fc.x) + 0.5) * WorldMapData.CELL_PX, (float(fc.y) + 0.5) * WorldMapData.CELL_PX)
 					ag["wait"] = 1.1
@@ -283,7 +295,15 @@ func _draw() -> void:
 	if _world == null or (_agents.is_empty() and _sparks.is_empty() and _rings.is_empty()):
 		return
 
-	var ordered := _agents.duplicate()
+	var use_cull := _view_bounds.size.x > 0.0 and _view_bounds.size.y > 0.0
+	var cull_rect := _view_bounds.grow(28.0)
+	var ordered: Array[Dictionary] = []
+	if use_cull:
+		for ag in _agents:
+			if cull_rect.has_point(ag["pos"]):
+				ordered.append(ag)
+	else:
+		ordered = _agents.duplicate()
 	ordered.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return float(a["pos"].y) < float(b["pos"].y)
 	)
@@ -426,8 +446,8 @@ func _pick_new_target(ag: Dictionary) -> void:
 						return
 			if not c.settlements.is_empty() and _rng.randf() < 0.62:
 				var sc: Vector2i = c.settlements[_rng.randi_range(0, c.settlements.size() - 1)]
-				var gx := clampi(sc.x + _rng.randi_range(-7, 7), 2, WorldMapData.MAP_W - 3)
-				var gy := clampi(sc.y + _rng.randi_range(-6, 6), 3, WorldMapData.MAP_H - 3)
+				var gx := clampi(sc.x + _rng.randi_range(-7, 7), 2, _map_w - 3)
+				var gy := clampi(sc.y + _rng.randi_range(-6, 6), 3, _map_h - 3)
 				if _is_cell_walkable(gx, gy, aquatic):
 					ag["target"] = Vector2((float(gx) + 0.5) * WorldMapData.CELL_PX, (float(gy) + 0.5) * WorldMapData.CELL_PX)
 					ag["wait"] = _rng.randf_range(1.2, 3.2)
@@ -436,8 +456,8 @@ func _pick_new_target(ag: Dictionary) -> void:
 	for _attempt in range(8):
 		var dx := _rng.randi_range(-10, 10)
 		var dy := _rng.randi_range(-8, 8)
-		var nx := clampi(cur_cell.x + dx, 2, WorldMapData.MAP_W - 3)
-		var ny := clampi(cur_cell.y + dy, 3, WorldMapData.MAP_H - 3)
+		var nx := clampi(cur_cell.x + dx, 2, _map_w - 3)
+		var ny := clampi(cur_cell.y + dy, 3, _map_h - 3)
 		if _is_cell_walkable(nx, ny, aquatic):
 			ag["target"] = Vector2(
 				(float(nx) + 0.5) * WorldMapData.CELL_PX,
@@ -454,18 +474,18 @@ func _find_walkable_cell_near(sp: SpeciesData) -> Vector2i:
 	if not sp.spawn_anchors.is_empty():
 		var anchor: Vector2i = sp.spawn_anchors[_rng.randi_range(0, sp.spawn_anchors.size() - 1)]
 		for _i in range(12):
-			var nx := clampi(anchor.x + _rng.randi_range(-6, 6), 2, WorldMapData.MAP_W - 3)
-			var ny := clampi(anchor.y + _rng.randi_range(-6, 6), 3, WorldMapData.MAP_H - 3)
+			var nx := clampi(anchor.x + _rng.randi_range(-6, 6), 2, _map_w - 3)
+			var ny := clampi(anchor.y + _rng.randi_range(-6, 6), 3, _map_h - 3)
 			if _is_cell_walkable(nx, ny, aquatic):
 				return Vector2i(nx, ny)
 		return anchor
 
 	for _i in range(40):
-		var rx := _rng.randi_range(18, WorldMapData.MAP_W - 19)
-		var ry := _rng.randi_range(16, WorldMapData.MAP_H - 17)
+		var rx := _rng.randi_range(18, _map_w - 19)
+		var ry := _rng.randi_range(16, _map_h - 17)
 		if _is_cell_walkable(rx, ry, aquatic):
 			return Vector2i(rx, ry)
-	return Vector2i(WorldMapData.MAP_W / 2, WorldMapData.MAP_H / 2)
+	return Vector2i(_map_w / 2, _map_h / 2)
 
 
 func _is_cell_walkable(cx: int, cy: int, aquatic: bool) -> bool:

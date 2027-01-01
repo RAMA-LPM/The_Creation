@@ -28,11 +28,12 @@ static func get_spawn_energy_cost(sp: SpeciesData, size_idx: int) -> float:
 static func get_world_carrying_capacity(data: WorldData) -> int:
 	if data == null:
 		return MIN_WORLD_POP_CAP
-	var base_env := data.get_effective_fertility() * 1.45 + data.get_effective_water_level() * 0.95
+	var size_mult := data.get_size_multiplier()
+	var base_env := (data.get_effective_fertility() * 1.45 + data.get_effective_water_level() * 0.95) * size_mult
 	var food_val := float(data.resources.get("food", 0.0))
 	var water_val := float(data.resources.get("water", 0.0))
 	var res_factor := clampf((food_val + water_val) / 340.0, 0.35, 1.35)
-	return clampi(int(round(base_env * res_factor)), MIN_WORLD_POP_CAP, MAX_WORLD_POP_CAP)
+	return clampi(int(round(base_env * res_factor)), MIN_WORLD_POP_CAP, int(round(float(MAX_WORLD_POP_CAP) * size_mult)))
 
 
 static func compute_adaptation(sp: SpeciesData, data: WorldData) -> float:

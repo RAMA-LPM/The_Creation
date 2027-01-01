@@ -374,15 +374,16 @@ static func _find_hybrid_capital_cell(world: WorldData, civ_a: CivilizationData,
 		(civ_a.capital_cell.x + civ_b.capital_cell.x) / 2,
 		(civ_a.capital_cell.y + civ_b.capital_cell.y) / 2
 	)
+	var dims := world.get_map_dims()
 	var map := world.map_data
 	if map == null:
-		return Vector2i(clampi(mid.x + 12, 24, WorldMapData.MAP_W - 25), clampi(mid.y + 10, 20, WorldMapData.MAP_H - 21))
+		return Vector2i(clampi(mid.x + 12, 24, dims.x - 25), clampi(mid.y + 10, 20, dims.y - 21))
 
 	for r in range(0, 32, 2):
 		for angle_i in range(12):
 			var ang := TAU * float(angle_i) / 12.0
-			var cx := clampi(int(round(mid.x + cos(ang) * float(r))), 18, WorldMapData.MAP_W - 19)
-			var cy := clampi(int(round(mid.y + sin(ang) * float(r))), 16, WorldMapData.MAP_H - 17)
+			var cx := clampi(int(round(mid.x + cos(ang) * float(r))), 18, dims.x - 19)
+			var cy := clampi(int(round(mid.y + sin(ang) * float(r))), 16, dims.y - 17)
 			var t := map.get_terrain(cx, cy)
 			if WorldMapData.is_water(t) or t == WorldMapData.Terrain.MOUNTAIN or t == WorldMapData.Terrain.LAVA or t == WorldMapData.Terrain.SNOW:
 				continue

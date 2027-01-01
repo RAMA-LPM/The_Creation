@@ -1,22 +1,44 @@
 extends Node
 
-## Lightweight procedural cosmic audio engine (Layer 11).
-## Routes ambient drone to &"Music" bus and polyphonic one-shot cues to &"SFX" bus.
-## Generates crisp 16-bit PCM AudioStreamWAV assets at startup so zero external media is required.
+## Adaptive dual-player music & procedural SFX audio engine.
+## Plays CC0 OpenGameArt OGG music loops routed to &"Music" with smooth crossfades
+## per scene/mood (Main Menu, Primordial Void, World View, Forest/Tense/War),
+## plus crisp procedural 16-bit PCM one-shot cues routed to &"SFX".
 
 const SAMPLE_RATE := 22050
+const MUSIC_TARGET_DB := -10.0
+const MUSIC_SILENT_DB := -48.0
+
+const TRACK_PATHS: Dictionary = {
+	"menu": "res://assets/audio/world_meadow_thoughts.ogg",
+	"void_calm": "res://assets/audio/void_observing_the_star.ogg",
+	"void_deep": "res://assets/audio/void_out_there.ogg",
+	"world_peace": "res://assets/audio/world_meadow_thoughts.ogg",
+	"world_ambient": "res://assets/audio/world_ambient_calm.ogg",
+	"world_forest": "res://assets/audio/world_forest_theme.ogg",
+}
 
 var _music_player: AudioStreamPlayer
+var _music_player_alt: AudioStreamPlayer
 var _sfx_player: AudioStreamPlayer
 var _sfx_cache: Dictionary = {}
+var _music_cache: Dictionary = {}
+var _current_track_key: String = ""
+var _fade_tween: Tween = null
 
 
 func _ready() -> void:
 	_music_player = AudioStreamPlayer.new()
 	_music_player.name = "MusicPlayer"
 	_music_player.bus = &"Music"
-	_music_player.volume_db = -14.0
+	_music_player.volume_db = MUSIC_TARGET_DB
 	add_child(_music_player)
+
+	_music_player_alt = AudioStreamPlayer.new()
+	_music_player_alt.name = "MusicPlayerAlt"
+	_music_player_alt.bus = &"Music"
+	_music_player_alt.volume_db = MUSIC_SILENT_DB
+	add_child(_music_player_alt)
 
 	_sfx_player = AudioStreamPlayer.new()
 	_sfx_player.name = "SfxPlayer"
@@ -32,18 +54,112 @@ func _ready() -> void:
 	_sfx_cache["milestone"] = _synth_arpeggio([392.0, 493.88, 587.33, 783.99], 0.11, 0.22)
 	_sfx_cache["save"] = _synth_arpeggio([440.0, 659.25], 0.09, 0.22)
 
-	_music_player.stream = _synth_ambient_pad(8.0)
-	_music_player.play()
+	# Start immediately with peaceful menu music (falls back cleanly to cosmic synth pad)
+	play_music_track("menu", 0.0)
 
 
 func _exit_tree() -> void:
-	if _music_player != null:
-		_music_player.stop()
-		_music_player.stream = null
-	if _sfx_player != null:
-		_sfx_player.stop()
-		_sfx_player.stream = null
+	if _fade_tween != null and _fade_tween.is_valid():
+		_fade_tween.kill()
+	for pl in [_music_player, _music_player_alt, _sfx_player]:
+		if pl != null:
+			pl.stop()
+			pl.stream = null
 	_sfx_cache.clear()
+	_music_cache.clear()
+
+
+func play_music_track(track_key: String, fade_secs: float = 1.6) -> void:
+	if track_key == _current_track_key and _music_player != null and _music_player.playing:
+		return
+	var stream := _load_music_stream(track_key)
+	if stream == null:
+		if _music_player.stream == null:
+			_music_player.stream = _synth_ambient_pad(8.0)
+			_music_player.volume_db = MUSIC_TARGET_DB - 4.0
+			_music_player.play()
+			_current_track_key = "fallback_pad"
+		return
+
+	_current_track_key = track_key
+	if _fade_tween != null and _fade_tween.is_valid():
+		_fade_tween.kill()
+
+	if fade_secs <= 0.05 or not _music_player.playing:
+		_music_player_alt.stop()
+		_music_player.stream = stream
+		_music_player.volume_db = MUSIC_TARGET_DB
+		_music_player.play()
+		return
+
+	# Crossfade cleanly from active player -> alt player, then swap roles
+	_music_player_alt.stream = stream
+	_music_player_alt.volume_db = MUSIC_SILENT_DB
+	_music_player_alt.play()
+
+	var outgoing := _music_player
+	var incoming := _music_player_alt
+	_music_player = incoming
+	_music_player_alt = outgoing
+
+	_fade_tween = create_tween().set_parallel(true)
+	_fade_tween.tween_property(outgoing, "volume_db", MUSIC_SILENT_DB, fade_secs)
+	_fade_tween.tween_property(incoming, "volume_db", MUSIC_TARGET_DB, fade_secs)
+	_fade_tween.chain().tween_callback(outgoing.stop)
+
+
+func play_world_music(world: WorldData) -> void:
+	if world == null:
+		play_music_track("world_ambient", 1.8)
+		return
+	var has_conflict := not world.active_disasters.is_empty()
+	if not has_conflict:
+		for c in world.civilizations:
+			if c != null and not c.collapsed and not c.at_war_with.is_empty():
+				has_conflict = true
+				break
+	if has_conflict:
+		play_music_track("world_forest", 1.4)
+		return
+	match world.environment_type:
+		"Forest", "Mountain", "Frozen Land":
+			play_music_track("world_forest", 1.8)
+		"Desert":
+			play_music_track("world_ambient", 1.8)
+		_:
+			# Alternate gently between Meadow Thoughts and Cosmic theme for Era 7 worlds
+			var highest_era := 0
+			for c in world.civilizations:
+				if c != null and not c.collapsed:
+					highest_era = maxi(highest_era, c.era)
+			if highest_era >= 7:
+				play_music_track("void_deep", 2.0)
+			else:
+				play_music_track("world_peace", 1.8)
+
+
+func play_void_music() -> void:
+	play_music_track("void_calm", 1.8)
+
+
+func get_current_track_key() -> String:
+	return _current_track_key
+
+
+func _load_music_stream(track_key: String) -> AudioStream:
+	if _music_cache.has(track_key):
+		return _music_cache[track_key] as AudioStream
+	if not TRACK_PATHS.has(track_key):
+		return null
+	var path: String = String(TRACK_PATHS[track_key])
+	if not ResourceLoader.exists(path):
+		return null
+	var res := load(path) as AudioStream
+	if res is AudioStreamOggVorbis:
+		(res as AudioStreamOggVorbis).loop = true
+	if res != null:
+		_music_cache[track_key] = res
+	return res
 
 
 func play_ui_click() -> void:
@@ -115,7 +231,6 @@ func _synth_ambient_pad(duration: float) -> AudioStreamWAV:
 	var n := int(SAMPLE_RATE * duration)
 	var out := PackedFloat32Array()
 	out.resize(n)
-	# Seamless 8s evolving cosmic fifth/ninth harmonic drone (exact integer cycles!)
 	var base_freqs := [82.5, 123.75, 165.0, 247.5]
 	var shimmer_freqs := [330.0, 371.25]
 	for i in range(n):

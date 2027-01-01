@@ -183,9 +183,10 @@ static func _pick_biome_anchor(world: WorldData, fauna_name: String, tick_number
 	var aquatic := String(SpeciesData.get_fauna_preset(fauna_name).get("preferred_env", "")) == "Ocean"
 	var rng := RandomNumberGenerator.new()
 	rng.seed = world.surface_seed + fauna_name.hash() + tick_number * 31
+	var dims := world.get_map_dims()
 	for _i in range(48):
-		var rx := rng.randi_range(16, WorldMapData.MAP_W - 17)
-		var ry := rng.randi_range(14, WorldMapData.MAP_H - 15)
+		var rx := rng.randi_range(16, dims.x - 17)
+		var ry := rng.randi_range(14, dims.y - 15)
 		var t := world.map_data.get_terrain(rx, ry)
 		if t == WorldMapData.Terrain.LAVA:
 			continue

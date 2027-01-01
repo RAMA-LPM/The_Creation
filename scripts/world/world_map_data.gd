@@ -1,15 +1,60 @@
 extends RefCounted
 class_name WorldMapData
 
-## Layered organic WorldBox-style surface map data (224x136 logical cells).
-## Art canvas is 448x272 (2x2 art px per cell) rendered with integer scaling and crisp nearest filter.
+## Layered organic WorldBox-style surface map data with dynamic size presets
+## (Classic 224x136 up to Titanic 512x320 logical cells).
+## Art canvas is (map_w * 4) x (map_h * 4) rendered with crisp nearest filter.
 ## Pure data + deterministic generation + fast localized brush editing.
 
 const MAP_W := 224
 const MAP_H := 136
 const CELL_PX := 4
-const ART_W := MAP_W * CELL_PX  # 896
-const ART_H := MAP_H * CELL_PX  # 544
+const ART_W := MAP_W * CELL_PX  # 896 (Classic default)
+const ART_H := MAP_H * CELL_PX  # 544 (Classic default)
+
+const SIZE_ORDER: Array[String] = ["Classic", "Standard", "Large", "Titanic"]
+const SIZE_PRESETS: Dictionary = {
+	"Classic": {
+		"w": 224,
+		"h": 136,
+		"cost": 0.0,
+		"label": "Classic (224×136)",
+		"max_settlements": 5,
+		"max_agents": 120,
+		"pop_mult": 1.0,
+		"desc": "Compact island realm",
+	},
+	"Standard": {
+		"w": 320,
+		"h": 200,
+		"cost": 0.0,
+		"label": "Standard (320×200)",
+		"max_settlements": 7,
+		"max_agents": 180,
+		"pop_mult": 1.35,
+		"desc": "Balanced continent (2.1× area)",
+	},
+	"Large": {
+		"w": 416,
+		"h": 260,
+		"cost": 12.0,
+		"label": "Large (416×260)",
+		"max_settlements": 9,
+		"max_agents": 240,
+		"pop_mult": 1.75,
+		"desc": "Vast empires & seas (3.5× area, +12 E)",
+	},
+	"Titanic": {
+		"w": 512,
+		"h": 320,
+		"cost": 20.0,
+		"label": "Titanic (512×320)",
+		"max_settlements": 12,
+		"max_agents": 300,
+		"pop_mult": 2.25,
+		"desc": "Epic PC-scale world (5.4× area, +20 E)",
+	},
+}
 
 enum Terrain {
 	DEEP_OCEAN = 0,
@@ -47,6 +92,9 @@ enum Prop {
 const BRUSH_RADII: Array[int] = [2, 5, 9]
 const BRUSH_COSTS: Array[float] = [1.0, 2.0, 4.0]
 
+var size_preset: String = "Classic"
+var map_w: int = MAP_W
+var map_h: int = MAP_H
 var map_seed: int = 1001
 var env_type: String = "Grassland"
 var terrain: PackedByteArray = PackedByteArray()
@@ -56,17 +104,64 @@ var props: PackedByteArray = PackedByteArray()
 var edit_count: int = 0
 
 
-func generate(seed_value: int, environment: String) -> void:
+static func get_size_names() -> Array[String]:
+	return SIZE_ORDER.duplicate()
+
+
+static func get_size_preset(preset_name: String) -> Dictionary:
+	if SIZE_PRESETS.has(preset_name):
+		return SIZE_PRESETS[preset_name]
+	return SIZE_PRESETS["Classic"]
+
+
+static func get_size_dims(preset_name: String) -> Vector2i:
+	var p := get_size_preset(preset_name)
+	return Vector2i(int(p["w"]), int(p["h"]))
+
+
+static func get_size_cost(preset_name: String) -> float:
+	var p := get_size_preset(preset_name)
+	return float(p["cost"])
+
+
+static func get_size_label(preset_name: String) -> String:
+	var p := get_size_preset(preset_name)
+	return String(p["label"])
+
+
+func configure_dimensions(w: int, h: int, preset_name: String = "Classic") -> void:
+	map_w = maxi(64, w)
+	map_h = maxi(64, h)
+	size_preset = preset_name if SIZE_PRESETS.has(preset_name) else "Classic"
+
+
+func get_art_w() -> int:
+	return map_w * CELL_PX
+
+
+func get_art_h() -> int:
+	return map_h * CELL_PX
+
+
+func generate(seed_value: int, environment: String, preset_name: String = "Classic") -> void:
 	map_seed = seed_value
 	env_type = environment
+	size_preset = preset_name if SIZE_PRESETS.has(preset_name) else "Classic"
+	var dims := get_size_dims(size_preset)
+	map_w = dims.x
+	map_h = dims.y
 	edit_count = 0
 
-	var total := MAP_W * MAP_H
+	var total := map_w * map_h
 	terrain.resize(total)
 	height.resize(total)
 	moisture.resize(total)
 	props.resize(total)
 	props.fill(Prop.NONE)
+
+	# Gently scale noise frequencies on larger maps so continents & bays stay grand, not noisy
+	var scale_ratio := float(map_w) / float(MAP_W)
+	var freq_scale := sqrt(float(MAP_W) / float(map_w))
 
 	# Domain warp noises give organic bays, peninsulas, straits, and archipelagos (like WorldBox)
 	var warp_x := FastNoiseLite.new()
@@ -74,14 +169,14 @@ func generate(seed_value: int, environment: String) -> void:
 	warp_x.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	warp_x.fractal_type = FastNoiseLite.FRACTAL_FBM
 	warp_x.fractal_octaves = 3
-	warp_x.frequency = 0.016
+	warp_x.frequency = 0.016 * freq_scale
 
 	var warp_y := FastNoiseLite.new()
 	warp_y.seed = seed_value + 307
 	warp_y.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	warp_y.fractal_type = FastNoiseLite.FRACTAL_FBM
 	warp_y.fractal_octaves = 3
-	warp_y.frequency = 0.016
+	warp_y.frequency = 0.016 * freq_scale
 
 	var elev_noise := FastNoiseLite.new()
 	elev_noise.seed = seed_value
@@ -89,21 +184,21 @@ func generate(seed_value: int, environment: String) -> void:
 	elev_noise.fractal_type = FastNoiseLite.FRACTAL_FBM
 	elev_noise.fractal_octaves = 5
 	elev_noise.fractal_gain = 0.52
-	elev_noise.frequency = 0.017
+	elev_noise.frequency = 0.017 * freq_scale
 
 	var ridge_noise := FastNoiseLite.new()
 	ridge_noise.seed = seed_value + 1999
 	ridge_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	ridge_noise.fractal_type = FastNoiseLite.FRACTAL_RIDGED
 	ridge_noise.fractal_octaves = 4
-	ridge_noise.frequency = 0.022
+	ridge_noise.frequency = 0.022 * freq_scale
 
 	var moist_noise := FastNoiseLite.new()
 	moist_noise.seed = seed_value + 7919
 	moist_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	moist_noise.fractal_type = FastNoiseLite.FRACTAL_FBM
 	moist_noise.fractal_octaves = 3
-	moist_noise.frequency = 0.024
+	moist_noise.frequency = 0.024 * freq_scale
 
 	var sea_bias := -0.06
 	var falloff := 1.24
@@ -141,11 +236,12 @@ func generate(seed_value: int, environment: String) -> void:
 			ridge_weight = 0.08
 			warp_amp = 20.0
 
-	for y in range(MAP_H):
-		var ny := (float(y) / float(MAP_H - 1)) * 2.0 - 1.0
-		var row := y * MAP_W
-		for x in range(MAP_W):
-			var nx := (float(x) / float(MAP_W - 1)) * 2.0 - 1.0
+	warp_amp *= scale_ratio
+	for y in range(map_h):
+		var ny := (float(y) / float(map_h - 1)) * 2.0 - 1.0
+		var row := y * map_w
+		for x in range(map_w):
+			var nx := (float(x) / float(map_w - 1)) * 2.0 - 1.0
 			var wx := float(x) + warp_x.get_noise_2d(float(x), float(y)) * warp_amp
 			var wy := float(y) + warp_y.get_noise_2d(float(x), float(y)) * warp_amp
 
@@ -302,12 +398,13 @@ func _classify_terrain(environment: String, elev: float, moist: float) -> int:
 
 
 func _carve_desert_oases() -> void:
+	var max_oases := clampi(int(round(4.0 * float(map_w) / float(MAP_W))), 4, 10)
 	var count := 0
-	for y in range(18, MAP_H - 18):
-		for x in range(20, MAP_W - 20):
-			if count >= 4:
+	for y in range(18, map_h - 18):
+		for x in range(20, map_w - 20):
+			if count >= max_oases:
 				return
-			var idx := y * MAP_W + x
+			var idx := y * map_w + x
 			if terrain[idx] == Terrain.FERTILE_GRASS and moisture[idx] > 205:
 				var h_roll := _cell_hash(x, y, 77)
 				if h_roll % 97 == 0:
@@ -323,7 +420,7 @@ func _stamp_oasis_pool(cx: int, cy: int, rad: int) -> void:
 			if not in_bounds(nx, ny):
 				continue
 			var d := sqrt(float(dx * dx + dy * dy))
-			var idx := ny * MAP_W + nx
+			var idx := ny * map_w + nx
 			if d <= float(rad):
 				terrain[idx] = Terrain.OASIS_WATER
 				height[idx] = 104
@@ -334,15 +431,15 @@ func _stamp_oasis_pool(cx: int, cy: int, rad: int) -> void:
 
 
 func _populate_all_props() -> void:
-	for y in range(MAP_H):
-		for x in range(MAP_W):
-			props[y * MAP_W + x] = _pick_prop_for_cell(x, y)
+	for y in range(map_h):
+		for x in range(map_w):
+			props[y * map_w + x] = _pick_prop_for_cell(x, y)
 
 
 func _pick_prop_for_cell(x: int, y: int) -> int:
-	if x < 2 or x >= MAP_W - 2 or y < 3 or y >= MAP_H - 2:
+	if x < 2 or x >= map_w - 2 or y < 3 or y >= map_h - 2:
 		return Prop.NONE
-	var t := terrain[y * MAP_W + x]
+	var t := terrain[y * map_w + x]
 	var h := _cell_hash(x, y, 13)
 	var r := float(h % 1000) / 1000.0
 
@@ -441,7 +538,7 @@ func _pick_prop_for_cell(x: int, y: int) -> int:
 
 		Terrain.SNOW:
 			if env_type == "Frozen Land":
-				if height[y * MAP_W + x] < 156:
+				if height[y * map_w + x] < 156:
 					if r < 0.022:
 						return Prop.PINE_SNOW
 					if r < 0.028:
@@ -461,9 +558,9 @@ func _pick_prop_for_cell(x: int, y: int) -> int:
 
 func paint_circle(cx: int, cy: int, radius: int, brush_terrain: int) -> Dictionary:
 	var min_x := maxi(0, cx - radius)
-	var max_x := mini(MAP_W - 1, cx + radius)
+	var max_x := mini(map_w - 1, cx + radius)
 	var min_y := maxi(0, cy - radius)
-	var max_y := mini(MAP_H - 1, cy + radius)
+	var max_y := mini(map_h - 1, cy + radius)
 	var r2 := float(radius * radius) + 0.35
 	var changed := 0
 
@@ -473,7 +570,7 @@ func paint_circle(cx: int, cy: int, radius: int, brush_terrain: int) -> Dictiona
 			var dx := float(x - cx)
 			if dx * dx + dy * dy > r2:
 				continue
-			var idx := y * MAP_W + x
+			var idx := y * map_w + x
 			var target_h := _default_height_for_terrain(brush_terrain, x, y)
 			if terrain[idx] != brush_terrain or abs(int(height[idx]) - target_h) > 12:
 				terrain[idx] = brush_terrain
@@ -484,18 +581,18 @@ func paint_circle(cx: int, cy: int, radius: int, brush_terrain: int) -> Dictiona
 		edit_count += changed
 		# Refresh props in painted area (plus 1 cell border so shore palms/trees stay consistent)
 		var p_min_x := maxi(0, min_x - 1)
-		var p_max_x := mini(MAP_W - 1, max_x + 1)
+		var p_max_x := mini(map_w - 1, max_x + 1)
 		var p_min_y := maxi(0, min_y - 1)
-		var p_max_y := mini(MAP_H - 1, max_y + 1)
+		var p_max_y := mini(map_h - 1, max_y + 1)
 		for py in range(p_min_y, p_max_y + 1):
 			for px in range(p_min_x, p_max_x + 1):
-				props[py * MAP_W + px] = _pick_prop_for_cell(px, py)
+				props[py * map_w + px] = _pick_prop_for_cell(px, py)
 
 	var pad := 7
 	var d_x := maxi(0, min_x - pad)
 	var d_y := maxi(0, min_y - pad)
-	var d_w := mini(MAP_W, max_x + pad + 1) - d_x
-	var d_h := mini(MAP_H, max_y + pad + 1) - d_y
+	var d_w := mini(map_w, max_x + pad + 1) - d_x
+	var d_h := mini(map_h, max_y + pad + 1) - d_y
 	return {
 		"changed": changed,
 		"dirty": Rect2i(d_x, d_y, maxi(0, d_w), maxi(0, d_h)),
@@ -541,16 +638,16 @@ func _default_height_for_terrain(t: int, x: int, y: int) -> int:
 
 func stamp_volcano_crater(cx: int, cy: int, rad: int = 5) -> Dictionary:
 	var min_x := maxi(0, cx - rad - 3)
-	var max_x := mini(MAP_W - 1, cx + rad + 3)
+	var max_x := mini(map_w - 1, cx + rad + 3)
 	var min_y := maxi(0, cy - rad - 3)
-	var max_y := mini(MAP_H - 1, cy + rad + 3)
+	var max_y := mini(map_h - 1, cy + rad + 3)
 	var changed := 0
 	for y in range(min_y, max_y + 1):
 		var dy := float(y - cy)
 		for x in range(min_x, max_x + 1):
 			var dx := float(x - cx)
 			var d := sqrt(dx * dx + dy * dy)
-			var idx := y * MAP_W + x
+			var idx := y * map_w + x
 			if d <= float(rad) * 0.56:
 				terrain[idx] = Terrain.LAVA
 				height[idx] = 198
@@ -571,16 +668,16 @@ func stamp_volcano_crater(cx: int, cy: int, rad: int = 5) -> Dictionary:
 	var pad := 7
 	var d_x := maxi(0, min_x - pad)
 	var d_y := maxi(0, min_y - pad)
-	var d_w := mini(MAP_W, max_x + pad + 1) - d_x
-	var d_h := mini(MAP_H, max_y + pad + 1) - d_y
+	var d_w := mini(map_w, max_x + pad + 1) - d_x
+	var d_h := mini(map_h, max_y + pad + 1) - d_y
 	return {"changed": changed, "dirty": Rect2i(d_x, d_y, maxi(0, d_w), maxi(0, d_h))}
 
 
 func stamp_flood_pool(cx: int, cy: int, rad: int = 6) -> Dictionary:
 	var min_x := maxi(0, cx - rad)
-	var max_x := mini(MAP_W - 1, cx + rad)
+	var max_x := mini(map_w - 1, cx + rad)
 	var min_y := maxi(0, cy - rad)
-	var max_y := mini(MAP_H - 1, cy + rad)
+	var max_y := mini(map_h - 1, cy + rad)
 	var changed := 0
 	for y in range(min_y, max_y + 1):
 		var dy := float(y - cy)
@@ -588,7 +685,7 @@ func stamp_flood_pool(cx: int, cy: int, rad: int = 6) -> Dictionary:
 			var dx := float(x - cx)
 			var d := sqrt(dx * dx + dy * dy)
 			if d <= float(rad):
-				var idx := y * MAP_W + x
+				var idx := y * map_w + x
 				if terrain[idx] != Terrain.MOUNTAIN and terrain[idx] != Terrain.LAVA:
 					terrain[idx] = Terrain.SHALLOW_WATER if d > float(rad) * 0.45 else Terrain.CLOSE_OCEAN
 					height[idx] = 90
@@ -599,25 +696,25 @@ func stamp_flood_pool(cx: int, cy: int, rad: int = 6) -> Dictionary:
 	var pad := 7
 	var d_x := maxi(0, min_x - pad)
 	var d_y := maxi(0, min_y - pad)
-	var d_w := mini(MAP_W, max_x + pad + 1) - d_x
-	var d_h := mini(MAP_H, max_y + pad + 1) - d_y
+	var d_w := mini(map_w, max_x + pad + 1) - d_x
+	var d_h := mini(map_h, max_y + pad + 1) - d_y
 	return {"changed": changed, "dirty": Rect2i(d_x, d_y, maxi(0, d_w), maxi(0, d_h))}
 
 
 func in_bounds(x: int, y: int) -> bool:
-	return x >= 0 and x < MAP_W and y >= 0 and y < MAP_H
+	return x >= 0 and x < map_w and y >= 0 and y < map_h
 
 
 func get_terrain(x: int, y: int) -> int:
 	if not in_bounds(x, y):
 		return Terrain.DEEP_OCEAN
-	return terrain[y * MAP_W + x]
+	return terrain[y * map_w + x]
 
 
 func get_height(x: int, y: int) -> int:
 	if not in_bounds(x, y):
 		return 32
-	return height[y * MAP_W + x]
+	return height[y * map_w + x]
 
 
 static func is_water(t: int) -> bool:
@@ -636,7 +733,7 @@ static func is_highland(t: int) -> bool:
 func _near_water(x: int, y: int, rad: int) -> bool:
 	for dy in range(-rad, rad + 1):
 		for dx in range(-rad, rad + 1):
-			if in_bounds(x + dx, y + dy) and is_water(terrain[(y + dy) * MAP_W + (x + dx)]):
+			if in_bounds(x + dx, y + dy) and is_water(terrain[(y + dy) * map_w + (x + dx)]):
 				return true
 	return false
 
@@ -644,7 +741,7 @@ func _near_water(x: int, y: int, rad: int) -> bool:
 func _near_terrain(x: int, y: int, target: int, rad: int) -> bool:
 	for dy in range(-rad, rad + 1):
 		for dx in range(-rad, rad + 1):
-			if in_bounds(x + dx, y + dy) and terrain[(y + dy) * MAP_W + (x + dx)] == target:
+			if in_bounds(x + dx, y + dy) and terrain[(y + dy) * map_w + (x + dx)] == target:
 				return true
 	return false
 

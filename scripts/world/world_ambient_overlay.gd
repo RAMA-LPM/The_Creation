@@ -8,8 +8,10 @@ class_name WorldAmbientOverlay
 ##   - Biome-tuned drifting motes (pollen, snow, sand, sea spray, mist)
 ## Purely visual; zero gameplay state mutation.
 
-const ART_W := float(WorldMapData.ART_W)
-const ART_H := float(WorldMapData.ART_H)
+var _map_w: int = WorldMapData.MAP_W
+var _map_h: int = WorldMapData.MAP_H
+var _art_w: float = float(WorldMapData.ART_W)
+var _art_h: float = float(WorldMapData.ART_H)
 
 var _world: WorldData = null
 var _clouds: Array[Dictionary] = []
@@ -34,21 +36,29 @@ func bind_world(data: WorldData) -> void:
 		queue_redraw()
 		return
 
+	var dims := data.get_map_dims()
+	_map_w = dims.x
+	_map_h = dims.y
+	_art_w = float(_map_w * WorldMapData.CELL_PX)
+	_art_h = float(_map_h * WorldMapData.CELL_PX)
+	var area_scale := clampf(float(_map_w * _map_h) / float(WorldMapData.MAP_W * WorldMapData.MAP_H), 1.0, 2.5)
 	_rng.seed = data.surface_seed + 919
 
-	for i in range(5):
+	var cloud_count := int(round(5.0 * clampf(sqrt(area_scale), 1.0, 2.2)))
+	for i in range(cloud_count):
 		_clouds.append({
-			"pos": Vector2(_rng.randf_range(0.0, ART_W), _rng.randf_range(32.0, ART_H - 32.0)),
-			"w": _rng.randf_range(76.0, 136.0),
-			"h": _rng.randf_range(32.0, 52.0),
+			"pos": Vector2(_rng.randf_range(0.0, _art_w), _rng.randf_range(32.0, _art_h - 32.0)),
+			"w": _rng.randf_range(76.0, 148.0),
+			"h": _rng.randf_range(32.0, 56.0),
 			"speed": _rng.randf_range(8.4, 17.6),
 			"alpha": _rng.randf_range(0.075, 0.115),
 		})
 
-	var flock_count := 3 if data.environment_type == "Frozen Land" else 5
+	var base_flocks := 3.0 if data.environment_type == "Frozen Land" else 5.0
+	var flock_count := int(round(base_flocks * clampf(sqrt(area_scale), 1.0, 2.0)))
 	for i in range(flock_count):
-		var start_x := _rng.randf_range(0.0, ART_W)
-		var start_y := _rng.randf_range(36.0, ART_H - 44.0)
+		var start_x := _rng.randf_range(0.0, _art_w)
+		var start_y := _rng.randf_range(36.0, _art_h - 44.0)
 		_birds.append({
 			"pos": Vector2(start_x, start_y),
 			"vx": _rng.randf_range(20.0, 34.0),
@@ -59,11 +69,13 @@ func bind_world(data: WorldData) -> void:
 
 	# 3. Deterministic coastal water glints along actual shallow water tiles
 	if data.map_data != null:
+		var target_sparkles := int(round(18.0 * area_scale))
 		var tries := 0
-		while _sparkles.size() < 18 and tries < 220:
+		var max_tries := int(round(220.0 * area_scale))
+		while _sparkles.size() < target_sparkles and tries < max_tries:
 			tries += 1
-			var cx := _rng.randi_range(6, WorldMapData.MAP_W - 7)
-			var cy := _rng.randi_range(6, WorldMapData.MAP_H - 7)
+			var cx := _rng.randi_range(6, _map_w - 7)
+			var cy := _rng.randi_range(6, _map_h - 7)
 			if data.map_data.get_terrain(cx, cy) == WorldMapData.Terrain.SHALLOW_WATER:
 				_sparkles.append({
 					"pos": Vector2(float(cx) * WorldMapData.CELL_PX + 1.0, float(cy) * WorldMapData.CELL_PX + 1.0),
@@ -73,9 +85,10 @@ func bind_world(data: WorldData) -> void:
 
 	# 4. Biome-tuned ambient floating motes
 	var mote_col := _biome_mote_color(data.environment_type)
-	for i in range(18):
+	var mote_count := int(round(18.0 * area_scale))
+	for i in range(mote_count):
 		_motes.append({
-			"pos": Vector2(_rng.randf_range(0.0, ART_W), _rng.randf_range(0.0, ART_H)),
+			"pos": Vector2(_rng.randf_range(0.0, _art_w), _rng.randf_range(0.0, _art_h)),
 			"vx": _rng.randf_range(3.0, 8.0) * (1.6 if data.environment_type == "Desert" else 1.0),
 			"vy": _rng.randf_range(4.0, 11.0) if data.environment_type == "Frozen Land" else _rng.randf_range(-2.5, 2.5),
 			"phase": _rng.randf_range(0.0, TAU),
@@ -95,30 +108,30 @@ func _process(delta: float) -> void:
 	for cl in _clouds:
 		var p: Vector2 = cl["pos"]
 		p.x += float(cl["speed"]) * step
-		if p.x - float(cl["w"]) > ART_W:
+		if p.x - float(cl["w"]) > _art_w:
 			p.x = -float(cl["w"])
-			p.y = _rng.randf_range(16.0, ART_H - 16.0)
+			p.y = _rng.randf_range(16.0, _art_h - 16.0)
 		cl["pos"] = p
 
 	for b in _birds:
 		var bp: Vector2 = b["pos"]
 		bp.x += float(b["vx"]) * step
 		bp.y += sin(_t * 0.8 + float(b["bob_phase"])) * 2.4 * step
-		if bp.x > ART_W + 16.0:
+		if bp.x > _art_w + 16.0:
 			bp.x = -16.0
-			bp.y = _rng.randf_range(18.0, ART_H - 22.0)
+			bp.y = _rng.randf_range(18.0, _art_h - 22.0)
 		b["pos"] = bp
 
 	for m in _motes:
 		var mp: Vector2 = m["pos"]
 		mp.x += float(m["vx"]) * step
 		mp.y += float(m["vy"]) * step
-		if mp.x > ART_W + 4.0:
+		if mp.x > _art_w + 4.0:
 			mp.x = -4.0
-		if mp.y > ART_H + 4.0:
+		if mp.y > _art_h + 4.0:
 			mp.y = -4.0
 		elif mp.y < -4.0:
-			mp.y = ART_H + 4.0
+			mp.y = _art_h + 4.0
 		m["pos"] = mp
 
 	queue_redraw()

@@ -131,7 +131,7 @@ func _run_tests() -> void:
 	game.world_panel.enter_button.pressed.emit()
 	await _wait_frames(3)
 	_assert_true(game.is_in_world_view(), "Entered WorldView for created world.")
-	_assert_true(game.world_view.get_rendered_cell_count() == WorldMapData.MAP_W * WorldMapData.MAP_H, "WorldView renders all 224x136 logical cells.")
+	_assert_true(game.world_view.get_rendered_cell_count() == selected.get_map_w() * selected.get_map_h(), "WorldView renders all %dx%d logical cells for %s preset." % [selected.get_map_w(), selected.get_map_h(), selected.map_size_preset])
 	_assert_true(game.world_view.title_label.text == "Ironspire", "WorldView title reflects renamed world.")
 
 	# Restore clean starter state for subsequent runs

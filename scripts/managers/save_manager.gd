@@ -7,7 +7,7 @@ extends Node
 signal save_completed(slot: int, ok: bool, message: String)
 signal load_completed(slot: int, ok: bool, message: String)
 
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
 const SAVE_DIR := "user://saves"
 const AUTOSAVE_SLOT := 0
 const NUM_MANUAL_SLOTS := 3
@@ -297,10 +297,14 @@ func _serialize_world(w: WorldData) -> Dictionary:
 	var map_payload := {}
 	if w.map_data != null and not w.map_data.terrain.is_empty():
 		map_payload = {
-			"terrain_b64": Marshalls.raw_to_base64(w.map_data.terrain),
-			"height_b64": Marshalls.raw_to_base64(w.map_data.height),
-			"moisture_b64": Marshalls.raw_to_base64(w.map_data.moisture),
-			"props_b64": Marshalls.raw_to_base64(w.map_data.props),
+			"size_preset": w.map_data.size_preset,
+			"map_w": w.map_data.map_w,
+			"map_h": w.map_data.map_h,
+			"compressed": true,
+			"terrain_b64": _encode_map_bytes(w.map_data.terrain),
+			"height_b64": _encode_map_bytes(w.map_data.height),
+			"moisture_b64": _encode_map_bytes(w.map_data.moisture),
+			"props_b64": _encode_map_bytes(w.map_data.props),
 			"edit_count": w.map_data.edit_count,
 		}
 
@@ -333,6 +337,7 @@ func _serialize_world(w: WorldData) -> Dictionary:
 		"world_age": w.world_age,
 		"population": w.population,
 		"is_preview": w.is_preview,
+		"map_size_preset": w.map_size_preset,
 		"next_species_number": w._next_species_number,
 		"next_civ_number": w._next_civ_number,
 		"temp_offset_c": w.temp_offset_c,
@@ -379,6 +384,8 @@ func _deserialize_world(d: Dictionary) -> WorldData:
 	w.world_age = int(d.get("world_age", 0))
 	w.population = int(d.get("population", 0))
 	w.is_preview = bool(d.get("is_preview", false))
+	var raw_preset := String(d.get("map_size_preset", "Classic"))
+	w.map_size_preset = raw_preset if WorldMapData.SIZE_PRESETS.has(raw_preset) else "Classic"
 	w._next_species_number = int(d.get("next_species_number", 1))
 	w._next_civ_number = int(d.get("next_civ_number", 1))
 	w.temp_offset_c = float(d.get("temp_offset_c", 0.0))
@@ -409,19 +416,49 @@ func _deserialize_world(d: Dictionary) -> WorldData:
 
 	var mp: Dictionary = d.get("map_data", {})
 	if mp.has("terrain_b64"):
+		var mw := int(mp.get("map_w", WorldMapData.MAP_W))
+		var mh := int(mp.get("map_h", WorldMapData.MAP_H))
+		var mpreset := String(mp.get("size_preset", w.map_size_preset))
+		var is_comp := bool(mp.get("compressed", false))
+		var expected_len := mw * mh
 		var md := WorldMapData.new()
 		md.map_seed = w.surface_seed
 		md.env_type = w.environment_type
-		md.terrain = Marshalls.base64_to_raw(String(mp["terrain_b64"]))
-		md.height = Marshalls.base64_to_raw(String(mp.get("height_b64", "")))
-		md.moisture = Marshalls.base64_to_raw(String(mp.get("moisture_b64", "")))
-		md.props = Marshalls.base64_to_raw(String(mp.get("props_b64", "")))
+		md.configure_dimensions(mw, mh, mpreset)
+		md.terrain = _decode_map_bytes(String(mp["terrain_b64"]), expected_len, is_comp)
+		md.height = _decode_map_bytes(String(mp.get("height_b64", "")), expected_len, is_comp)
+		md.moisture = _decode_map_bytes(String(mp.get("moisture_b64", "")), expected_len, is_comp)
+		md.props = _decode_map_bytes(String(mp.get("props_b64", "")), expected_len, is_comp)
 		md.edit_count = int(mp.get("edit_count", 0))
-		if md.terrain.size() == WorldMapData.MAP_W * WorldMapData.MAP_H:
+		if md.terrain.size() == expected_len and expected_len > 0:
+			if md.height.size() != expected_len:
+				md.height.resize(expected_len)
+			if md.moisture.size() != expected_len:
+				md.moisture.resize(expected_len)
+			if md.props.size() != expected_len:
+				md.props.resize(expected_len)
 			w.map_data = md
+			w.map_size_preset = md.size_preset
 
 	w.civ_map_dirty = true
 	return w
+
+
+func _encode_map_bytes(raw: PackedByteArray) -> String:
+	if raw.is_empty():
+		return ""
+	return Marshalls.raw_to_base64(raw.compress(FileAccess.COMPRESSION_FASTLZ))
+
+
+func _decode_map_bytes(b64: String, expected_len: int, compressed: bool) -> PackedByteArray:
+	if b64.is_empty():
+		return PackedByteArray()
+	var buf := Marshalls.base64_to_raw(b64)
+	if not compressed:
+		return buf
+	if expected_len <= 0:
+		return PackedByteArray()
+	return buf.decompress(expected_len, FileAccess.COMPRESSION_FASTLZ)
 
 
 func _serialize_species(sp: SpeciesData) -> Dictionary:

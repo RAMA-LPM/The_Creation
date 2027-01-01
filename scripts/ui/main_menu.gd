@@ -46,6 +46,7 @@ func _ready() -> void:
 		UIStyles.wire_button_motion(b)
 
 	_update_continue_hint()
+	AudioManager.play_music_track("menu", 1.2)
 
 	if not GameManager.intro_played and DisplayServer.get_name() != "headless":
 		GameManager.intro_played = true

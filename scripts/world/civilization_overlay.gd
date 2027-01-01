@@ -5,11 +5,11 @@ class_name CivilizationOverlay
 ## distinctive 7-Era pixel-art capitals & settlements, orbiting drones/starships,
 ## smoking ruins for collapsed empires, war clash FX, and Layer 9 path auras.
 
-const BLOCK := 4  # Logical map cells per territory tile (56x34 coarse grid -> 8x8 art px)
-const GRID_W := WorldMapData.MAP_W / BLOCK  # 56
-const GRID_H := WorldMapData.MAP_H / BLOCK  # 34
-const ART_BLOCK := BLOCK * WorldMapData.CELL_PX  # 8
+const BLOCK := 4  # Logical map cells per territory tile (4x4 cells -> 16x16 art px)
+const ART_BLOCK := BLOCK * WorldMapData.CELL_PX  # 16
 
+var _grid_w: int = WorldMapData.MAP_W / BLOCK
+var _grid_h: int = WorldMapData.MAP_H / BLOCK
 var _world: WorldData = null
 var _owner_grid: PackedInt32Array = PackedInt32Array()
 var _anim_t: float = 0.0
@@ -18,7 +18,7 @@ var _bld_tex: Dictionary = {}
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_owner_grid.resize(GRID_W * GRID_H)
+	_owner_grid.resize(_grid_w * _grid_h)
 	_owner_grid.fill(-1)
 	_preload_buildings()
 
@@ -43,14 +43,22 @@ func bind_world(data: WorldData) -> void:
 
 
 func rebuild_territory() -> void:
+	if _world != null:
+		var dims := _world.get_map_dims()
+		var target_gw := maxi(1, dims.x / BLOCK)
+		var target_gh := maxi(1, dims.y / BLOCK)
+		if target_gw != _grid_w or target_gh != _grid_h or _owner_grid.size() != target_gw * target_gh:
+			_grid_w = target_gw
+			_grid_h = target_gh
+			_owner_grid.resize(_grid_w * _grid_h)
 	_owner_grid.fill(-1)
 	if _world == null or _world.map_data == null or _world.civilizations.is_empty():
 		return
 
 	var map := _world.map_data
-	for gy in range(GRID_H):
+	for gy in range(_grid_h):
 		var cy := gy * BLOCK + 2
-		for gx in range(GRID_W):
+		for gx in range(_grid_w):
 			var cx := gx * BLOCK + 2
 			var t := map.get_terrain(cx, cy)
 			if WorldMapData.is_water(t) or t == WorldMapData.Terrain.LAVA:
@@ -68,7 +76,7 @@ func rebuild_territory() -> void:
 					if d <= rad and d < best_dist:
 						best_dist = d
 						best_idx = ci
-			_owner_grid[gy * GRID_W + gx] = best_idx
+			_owner_grid[gy * _grid_w + gx] = best_idx
 
 	_world.civ_map_dirty = false
 
@@ -90,9 +98,9 @@ func _draw() -> void:
 		return
 
 	# 1. Translucent kingdom territory fills + crisp borders
-	for gy in range(GRID_H):
-		for gx in range(GRID_W):
-			var idx := _owner_grid[gy * GRID_W + gx]
+	for gy in range(_grid_h):
+		for gx in range(_grid_w):
+			var idx := _owner_grid[gy * _grid_w + gx]
 			if idx < 0 or idx >= _world.civilizations.size():
 				continue
 			var civ: CivilizationData = _world.civilizations[idx]
@@ -104,13 +112,13 @@ func _draw() -> void:
 
 			var border_col := civ.banner_color.lightened(0.24)
 			border_col.a = 0.88
-			if gy == 0 or _owner_grid[(gy - 1) * GRID_W + gx] != idx:
+			if gy == 0 or _owner_grid[(gy - 1) * _grid_w + gx] != idx:
 				draw_rect(Rect2(px, py, ART_BLOCK, 1), border_col)
-			if gy == GRID_H - 1 or _owner_grid[(gy + 1) * GRID_W + gx] != idx:
+			if gy == _grid_h - 1 or _owner_grid[(gy + 1) * _grid_w + gx] != idx:
 				draw_rect(Rect2(px, py + ART_BLOCK - 1, ART_BLOCK, 1), border_col)
-			if gx == 0 or _owner_grid[gy * GRID_W + (gx - 1)] != idx:
+			if gx == 0 or _owner_grid[gy * _grid_w + (gx - 1)] != idx:
 				draw_rect(Rect2(px, py, 1, ART_BLOCK), border_col)
-			if gx == GRID_W - 1 or _owner_grid[gy * GRID_W + (gx + 1)] != idx:
+			if gx == _grid_w - 1 or _owner_grid[gy * _grid_w + (gx + 1)] != idx:
 				draw_rect(Rect2(px + ART_BLOCK - 1, py, 1, ART_BLOCK), border_col)
 
 	# 2. Era-evolving roads / rails / energy ley conduits connecting settlements to capital

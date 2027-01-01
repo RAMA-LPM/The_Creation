@@ -48,6 +48,7 @@ class_name WorldData
 @export var world_age: int = 0
 @export var population: int = 0
 @export var is_preview: bool = true
+@export var map_size_preset: String = "Classic"
 
 ## Runtime-only sculpted surface map (WorldBox-style layered pixel grid), lazily created on open.
 var map_data: WorldMapData = null
@@ -130,3 +131,40 @@ func recalculate_population() -> int:
 			total += sp.population
 	population = total
 	return total
+
+
+func get_map_dims() -> Vector2i:
+	if map_data != null and map_data.map_w > 0 and map_data.map_h > 0:
+		return Vector2i(map_data.map_w, map_data.map_h)
+	return WorldMapData.get_size_dims(map_size_preset)
+
+
+func get_map_w() -> int:
+	return get_map_dims().x
+
+
+func get_map_h() -> int:
+	return get_map_dims().y
+
+
+func get_art_w() -> int:
+	return get_map_w() * WorldMapData.CELL_PX
+
+
+func get_art_h() -> int:
+	return get_map_h() * WorldMapData.CELL_PX
+
+
+func get_size_multiplier() -> float:
+	var preset := WorldMapData.get_size_preset(map_size_preset)
+	return float(preset.get("pop_mult", 1.0))
+
+
+func get_max_settlements() -> int:
+	var preset := WorldMapData.get_size_preset(map_size_preset)
+	return int(preset.get("max_settlements", CivilizationData.MAX_SETTLEMENTS))
+
+
+func get_max_visible_agents() -> int:
+	var preset := WorldMapData.get_size_preset(map_size_preset)
+	return int(preset.get("max_agents", 120))

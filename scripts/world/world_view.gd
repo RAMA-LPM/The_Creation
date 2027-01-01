@@ -1,8 +1,8 @@
 extends Control
 
 ## Dedicated World View displaying a WorldBox-inspired layered pixel-art surface map
-## (896x544 art px from 224x136 logical cells) with animated surf foam, Y-sorted organic props,
-## integer zoom, pan, and an energy-gated Terrain Brush toolbar.
+## (Classic 224x136 up to Titanic 512x320 logical cells) with animated surf foam, Y-sorted props,
+## fit/integer zoom, interactive minimap, keyboard/drag pan, and energy-gated tools.
 
 signal return_to_void_requested
 signal create_species_requested(world: WorldData)
@@ -10,10 +10,10 @@ signal inspect_species_requested(world: WorldData)
 signal inspect_civs_requested(world: WorldData)
 signal open_divine_upgrades_requested
 
-const ZOOM_LEVELS: Array[int] = [1, 2, 3, 4]  # Exact integer multiples of 896x544 (100%=1x, 200%=2x, 300%=3x, 400%=4x)
-const MAP_ART_W := float(WorldMapData.ART_W)
-const MAP_ART_H := float(WorldMapData.ART_H)
 const FOAM_INTERVAL := 0.55
+const KEY_PAN_SPEED := 420.0
+const MINIMAP_W := 168.0
+const MINIMAP_H := 105.0
 
 const BRUSH_TOOLS: Array[Dictionary] = [
 	{"id": -1, "label": "Pan", "color": Color("#8aa4cc"), "tip": "Pan / Inspect (drag to move)"},
@@ -30,14 +30,21 @@ const BRUSH_TOOLS: Array[Dictionary] = [
 
 var active_world: WorldData
 var _renderer: WorldMapRenderer = WorldMapRenderer.new()
+var _map_art_w: float = float(WorldMapData.ART_W)
+var _map_art_h: float = float(WorldMapData.ART_H)
+var _zoom_steps: Array[float] = [1.0, 2.0, 3.0, 4.0]
 var _zoom_index: int = 0
 var _map_zoom: float = 1.0
 var _map_pan: Vector2 = Vector2.ZERO
 var _is_panning: bool = false
 var _is_painting: bool = false
+var _is_minimap_dragging: bool = false
 var _last_drag_pos: Vector2 = Vector2.ZERO
 var _last_paint_cell: Vector2i = Vector2i(-999, -999)
 var _hover_cell: Vector2i = Vector2i(-1, -1)
+var minimap_panel: PanelContainer = null
+var _minimap_header: Label = null
+var _minimap_canvas: Control = null
 
 enum RailMode {
 	LAND = 0,
@@ -127,6 +134,7 @@ func _ready() -> void:
 	for b in [civs_button, species_button, return_button, zoom_out_button, zoom_in_button, reset_map_button, mode_land_btn, mode_life_btn, mode_curse_btn, mode_bless_btn]:
 		UIStyles.wire_button_motion(b)
 	_build_era_banner()
+	_build_minimap()
 	return_button.pressed.connect(_on_return_pressed)
 	civs_button.pressed.connect(func() -> void:
 		if active_world != null:
@@ -145,7 +153,10 @@ func _ready() -> void:
 	reset_map_button.pressed.connect(reset_map_view)
 	map_viewport.gui_input.connect(_on_map_gui_input)
 	map_viewport.mouse_exited.connect(_on_map_mouse_exited)
-	map_viewport.resized.connect(_apply_map_transform)
+	map_viewport.resized.connect(func() -> void:
+		_rebuild_zoom_steps(false)
+		_apply_map_transform()
+	)
 
 	size_small_btn.pressed.connect(func() -> void: set_brush_size(0))
 	size_med_btn.pressed.connect(func() -> void: set_brush_size(1))
@@ -205,6 +216,25 @@ func _process(delta: float) -> void:
 		_shake_offset = Vector2.ZERO
 		_apply_map_transform()
 
+	# Smooth keyboard pan (WASD / Arrow keys) when no text input is focused
+	var focus_owner := get_viewport().gui_get_focus_owner()
+	if not (focus_owner is LineEdit or focus_owner is TextEdit):
+		var pan_dir := Vector2.ZERO
+		if Input.is_action_pressed("camera_pan_left"):
+			pan_dir.x += 1.0
+		if Input.is_action_pressed("camera_pan_right"):
+			pan_dir.x -= 1.0
+		if Input.is_action_pressed("camera_pan_up"):
+			pan_dir.y += 1.0
+		if Input.is_action_pressed("camera_pan_down"):
+			pan_dir.y -= 1.0
+		if pan_dir != Vector2.ZERO:
+			_map_pan += pan_dir.normalized() * KEY_PAN_SPEED * delta
+			_apply_map_transform()
+
+	if minimap_panel != null and minimap_panel.visible and _minimap_canvas != null and active_world != null and not active_world.civilizations.is_empty():
+		_minimap_canvas.queue_redraw()
+
 
 func display_world(data: WorldData) -> void:
 	active_world = data
@@ -217,15 +247,19 @@ func display_world(data: WorldData) -> void:
 
 	if data.map_data == null:
 		var md := WorldMapData.new()
-		md.generate(data.surface_seed, data.environment_type)
+		md.generate(data.surface_seed, data.environment_type, data.map_size_preset)
 		data.map_data = md
 
+	_map_art_w = float(data.map_data.get_art_w())
+	_map_art_h = float(data.map_data.get_art_h())
 	_renderer.render_all(data.map_data)
 	terrain_sprite.texture = _renderer.terrain_texture
 	foam_sprite.texture = _renderer.foam_texture_a
 	props_sprite.texture = _renderer.props_texture
 	_foam_phase = false
 	_foam_timer = 0.0
+	if _minimap_header != null:
+		_minimap_header.text = "%s • %d×%d" % [data.map_size_preset.to_upper(), data.map_data.map_w, data.map_data.map_h]
 
 	civ_overlay.bind_world(data)
 	creature_overlay.bind_world(data)
@@ -258,7 +292,9 @@ func update_world_labels(data: WorldData) -> void:
 	temp_value.text = "%.0f°C" % data.get_effective_temperature_c()
 	water_value.text = data.water_label
 	fertility_value.text = data.fertility_label
-	size_value.text = "%d u" % int(round(data.radius))
+	var dims := data.get_map_dims()
+	size_value.text = "%d×%d" % [dims.x, dims.y]
+	size_value.tooltip_text = "%s world — %d×%d cells (planet radius %d u)" % [data.map_size_preset, dims.x, dims.y, int(round(data.radius))]
 	age_value.text = "%d yr" % data.world_age
 	var cap := PopulationSystem.get_world_carrying_capacity(data)
 	pop_value.text = "%d / %d" % [data.population, cap]
@@ -292,6 +328,139 @@ func update_world_labels(data: WorldData) -> void:
 var _era_banner: PanelContainer = null
 var _era_banner_lbl: Label = null
 var _era_banner_tween: Tween = null
+
+
+func _build_minimap() -> void:
+	if minimap_panel != null:
+		return
+	minimap_panel = PanelContainer.new()
+	minimap_panel.name = "MinimapPanel"
+	minimap_panel.visible = false
+	minimap_panel.anchor_left = 1.0
+	minimap_panel.anchor_right = 1.0
+	minimap_panel.anchor_top = 1.0
+	minimap_panel.anchor_bottom = 1.0
+	minimap_panel.offset_left = -(MINIMAP_W + 14.0)
+	minimap_panel.offset_right = -10.0
+	minimap_panel.offset_top = -(MINIMAP_H + 34.0)
+	minimap_panel.offset_bottom = -10.0
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.09, 0.075, 0.08, 0.94)
+	sb.border_color = Color(0.76, 0.59, 0.30, 0.95)
+	sb.set_border_width_all(1)
+	sb.border_width_top = 2
+	sb.set_corner_radius_all(3)
+	sb.content_margin_left = 6.0
+	sb.content_margin_right = 6.0
+	sb.content_margin_top = 4.0
+	sb.content_margin_bottom = 6.0
+	minimap_panel.add_theme_stylebox_override("panel", sb)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 3)
+	minimap_panel.add_child(vbox)
+
+	_minimap_header = Label.new()
+	_minimap_header.text = "MAP"
+	_minimap_header.add_theme_font_size_override("font_size", 11)
+	_minimap_header.add_theme_color_override("font_color", Color(0.95, 0.82, 0.48, 0.95))
+	_minimap_header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vbox.add_child(_minimap_header)
+
+	_minimap_canvas = Control.new()
+	_minimap_canvas.name = "MinimapCanvas"
+	_minimap_canvas.custom_minimum_size = Vector2(MINIMAP_W, MINIMAP_H)
+	_minimap_canvas.tooltip_text = "Click or drag to jump camera"
+	_minimap_canvas.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_minimap_canvas.draw.connect(_on_draw_minimap)
+	_minimap_canvas.gui_input.connect(_on_minimap_gui_input)
+	vbox.add_child(_minimap_canvas)
+	map_viewport.add_child(minimap_panel)
+
+
+func _refresh_minimap_visibility() -> void:
+	if minimap_panel == null:
+		return
+	var is_big_map := active_world != null and active_world.map_data != null and active_world.map_data.map_w > WorldMapData.MAP_W
+	var is_zoomed := _map_zoom > _compute_fit_zoom() + 0.05
+	minimap_panel.visible = (active_world != null and (is_big_map or is_zoomed))
+	if minimap_panel.visible and _minimap_canvas != null:
+		_minimap_canvas.queue_redraw()
+
+
+func _on_draw_minimap() -> void:
+	if _minimap_canvas == null or _renderer.minimap_texture == null or active_world == null or active_world.map_data == null:
+		return
+	var sz := _minimap_canvas.size
+	if sz.x <= 2.0 or sz.y <= 2.0:
+		return
+	_minimap_canvas.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.05, 0.08, 0.14, 1.0))
+	_minimap_canvas.draw_texture_rect(_renderer.minimap_texture, Rect2(Vector2.ZERO, sz), false)
+
+	# Draw kingdoms: minor settlements & capitals
+	var mw := float(active_world.map_data.map_w)
+	var mh := float(active_world.map_data.map_h)
+	for civ in active_world.civilizations:
+		if civ == null or civ.collapsed:
+			continue
+		var ccol := civ.banner_color.lightened(0.25)
+		for s_i in range(1, civ.settlements.size()):
+			var sc: Vector2i = civ.settlements[s_i]
+			var sx := (float(sc.x) / mw) * sz.x
+			var sy := (float(sc.y) / mh) * sz.y
+			_minimap_canvas.draw_rect(Rect2(sx - 1.0, sy - 1.0, 2.5, 2.5), ccol)
+		var cx := (float(civ.capital_cell.x) / mw) * sz.x
+		var cy := (float(civ.capital_cell.y) / mh) * sz.y
+		_minimap_canvas.draw_rect(Rect2(cx - 2.5, cy - 2.5, 5.0, 5.0), Color(0.06, 0.04, 0.04, 0.95))
+		_minimap_canvas.draw_rect(Rect2(cx - 1.5, cy - 1.5, 3.0, 3.0), ccol)
+
+	# Camera viewport indicator rectangle
+	var vp := map_viewport.size
+	if vp.x <= 0.0 or vp.y <= 0.0:
+		vp = Vector2(896.0, 574.0)
+	var vis_pos := (-map_root.position) / _map_zoom
+	var vis_sz := vp / _map_zoom
+	var rx := clampf(vis_pos.x / _map_art_w, 0.0, 1.0) * sz.x
+	var ry := clampf(vis_pos.y / _map_art_h, 0.0, 1.0) * sz.y
+	var rw := clampf((vis_pos.x + vis_sz.x) / _map_art_w, 0.0, 1.0) * sz.x - rx
+	var rh := clampf((vis_pos.y + vis_sz.y) / _map_art_h, 0.0, 1.0) * sz.y - ry
+	_minimap_canvas.draw_rect(Rect2(rx, ry, maxf(4.0, rw), maxf(4.0, rh)), Color(0.98, 0.94, 0.72, 0.95), false, 1.5)
+
+
+func _on_minimap_gui_input(event: InputEvent) -> void:
+	if _minimap_canvas == null or active_world == null or active_world.map_data == null:
+		return
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			_is_minimap_dragging = mb.pressed
+			if mb.pressed:
+				_jump_camera_from_minimap(mb.position)
+			_minimap_canvas.accept_event()
+	elif event is InputEventMouseMotion and _is_minimap_dragging:
+		_jump_camera_from_minimap((event as InputEventMouseMotion).position)
+		_minimap_canvas.accept_event()
+
+
+func _jump_camera_from_minimap(local_pos: Vector2) -> void:
+	var sz := _minimap_canvas.size
+	if sz.x <= 1.0 or sz.y <= 1.0:
+		return
+	var u := clampf(local_pos.x / sz.x, 0.0, 1.0)
+	var v := clampf(local_pos.y / sz.y, 0.0, 1.0)
+	jump_camera_to_cell(Vector2i(int(round(u * float(active_world.map_data.map_w))), int(round(v * float(active_world.map_data.map_h)))))
+
+
+func jump_camera_to_cell(cell: Vector2i) -> void:
+	if active_world == null or active_world.map_data == null:
+		return
+	var target_art := Vector2(
+		(float(clampi(cell.x, 0, active_world.map_data.map_w - 1)) + 0.5) * WorldMapData.CELL_PX,
+		(float(clampi(cell.y, 0, active_world.map_data.map_h - 1)) + 0.5) * WorldMapData.CELL_PX
+	)
+	var center_art := Vector2(_map_art_w, _map_art_h) * 0.5
+	_map_pan = (center_art - target_art) * _map_zoom
+	_apply_map_transform()
 
 
 func _build_era_banner() -> void:
@@ -610,9 +779,35 @@ func apply_brush_at_cell(cx: int, cy: int) -> bool:
 
 func reset_map_view() -> void:
 	_map_pan = Vector2.ZERO
+	_rebuild_zoom_steps(true)
 	_zoom_index = 0
-	_map_zoom = float(ZOOM_LEVELS[_zoom_index])
+	_map_zoom = _zoom_steps[0]
 	_apply_map_transform()
+
+
+func _compute_fit_zoom() -> float:
+	var vp := map_viewport.size
+	if vp.x <= 1.0 or vp.y <= 1.0:
+		vp = Vector2(896.0, 574.0)
+	return clampf(minf(vp.x / maxf(1.0, _map_art_w), vp.y / maxf(1.0, _map_art_h)), 0.25, 1.0)
+
+
+func _rebuild_zoom_steps(reset_idx: bool) -> void:
+	var fit_z := _compute_fit_zoom()
+	var next_steps: Array[float] = []
+	if fit_z < 0.98:
+		next_steps.append(fit_z)
+		for z in [1.0, 2.0, 3.0]:
+			next_steps.append(z)
+	else:
+		next_steps = [1.0, 2.0, 3.0, 4.0]
+	_zoom_steps = next_steps
+	if reset_idx:
+		_zoom_index = 0
+		_map_zoom = _zoom_steps[0]
+	else:
+		_zoom_index = clampi(_zoom_index, 0, _zoom_steps.size() - 1)
+		_map_zoom = _zoom_steps[_zoom_index]
 
 
 func _make_rail_btn(label_txt: String, swatch_col: Color, tip: String, has_swatch: bool = true) -> Button:
@@ -938,26 +1133,36 @@ func _format_res(data: WorldData, key: String) -> String:
 
 
 func _step_zoom(delta_idx: int) -> void:
-	_zoom_index = clampi(_zoom_index + delta_idx, 0, ZOOM_LEVELS.size() - 1)
-	_map_zoom = float(ZOOM_LEVELS[_zoom_index])
+	_zoom_index = clampi(_zoom_index + delta_idx, 0, _zoom_steps.size() - 1)
+	_map_zoom = _zoom_steps[_zoom_index]
 	_apply_map_transform()
 
 
 func _apply_map_transform() -> void:
 	var vp := map_viewport.size
 	if vp.x <= 0.0 or vp.y <= 0.0:
-		vp = Vector2(900.0, 574.0)
-	var max_pan_x := MAP_ART_W * 0.45 * _map_zoom
-	var max_pan_y := MAP_ART_H * 0.45 * _map_zoom
+		vp = Vector2(896.0, 574.0)
+	var map_size := Vector2(_map_art_w, _map_art_h) * _map_zoom
+	var max_pan_x := maxf(24.0, (map_size.x - vp.x) * 0.5 + 48.0)
+	var max_pan_y := maxf(24.0, (map_size.y - vp.y) * 0.5 + 48.0)
 	_map_pan.x = clampf(_map_pan.x, -max_pan_x, max_pan_x)
 	_map_pan.y = clampf(_map_pan.y, -max_pan_y, max_pan_y)
 
-	var map_size := Vector2(MAP_ART_W, MAP_ART_H) * _map_zoom
 	var base_origin := (vp - map_size) * 0.5
 	map_root.scale = Vector2(_map_zoom, _map_zoom)
 	map_root.position = (base_origin + _map_pan + _shake_offset).round()
-	var display_pct := int(round((_map_zoom / float(ZOOM_LEVELS[0])) * 100.0))
+	var display_pct := int(round(_map_zoom * 100.0))
 	map_zoom_label.text = "%d%%" % display_pct
+
+	# Push visible art bounds to CreatureOverlay for viewport culling on Large/Titanic maps
+	if creature_overlay != null:
+		var vis_pos := (-map_root.position) / maxf(0.01, _map_zoom)
+		var vis_sz := vp / maxf(0.01, _map_zoom)
+		creature_overlay.set_view_bounds(Rect2(vis_pos, vis_sz))
+
+	_refresh_minimap_visibility()
+	if _minimap_canvas != null and minimap_panel != null and minimap_panel.visible:
+		_minimap_canvas.queue_redraw()
 	brush_cursor.queue_redraw()
 
 

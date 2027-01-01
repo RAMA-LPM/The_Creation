@@ -146,15 +146,17 @@ static func process_world_tick(world: WorldData, tick_number: int) -> float:
 		if civ.era > prev_era:
 			_try_expand_settlement(world, civ, tick_number)
 
-		# Autonomous settlement expansion based on era, path & economy
-		var desired_settlements := mini(CivilizationData.MAX_SETTLEMENTS, 1 + int(civ.era / 2) + (1 if civ.economy > 90.0 else 0))
+		# Autonomous settlement expansion based on era, path, economy & map size
+		var max_settle := world.get_max_settlements()
+		var desired_settlements := mini(max_settle, 1 + int(civ.era / 2) + (1 if civ.economy > 90.0 else 0) + (2 if max_settle >= 9 and civ.era >= 4 else 0))
 		var base_thresh := float(path_mods["settlement_thresh"])
 		var exp_thresh := minf(base_thresh, 18.0) if civ.guidance == "Exploration" else base_thresh
 		if civ.settlements.size() < desired_settlements and civ.economy >= float(civ.settlements.size()) * exp_thresh:
 			_try_expand_settlement(world, civ, tick_number)
 
-		# Refresh territory gently with population growth
-		var target_rad := clampi(10 + civ.era * 3 + int(civ.population / 45), 11, 32)
+		# Refresh territory gently with population growth (wider empires on Larger/Titanic worlds)
+		var max_rad := clampi(int(round(32.0 * clampf(world.get_size_multiplier(), 1.0, 1.45))), 32, 46)
+		var target_rad := clampi(10 + civ.era * 3 + int(civ.population / 45), 11, max_rad)
 		if target_rad != civ.territory_radius:
 			civ.territory_radius = target_rad
 			world.civ_map_dirty = true
@@ -345,19 +347,21 @@ static func _process_wars(world: WorldData, active_civs: Array[CivilizationData]
 
 
 static func _try_expand_settlement(world: WorldData, civ: CivilizationData, tick_number: int) -> void:
-	if civ.settlements.size() >= CivilizationData.MAX_SETTLEMENTS:
+	if civ.settlements.size() >= world.get_max_settlements():
 		return
 	var map := world.map_data
 	if map == null:
 		return
+	var dims := world.get_map_dims()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = world.surface_seed + tick_number * 73 + civ.settlements.size() * 911
+	var max_dist := lerpf(32.0, 58.0, clampf((float(dims.x) - float(WorldMapData.MAP_W)) / 288.0, 0.0, 1.0))
 
-	for _attempt in range(36):
+	for _attempt in range(42):
 		var angle := rng.randf_range(0.0, TAU)
-		var dist := rng.randf_range(14.0, 32.0)
-		var nx := clampi(int(round(civ.capital_cell.x + cos(angle) * dist)), 10, WorldMapData.MAP_W - 11)
-		var ny := clampi(int(round(civ.capital_cell.y + sin(angle) * dist)), 10, WorldMapData.MAP_H - 11)
+		var dist := rng.randf_range(14.0, max_dist)
+		var nx := clampi(int(round(civ.capital_cell.x + cos(angle) * dist)), 10, dims.x - 11)
+		var ny := clampi(int(round(civ.capital_cell.y + sin(angle) * dist)), 10, dims.y - 11)
 		if not _is_buildable_cell(map, nx, ny, civ.archetype == "Aquari"):
 			continue
 		var too_close := false
@@ -374,10 +378,11 @@ static func _try_expand_settlement(world: WorldData, civ: CivilizationData, tick
 
 
 static func _find_capital_cell(world: WorldData, sp: SpeciesData) -> Vector2i:
+	var dims := world.get_map_dims()
 	var map := world.map_data
 	if map == null:
 		var slot := world.civilizations.size()
-		return Vector2i(clampi(74 + slot * 42, 30, WorldMapData.MAP_W - 30), clampi(58 + (slot % 2) * 20, 24, WorldMapData.MAP_H - 24))
+		return Vector2i(clampi(74 + slot * 42, 30, dims.x - 30), clampi(58 + (slot % 2) * 20, 24, dims.y - 24))
 	var aquatic := sp.archetype == "Aquari"
 	if not sp.spawn_anchors.is_empty():
 		var a := sp.spawn_anchors[0]
@@ -387,16 +392,17 @@ static func _find_capital_cell(world: WorldData, sp: SpeciesData) -> Vector2i:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = world.surface_seed + sp.species_name.hash() + world.civilizations.size() * 577
 	for _attempt in range(80):
-		var rx := rng.randi_range(24, WorldMapData.MAP_W - 25)
-		var ry := rng.randi_range(20, WorldMapData.MAP_H - 21)
+		var rx := rng.randi_range(24, dims.x - 25)
+		var ry := rng.randi_range(20, dims.y - 21)
 		if _is_buildable_cell(map, rx, ry, aquatic) and _clear_of_other_capitals(world, Vector2i(rx, ry)):
 			return Vector2i(rx, ry)
-	return Vector2i(WorldMapData.MAP_W / 2, WorldMapData.MAP_H / 2)
+	return Vector2i(dims.x / 2, dims.y / 2)
 
 
 static func _clear_of_other_capitals(world: WorldData, cell: Vector2i) -> bool:
+	var spacing := MIN_CAPITAL_SPACING * clampf(world.get_size_multiplier(), 1.0, 2.2)
 	for c in world.civilizations:
-		if c != null and not c.collapsed and c.capital_cell.distance_to(cell) < MIN_CAPITAL_SPACING:
+		if c != null and not c.collapsed and c.capital_cell.distance_to(cell) < spacing:
 			return false
 	return true
 

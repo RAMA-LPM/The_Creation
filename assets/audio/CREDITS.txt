@@ -1,0 +1,43 @@
+The Creation — Music Credits & License Record
+==============================================
+
+All music tracks in this directory are released under Creative Commons Zero
+(CC0 1.0 Universal — Public Domain Dedication) from OpenGameArt.org.
+No attribution is legally required, free for commercial use, modification,
+and public redistribution. Credits are kept here out of appreciation for
+the composers and for clear asset provenance.
+
+1. void_observing_the_star.ogg
+   - Title: Another Space Background Track (ObservingTheStar.ogg)
+   - Author: yd
+   - Source: https://opengameart.org/content/another-space-background-track
+   - License: CC0 1.0 Universal (Public Domain)
+   - Used in: Primordial Void
+
+2. void_out_there.ogg
+   - Title: Space Music: Out There (OutThere.ogg)
+   - Author: yd
+   - Source: https://opengameart.org/content/space-music-out-there
+   - License: CC0 1.0 Universal (Public Domain)
+   - Used in: Primordial Void / Cosmic Worlds
+
+3. world_meadow_thoughts.ogg
+   - Title: Meadow Thoughts
+   - Author: Écrivain
+   - Source: https://opengameart.org/content/meadow-thoughts
+   - License: CC0 1.0 Universal (Public Domain)
+   - Used in: Main Menu & Peaceful Worlds (Grassland / Ocean)
+
+4. world_ambient_calm.ogg
+   - Title: Ambient Relaxing Loop (Ambient-Loop-isaiah658.ogg)
+   - Author: isaiah658
+   - Source: https://opengameart.org/content/ambient-relaxing-loop
+   - License: CC0 1.0 Universal (Public Domain)
+   - Used in: World View (Desert / Calm Ambient)
+
+5. world_forest_theme.ogg
+   - Title: Dark Forest Theme (GameMusic_ForestTheme_24.mp3.ogg)
+   - Author: cynicmusic (Pixelsphere.org)
+   - Source: https://opengameart.org/content/dark-forest-theme
+   - License: CC0 1.0 Universal (Public Domain)
+   - Used in: World View (Forest / Mountain / Frozen Land / Tense & War states)
