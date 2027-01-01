@@ -1,0 +1,46 @@
+{
+  "cell_w": 32,
+  "cell_h": 32,
+  "foot_y": 26,
+  "races": [
+    "human",
+    "elf",
+    "dwarf",
+    "orc",
+    "demon",
+    "dragon"
+  ],
+  "paths": [
+    "unaligned",
+    "magic",
+    "cultivation",
+    "martial_arts",
+    "technology",
+    "steampunk",
+    "biology",
+    "magitech",
+    "spiritual_evolution",
+    "biomechanical",
+    "cyber_martial_arts",
+    "arcane_cultivation"
+  ],
+  "eras": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "atlases": {
+    "human": "res://assets/sprites/buildings/modular/cap_human.png",
+    "elf": "res://assets/sprites/buildings/modular/cap_elf.png",
+    "dwarf": "res://assets/sprites/buildings/modular/cap_dwarf.png",
+    "orc": "res://assets/sprites/buildings/modular/cap_orc.png",
+    "demon": "res://assets/sprites/buildings/modular/cap_demon.png",
+    "dragon": "res://assets/sprites/buildings/modular/cap_dragon.png"
+  },
+  "total_capitals": 504,
+  "unique_capital_hashes": 504
+}

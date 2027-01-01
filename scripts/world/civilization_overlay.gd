@@ -7,6 +7,34 @@ class_name CivilizationOverlay
 
 const BLOCK := 4  # Logical map cells per territory tile (4x4 cells -> 16x16 art px)
 const ART_BLOCK := BLOCK * WorldMapData.CELL_PX  # 16
+const CAP_CELL := 32
+const MODULAR_PATH_COLS: Dictionary = {
+	"": 0,
+	"Magic": 1,
+	"Cultivation": 2,
+	"Martial Arts": 3,
+	"Technology": 4,
+	"Steampunk": 5,
+	"Biology": 6,
+	"Magitech": 7,
+	"Spiritual Evolution": 8,
+	"Biomechanical": 9,
+	"Cyber Martial Arts": 10,
+	"Arcane Cultivation": 11,
+}
+const ARCH_TO_RACE_KEY: Dictionary = {
+	"Human": "human",
+	"Verdan": "human",
+	"Elf": "elf",
+	"Sylvan": "elf",
+	"Aquari": "elf",
+	"Dwarf": "dwarf",
+	"Frostkin": "dwarf",
+	"Orc": "orc",
+	"Demon": "demon",
+	"Dragon": "dragon",
+	"Emberling": "dragon",
+}
 
 var _grid_w: int = WorldMapData.MAP_W / BLOCK
 var _grid_h: int = WorldMapData.MAP_H / BLOCK
@@ -14,6 +42,7 @@ var _world: WorldData = null
 var _owner_grid: PackedInt32Array = PackedInt32Array()
 var _anim_t: float = 0.0
 var _bld_tex: Dictionary = {}
+var _cap_atlases: Dictionary = {}
 
 
 func _ready() -> void:
@@ -34,6 +63,24 @@ func _preload_buildings() -> void:
 		var rpath := "res://assets/sprites/buildings/%s.png" % rkey
 		if ResourceLoader.exists(rpath):
 			_bld_tex[rkey] = load(rpath) as Texture2D
+	for race_key in ["human", "elf", "dwarf", "orc", "demon", "dragon"]:
+		var mpath := "res://assets/sprites/buildings/modular/cap_%s.png" % race_key
+		if ResourceLoader.exists(mpath):
+			_cap_atlases[race_key] = load(mpath) as Texture2D
+
+
+static func resolve_race_key(archetype: String) -> String:
+	return String(ARCH_TO_RACE_KEY.get(archetype, "human"))
+
+
+static func resolve_path_col(civ_path: String) -> int:
+	return int(MODULAR_PATH_COLS.get(civ_path, 0))
+
+
+func get_loaded_modular_race_count() -> int:
+	if _cap_atlases.is_empty():
+		_preload_buildings()
+	return _cap_atlases.size()
 
 
 func bind_world(data: WorldData) -> void:
@@ -190,7 +237,7 @@ func _draw() -> void:
 			_draw_minor_settlement(spx, spy, civ.era, civ.banner_color, pulse)
 		var c_px := int(round(civ.capital_cell.x * WorldMapData.CELL_PX))
 		var c_py := int(round(civ.capital_cell.y * WorldMapData.CELL_PX))
-		_draw_era_capital(c_px, c_py, civ.era, civ.banner_color, pulse, beat)
+		_draw_era_capital(c_px, c_py, civ.era, civ.banner_color, pulse, beat, civ.archetype, civ.civ_path)
 		_draw_era_pip_crest(c_px, c_py + 4, civ.era, civ.banner_color)
 		if civ.era >= 6:
 			_draw_orbital_craft(c_px, c_py - 4, civ.era, civ.banner_color)
@@ -251,15 +298,17 @@ func _draw_minor_settlement(px: int, py: int, era: int, col: Color, pulse: int) 
 	draw_rect(Rect2(px + 6, py - 9 + (1 if pulse == 1 else 0), 4, 2), col)
 
 
-func _draw_era_capital(px: int, py: int, era: int, col: Color, pulse: int, beat: float) -> void:
-	if _bld_tex.is_empty():
+func _draw_era_capital(px: int, py: int, era: int, col: Color, pulse: int, beat: float, archetype: String = "Human", civ_path: String = "") -> void:
+	if _bld_tex.is_empty() or _cap_atlases.is_empty():
 		_preload_buildings()
 	var clamped_e := clampi(era, 1, 7)
-	var tex: Texture2D = _bld_tex.get("cap_era%d" % clamped_e, null)
+	var race_key := resolve_race_key(archetype)
+	var path_col := resolve_path_col(civ_path)
+	var atlas: Texture2D = _cap_atlases.get(race_key, null)
 	var lift := int(round(beat * 1.5)) if clamped_e >= 7 else 0
 
-	# Grounded contact shadow beneath the 32x32 capital
-	draw_rect(Rect2(px - 14, py + 4, 28, 5), Color(0.04, 0.06, 0.10, 0.48))
+	# Grounded contact shadow beneath the 32x32 capital (FOOT_Y=26 aligns cleanly with py+4!)
+	draw_rect(Rect2(px - 14, py + 4, 28, 4), Color(0.04, 0.06, 0.10, 0.46))
 
 	if clamped_e >= 7:
 		# Luminous zenith beam behind the floating cosmic star-citadel
@@ -267,8 +316,13 @@ func _draw_era_capital(px: int, py: int, era: int, col: Color, pulse: int, beat:
 		draw_rect(Rect2(px - 1, py - 46, 2, 38), Color(1.0, 0.96, 0.72, 0.65))
 		draw_arc(Vector2(px, py - 6 + lift), 19.0 + float(pulse), 0.0, TAU, 28, Color(1.0, 0.88, 0.38, 0.72), 1.2, false)
 
-	if tex != null:
-		draw_texture(tex, Vector2(px - 16, py - 18 + lift))
+	if atlas != null:
+		var src := Rect2(float(path_col * CAP_CELL), float((clamped_e - 1) * CAP_CELL), float(CAP_CELL), float(CAP_CELL))
+		draw_texture_rect_region(atlas, Rect2(float(px - 16), float(py - 22 + lift), float(CAP_CELL), float(CAP_CELL)), src, Color.WHITE, false)
+	else:
+		var tex: Texture2D = _bld_tex.get("cap_era%d" % clamped_e, null)
+		if tex != null:
+			draw_texture(tex, Vector2(px - 16, py - 18 + lift))
 
 	# Live animated faction flag + atmospheric touches matching each era!
 	match clamped_e:
