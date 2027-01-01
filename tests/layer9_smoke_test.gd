@@ -107,6 +107,8 @@ func _run_tests() -> void:
 	var orig_tech_pop := civ_tech.population
 	var hybrid := WorldManager.fuse_hybrid_civ(aurelia.world_id, civ_magic.civ_id, civ_tech.civ_id)
 	_assert_true(hybrid != null and hybrid.is_hybrid and hybrid.civ_path == "Magitech", "Fused Magic + Technology into NEW Magitech hybrid.")
+	var dup_hybrid := WorldManager.fuse_hybrid_civ(aurelia.world_id, civ_magic.civ_id, civ_tech.civ_id)
+	_assert_true(dup_hybrid == null, "Duplicate hybrid fusion from same recipe blocked at engine level.")
 	_assert_true(hybrid.era == 3, "Hybrid inherits max parent era (Era 3).")
 	_assert_true(
 		not civ_magic.collapsed and not civ_tech.collapsed

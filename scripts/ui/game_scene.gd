@@ -140,6 +140,7 @@ func _ready() -> void:
 	SimulationManager.tick_advanced.connect(_on_simulation_tick)
 	SimulationManager.time_state_changed.connect(_on_time_state_changed)
 	ResourceManager.energy_changed.connect(_on_energy_changed)
+	WorldManager.world_created.connect(func(_d: WorldData) -> void: _refresh_world_list())
 
 	if GameManager.pending_load_slot >= 0:
 		var slot := GameManager.pending_load_slot

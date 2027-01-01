@@ -18,12 +18,12 @@ const ERA_NAMES: Array[String] = [
 const ERA_TECH_THRESHOLDS: Array[float] = [
 	0.0,
 	0.0,
-	20.0,
-	45.0,
+	30.0,
 	75.0,
-	110.0,
-	155.0,
-	210.0,
+	130.0,
+	195.0,
+	275.0,
+	370.0,
 ]
 
 const MAX_ERA := 7

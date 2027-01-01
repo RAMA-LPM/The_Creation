@@ -36,13 +36,21 @@ func trigger_rain_burst(duration: float = 3.5) -> void:
 
 
 func spawn_float_text(vp_pos: Vector2, text: String, color: Color) -> void:
-	if _floats.size() >= MAX_FLOATS:
-		_floats.pop_front()
 	var spawn_p := vp_pos + Vector2(_rng.randf_range(-10.0, 10.0), -10.0)
+	var is_era_pop := text.begins_with("ERA ")
 	for existing in _floats:
 		var ep: Vector2 = existing["pos"]
+		if is_era_pop and String(existing["text"]).begins_with("ERA ") and absf(ep.x - spawn_p.x) < 120.0 and absf(ep.y - spawn_p.y) < 95.0:
+			existing["text"] = text
+			existing["color"] = color
+			existing["life"] = 1.45
+			existing["max_life"] = 1.45
+			queue_redraw()
+			return
 		if absf(ep.x - spawn_p.x) < 110.0 and absf(ep.y - spawn_p.y) < 18.0:
 			spawn_p.y = ep.y - 20.0
+	if _floats.size() >= MAX_FLOATS:
+		_floats.pop_front()
 	_floats.append({
 		"pos": spawn_p,
 		"text": text,

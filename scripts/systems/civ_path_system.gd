@@ -310,7 +310,10 @@ static func can_fuse_civs(world: WorldData, civ_a: CivilizationData, civ_b: Civi
 		return ""
 	if civ_a.era < MIN_ERA_FOR_HYBRID or civ_b.era < MIN_ERA_FOR_HYBRID:
 		return ""
-	return find_hybrid_result(civ_a.civ_path, civ_b.civ_path)
+	var result_path := find_hybrid_result(civ_a.civ_path, civ_b.civ_path)
+	if result_path.is_empty() or has_hybrid_already(world, result_path):
+		return ""
+	return result_path
 
 
 static func create_hybrid_civ(

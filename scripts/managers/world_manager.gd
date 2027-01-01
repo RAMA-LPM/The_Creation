@@ -573,13 +573,31 @@ func _register_world(data: WorldData) -> void:
 
 
 func _find_open_void_position(new_radius: float) -> Vector2:
-	var ring_radii: Array[float] = [330.0, 480.0, 640.0, 800.0, 960.0]
+	# Prefer comfortable inner framing inside 1280x720 before expanding outward
+	var preferred_slots: Array[Vector2] = [
+		Vector2(0.0, -182.0),
+		Vector2(475.0, 28.0),
+		Vector2(0.0, 178.0),
+		Vector2(490.0, -175.0),
+		Vector2(500.0, 185.0),
+		Vector2(-150.0, 200.0),
+	]
 	var min_dist := maxf(MIN_PLANET_CLEARANCE, new_radius * 2.8)
+	for candidate in preferred_slots:
+		var clear := true
+		for existing in _worlds:
+			if candidate.distance_to(existing.void_position) < min_dist:
+				clear = false
+				break
+		if clear:
+			return candidate
+
+	var ring_radii: Array[float] = [440.0, 600.0, 760.0, 920.0]
 	for rr in ring_radii:
-		var slots := int(max(6, round(TAU * rr / 230.0)))
+		var slots := int(max(8, round(TAU * rr / 230.0)))
 		for s in range(slots):
-			var angle := (TAU * float(s) / float(slots)) + 0.35
-			var candidate := Vector2(cos(angle) * rr, sin(angle) * rr * 0.72)
+			var angle := (TAU * float(s) / float(slots)) - PI * 0.5
+			var candidate := Vector2(cos(angle) * rr, sin(angle) * rr * 0.56)
 			var clear := true
 			for existing in _worlds:
 				if candidate.distance_to(existing.void_position) < min_dist:
@@ -587,6 +605,5 @@ func _find_open_void_position(new_radius: float) -> Vector2:
 					break
 			if clear:
 				return candidate
-	# Fallback spiral slot guaranteed outside inner core
 	var fallback_angle := float(_worlds.size()) * 2.39996
-	return Vector2(cos(fallback_angle) * 560.0, sin(fallback_angle) * 420.0)
+	return Vector2(cos(fallback_angle) * 560.0, sin(fallback_angle) * 320.0)
