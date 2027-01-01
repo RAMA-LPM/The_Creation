@@ -84,7 +84,7 @@ text = "Kingdoms (7 Eras)"
 custom_minimum_size = Vector2(140, 30)
 layout_mode = 2
 toggle_mode = true
-text = "Hybrids (L9)"
+text = "Hybrids"
 
 [node name="TabHistoryButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer/TabRow"]
 custom_minimum_size = Vector2(130, 30)

@@ -87,6 +87,7 @@ func _run_tests() -> void:
 	aurelia.civilizations[1].era = 3
 	WorldManager.fuse_hybrid_civ(aurelia.world_id, aurelia.civilizations[0].civ_id, aurelia.civilizations[1].civ_id)
 	SimulationManager.upgrade_divine_power("rain_bless")
+	WorldManager.trigger_disaster(aurelia.world_id, "drought", Vector2i(108, 66))
 	WorldManager.connect_worlds(aurelia.world_id, thalassa.world_id, "Trade")
 	SimulationManager.step_manual_ticks(2)
 
@@ -94,6 +95,18 @@ func _run_tests() -> void:
 	var expected_ticks := SimulationManager.get_total_ticks()
 	var expected_links := WorldManager.world_links.size()
 	var expected_civs := aurelia.civilizations.size()
+	var expected_dis_rem := int(aurelia.active_disasters[0]["remaining"])
+	var expected_dis_cell: Vector2i = aurelia.active_disasters[0]["cell"]
+
+	# Verify starter worlds now carry distinct biome attributes
+	var solisara := WorldManager.get_world("preview_solisara")
+	var borealis := WorldManager.get_world("preview_borealis")
+	_assert_true(
+		is_equal_approx(solisara.temperature_c, 40.0)
+		and is_equal_approx(borealis.temperature_c, -18.0)
+		and is_equal_approx(thalassa.water_level, 95.0),
+		"Starter worlds carry distinct biome temperature & water attributes."
+	)
 
 	# Save first version (will become .bak), then save second version with changed energy
 	_assert_true(SaveManager.save_slot(1, TEST_PATH) == OK, "Saved full galaxy snapshot (v1 -> primary).")
@@ -118,6 +131,14 @@ func _run_tests() -> void:
 	_assert_true(SimulationManager.get_divine_level("rain_bless") == 2, "Restored Divine Power upgrade level.")
 	_assert_true(reloaded_a.civilizations.size() == expected_civs and reloaded_a.civilizations[2].is_hybrid and reloaded_a.civilizations[2].civ_path == "Magitech", "Restored kingdoms, paths, and Magitech hybrid.")
 	_assert_true(reloaded_a.civilizations[0].guidance == "Research", "Restored Divine Guidance.")
+	_assert_true(
+		reloaded_a.active_disasters.size() == 1
+		and String(reloaded_a.active_disasters[0]["kind"]) == "drought"
+		and String(reloaded_a.active_disasters[0]["label"]) == "Drought"
+		and int(reloaded_a.active_disasters[0]["remaining"]) == expected_dis_rem
+		and reloaded_a.active_disasters[0]["cell"] == expected_dis_cell,
+		"Restored active disaster remaining duration, label, and target cell."
+	)
 	_assert_true(WorldManager.world_links.size() == expected_links, "Restored interworld portal link.")
 
 	# 3. Corruption fallback test (.bak)

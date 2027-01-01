@@ -22,6 +22,15 @@ development_status = "Barren"
 temperature_label = "High"
 water_label = "Very Low"
 fertility_label = "Low"
+temperature_c = 40.0
+water_level = 15.0
+fertility = 20.0
+resources = {
+"biological": 25.0,
+"food": 40.0,
+"minerals": 85.0,
+"water": 30.0
+}
 world_age = 0
 population = 0
 is_preview = true

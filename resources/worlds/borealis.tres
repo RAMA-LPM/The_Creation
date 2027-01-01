@@ -23,6 +23,15 @@ development_status = "Dormant"
 temperature_label = "Very Low"
 water_label = "Medium"
 fertility_label = "Low"
+temperature_c = -18.0
+water_level = 55.0
+fertility = 25.0
+resources = {
+"biological": 30.0,
+"food": 35.0,
+"minerals": 70.0,
+"water": 110.0
+}
 world_age = 0
 population = 0
 is_preview = true

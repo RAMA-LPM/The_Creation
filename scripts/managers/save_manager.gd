@@ -285,7 +285,14 @@ func _serialize_world(w: WorldData) -> Dictionary:
 
 	var dis_out: Array = []
 	for d in w.active_disasters:
-		dis_out.append(d.duplicate(true))
+		var dc: Vector2i = d.get("cell", Vector2i(-1, -1))
+		dis_out.append({
+			"kind": String(d.get("kind", "")),
+			"label": String(d.get("label", "")),
+			"remaining": int(d.get("remaining", 0)),
+			"started_tick": int(d.get("started_tick", 0)),
+			"cell": [dc.x, dc.y],
+		})
 
 	var map_payload := {}
 	if w.map_data != null and not w.map_data.terrain.is_empty():
@@ -379,9 +386,15 @@ func _deserialize_world(d: Dictionary) -> WorldData:
 	w.fertility_offset = float(d.get("fertility_offset", 0.0))
 	for dis in d.get("active_disasters", []):
 		if dis is Dictionary:
+			var dc_raw: Array = dis.get("cell", [-1, -1])
+			var d_cell := Vector2i(int(dc_raw[0]), int(dc_raw[1])) if dc_raw.size() >= 2 else Vector2i(-1, -1)
+			var kind_str := String(dis.get("kind", ""))
 			w.active_disasters.append({
-				"kind": String(dis.get("kind", "")),
-				"ticks_left": int(dis.get("ticks_left", 1)),
+				"kind": kind_str,
+				"label": String(dis.get("label", EnvironmentSystem.get_label(kind_str))),
+				"remaining": int(dis.get("remaining", dis.get("ticks_left", 1))),
+				"started_tick": int(dis.get("started_tick", 0)),
+				"cell": d_cell,
 			})
 	for eh in d.get("evolution_history", []):
 		w.evolution_history.append(String(eh))

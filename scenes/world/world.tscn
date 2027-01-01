@@ -556,7 +556,7 @@ horizontal_alignment = 2
 layout_mode = 2
 theme_override_colors/font_color = Color(0.54, 0.62, 0.76, 0.88)
 theme_override_font_sizes/font_size = 10
-text = "Paths & Hybrids (L9)."
+text = "Shape land, nurture life, guide kingdoms, & cast blessings."
 autowrap_mode = 3
 
 [node name="ActionRow" type="HBoxContainer" parent="InfoCard/VBoxContainer"]

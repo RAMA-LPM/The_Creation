@@ -11,7 +11,7 @@
     - Layer 3: Deterministic seeded pixel-art biome island/continent map (6 environments).
     - Layer 4–5: Resource nodes + lightweight wandering species markers matching population data.
     - Layer 6: Visual disaster overlays & environment shifts.
-    - Layer 7: Growing pixel settlements (5 stages) & expanding civilization borders.
+    - Layer 7: Growing pixel settlements (7 eras: Stone Age → Cosmic Age) & expanding civilization borders.
     - Layer 8: Visual Divine Power effects directly on the surface map.
     - Layer 9: Distinct palettes/structures for 6 civilization paths & hybrids.
     - Layer 10: Interworld route/portal cues in Void + cross-world effects.

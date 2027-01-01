@@ -50,7 +50,7 @@ func show_world(data: WorldData) -> void:
 	status_label.text = "Status: %s" % data.development_status
 	desc_label.text = data.description
 	size_value.text = "%d u" % int(round(data.radius))
-	temp_value.text = data.temperature_label
+	temp_value.text = "%.0f°C" % data.get_effective_temperature_c()
 	water_value.text = data.water_label
 	fertility_value.text = data.fertility_label
 	age_value.text = "%d yr" % data.world_age
@@ -64,6 +64,7 @@ func show_world(data: WorldData) -> void:
 func refresh_active_world() -> void:
 	if visible and active_world != null:
 		status_label.text = "Status: %s" % active_world.development_status
+		temp_value.text = "%.0f°C" % active_world.get_effective_temperature_c()
 		age_value.text = "%d yr" % active_world.world_age
 		var cap := PopulationSystem.get_world_carrying_capacity(active_world)
 		pop_value.text = "%d / %d" % [active_world.population, cap]
