@@ -1,8 +1,8 @@
 extends Node2D
 
-## Deterministic layered cosmic starfield with subtle twinkling and parallax.
+## Deterministic crisp pixel-art cosmic starfield (square motes + '+' cross-stars).
 
-@export var star_count: int = 620
+@export var star_count: int = 420
 @export var field_radius: Vector2 = Vector2(1800.0, 1200.0)
 @export var rng_seed: int = 20260402
 
@@ -26,40 +26,48 @@ func _generate_stars() -> void:
 
 	for _i in range(star_count):
 		var depth_roll := rng.randf()
-		var size := 1.0
-		var base_alpha := 0.35
-		if depth_roll > 0.90:
-			size = 2.4
-			base_alpha = 0.85
-		elif depth_roll > 0.60:
-			size = 1.6
-			base_alpha = 0.58
+		var size := 2.0
+		var base_alpha := 0.42
+		var is_cross := false
+		if depth_roll > 0.94:
+			size = 4.0
+			base_alpha = 0.90
+			is_cross = true
+		elif depth_roll > 0.65:
+			size = 3.0
+			base_alpha = 0.68
 
 		var tint_roll := rng.randf()
-		var color := Color(0.86, 0.92, 1.0, 1.0)
-		if tint_roll > 0.78:
-			color = Color(0.72, 0.84, 1.0, 1.0)
-		elif tint_roll < 0.14:
-			color = Color(1.0, 0.92, 0.78, 1.0)
+		var color := Color("#fff2d2")
+		if tint_roll > 0.72:
+			color = Color("#9ad8f4")
+		elif tint_roll > 0.45:
+			color = Color("#fae072")
 
 		_stars.append({
 			"pos": Vector2(
-				rng.randf_range(-field_radius.x, field_radius.x),
-				rng.randf_range(-field_radius.y, field_radius.y)
+				roundf(rng.randf_range(-field_radius.x, field_radius.x) / 3.0) * 3.0,
+				roundf(rng.randf_range(-field_radius.y, field_radius.y) / 3.0) * 3.0
 			),
 			"size": size,
 			"alpha": base_alpha,
+			"cross": is_cross,
 			"color": color,
-			"speed": rng.randf_range(0.6, 2.2),
+			"speed": rng.randf_range(0.7, 2.2),
 			"phase": rng.randf_range(0.0, TAU),
 		})
 
 
 func _draw() -> void:
 	for star in _stars:
-		var twinkle := 0.72 + 0.28 * sin(_time * float(star["speed"]) + float(star["phase"]))
+		var twinkle := 0.60 + 0.40 * sin(_time * float(star["speed"]) + float(star["phase"]))
 		var col: Color = star["color"]
 		col.a = float(star["alpha"]) * twinkle
 		var pos: Vector2 = star["pos"]
-		var r: float = float(star["size"])
-		draw_circle(pos, r, col)
+		var s: float = float(star["size"])
+		if bool(star["cross"]) and twinkle > 0.72:
+			draw_rect(Rect2(pos.x - 4.0, pos.y - 1.0, 9.0, 3.0), col)
+			draw_rect(Rect2(pos.x - 1.0, pos.y - 4.0, 3.0, 9.0), col)
+			draw_rect(Rect2(pos.x - 1.0, pos.y - 1.0, 3.0, 3.0), Color(1.0, 0.99, 0.92, col.a))
+		else:
+			draw_rect(Rect2(pos.x - s * 0.5, pos.y - s * 0.5, s, s), col)

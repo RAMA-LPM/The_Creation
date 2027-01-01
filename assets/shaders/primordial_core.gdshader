@@ -1,31 +1,42 @@
 shader_type canvas_item;
 
-// Glowing pulsing energy core at the center of the Primordial Void.
+// Pixel-art radiant golden-ivory Primordial Core with tapered compass starburst rays.
 
-uniform vec4 core_inner_color : source_color = vec4(0.92, 0.97, 1.0, 1.0);
-uniform vec4 core_mid_color : source_color = vec4(0.42, 0.68, 1.0, 1.0);
-uniform vec4 core_outer_color : source_color = vec4(0.28, 0.36, 0.78, 1.0);
-uniform float pulse_speed : hint_range(0.2, 4.0) = 1.35;
+uniform vec4 core_inner_color : source_color = vec4(1.0, 0.98, 0.84, 1.0);
+uniform vec4 core_mid_color : source_color = vec4(0.98, 0.80, 0.32, 1.0);
+uniform vec4 core_outer_color : source_color = vec4(0.84, 0.44, 0.16, 1.0);
+uniform float pulse_speed : hint_range(0.2, 4.0) = 1.4;
+uniform float pixel_res : hint_range(24.0, 72.0) = 48.0;
 
 
 void fragment() {
-	vec2 centered = (UV - 0.5) * 2.0;
+	vec2 px = floor(UV * pixel_res);
+	vec2 quv = (px + 0.5) / pixel_res;
+	vec2 centered = (quv - 0.5) * 2.0;
 	float r = length(centered);
-	float angle = atan(centered.y, centered.x);
+	float pulse_step = floor((sin(TIME * pulse_speed) * 0.5 + 0.5) * 3.0) / 3.0;
+	float pr = r - (pulse_step - 0.5) * 0.04;
 
-	float pulse = 0.92 + 0.08 * sin(TIME * pulse_speed);
-	float inner_orb = exp(-r * r * 30.0 / pulse);
-	float corona = exp(-r * r * 6.5) * (0.85 + 0.15 * sin(TIME * pulse_speed * 0.7));
-	float halo = exp(-r * 3.1) * 0.42;
+	float ax = abs(centered.x);
+	float ay = abs(centered.y);
+	// Tapered cardinal compass spikes (wide near core, razor 1px tip outward!)
+	float ray_len = 0.78 + pulse_step * 0.10;
+	bool h_spike = ax < ray_len && ay < (1.0 - ax / ray_len) * 0.14;
+	bool v_spike = ay < ray_len && ax < (1.0 - ay / ray_len) * 0.14;
+	bool diag_spike = (abs(ax - ay) < 0.042) && (r < 0.44 + pulse_step * 0.05);
 
-	float rays = pow(abs(sin(angle * 4.0 + TIME * 0.22)), 6.0);
-	float ray_mask = exp(-r * 3.4) * smoothstep(0.08, 0.28, r) * rays * 0.32;
-
-	vec3 col = core_outer_color.rgb * (halo + ray_mask)
-		+ core_mid_color.rgb * corona * 0.95
-		+ core_inner_color.rgb * inner_orb * 1.2;
-
-	float alpha = clamp(inner_orb + corona * 0.78 + halo + ray_mask, 0.0, 1.0);
-	alpha *= smoothstep(1.0, 0.78, r);
-	COLOR = vec4(col, alpha);
+	if (pr < 0.15) {
+		COLOR = vec4(core_inner_color.rgb, 1.0);
+	} else if (pr < 0.25) {
+		COLOR = vec4(mix(core_inner_color.rgb, core_mid_color.rgb, 0.55), 1.0);
+	} else if (pr < 0.34 || h_spike || v_spike) {
+		COLOR = vec4(mix(core_mid_color.rgb, core_inner_color.rgb, 0.25), 0.96);
+	} else if (pr < 0.50 || diag_spike) {
+		COLOR = vec4(core_outer_color.rgb, 0.55);
+	} else if (pr < 0.74) {
+		float checker = mod(px.x + px.y, 2.0);
+		COLOR = checker < 0.5 ? vec4(0.58, 0.30, 0.32, 0.26) : vec4(0.0);
+	} else {
+		COLOR = vec4(0.0);
+	}
 }

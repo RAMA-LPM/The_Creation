@@ -102,39 +102,30 @@ func _draw() -> void:
 		return
 	var r := get_world_radius()
 
-	# Smooth quadratic radial atmosphere glow (zero hard concentric banding)
-	var glow_steps := 16
-	var max_glow_r := r * 1.56
-	for g in range(glow_steps):
-		var frac := float(glow_steps - g) / float(glow_steps)
-		var glow_r := lerpf(r * 0.96, max_glow_r, frac)
-		var falloff := (1.0 - frac)
-		var aura_col := world_data.atmosphere_color
-		aura_col.a = 0.022 * (falloff + 0.18)
-		draw_circle(Vector2.ZERO, glow_r, aura_col)
-
-	# Subtle planetary ring (stylized tilted ellipse)
+	# Crisp pixel-art ring (snapped square dots tilted cleanly around planet!)
 	if world_data.has_ring:
-		var ring_pts := PackedVector2Array()
-		var steps := 48
-		for i in range(steps + 1):
-			var a := TAU * float(i) / float(steps)
-			var pt := Vector2(cos(a) * r * 1.68, sin(a) * r * 0.42).rotated(-0.22)
-			ring_pts.append(pt)
-		draw_polyline(ring_pts, world_data.ring_color, 3.0, true)
+		var dots := 34
+		var col_r := Color("#e8b848") if world_data.ring_color.r > 0.5 else world_data.ring_color.lightened(0.18)
+		for i in range(dots):
+			var a := TAU * float(i) / float(dots)
+			var pt := Vector2(cos(a) * r * 1.62, sin(a) * r * 0.40).rotated(-0.22)
+			var dot_col := col_r.lightened(0.15) if sin(a) >= 0.0 else col_r.darkened(0.28)
+			dot_col.a = 0.92 if sin(a) >= 0.0 else 0.56
+			draw_rect(Rect2(roundf(pt.x / 3.0) * 3.0 - 1.5, roundf(pt.y / 3.0) * 3.0 - 1.5, 4.0, 4.0), dot_col)
 
-	# Hover / Selection indicator ring
+	# Crisp antique-brass pixel corner-bracket reticle on hover/selection
 	if is_selected or is_hovered:
-		var ring_radius := r + (14.0 if is_selected else 10.0)
-		var pulse := 0.85 + 0.15 * sin(_time * 4.0) if is_selected else 1.0
-		var sel_color := Color(0.72, 0.88, 1.0, 0.92 * pulse) if is_selected else Color(0.62, 0.80, 1.0, 0.55)
-		var width := 2.4 if is_selected else 1.6
-		draw_arc(Vector2.ZERO, ring_radius, 0.0, TAU, 64, sel_color, width, true)
-
-		if is_selected:
-			for k in range(4):
-				var base_angle := float(k) * (PI * 0.5) + _time * 0.35
-				draw_arc(Vector2.ZERO, ring_radius + 6.0, base_angle - 0.18, base_angle + 0.18, 8, Color(0.84, 0.94, 1.0, 0.72), 2.0, true)
+		var rr := r + (14.0 if is_selected else 10.0)
+		var pulse := 0.82 + 0.18 * sin(_time * 4.0) if is_selected else 0.72
+		var sel_col := Color(0.98, 0.84, 0.42, 0.95 * pulse) if is_selected else Color(0.94, 0.84, 0.58, 0.65)
+		var arm := 12.0
+		var thick := 3.0
+		for sx: float in [-1.0, 1.0]:
+			for sy: float in [-1.0, 1.0]:
+				var cx: float = sx * rr
+				var cy: float = sy * rr
+				draw_rect(Rect2(roundf(cx - (arm if sx > 0.0 else 0.0)), roundf(cy - thick * 0.5), arm, thick), sel_col)
+				draw_rect(Rect2(roundf(cx - thick * 0.5), roundf(cy - (arm if sy > 0.0 else 0.0)), thick, arm), sel_col)
 
 
 func _on_pick_area_input_event(_viewport: Viewport, event: InputEvent, _shape_idx: int) -> void:
