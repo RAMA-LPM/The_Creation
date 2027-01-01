@@ -13,11 +13,50 @@ const MAX_VISIBLE_PER_SPECIES := 30
 const MAX_VISIBLE_TOTAL := 120
 const ART_W := float(WorldMapData.ART_W)
 const ART_H := float(WorldMapData.ART_H)
+const SPRITE_SIZE := 16
+const SPRITE_PATHS: Dictionary = {
+	"Human": "res://assets/sprites/creatures/human.png",
+	"Orc": "res://assets/sprites/creatures/orc.png",
+	"Elf": "res://assets/sprites/creatures/elf.png",
+	"Dwarf": "res://assets/sprites/creatures/dwarf.png",
+	"Demon": "res://assets/sprites/creatures/demon.png",
+	"Dragon": "res://assets/sprites/creatures/dragon.png",
+	"Sheep": "res://assets/sprites/creatures/sheep.png",
+	"Rabbit": "res://assets/sprites/creatures/rabbit.png",
+	"Griffin": "res://assets/sprites/creatures/griffin.png",
+	"Clockwork Hound": "res://assets/sprites/creatures/clockwork_hound.png",
+	"Deer": "res://assets/sprites/creatures/deer.png",
+	"Wolf": "res://assets/sprites/creatures/wolf.png",
+	"Unicorn": "res://assets/sprites/creatures/unicorn.png",
+	"Spore Chimera": "res://assets/sprites/creatures/spore_chimera.png",
+	"Camel": "res://assets/sprites/creatures/camel.png",
+	"Scorpion": "res://assets/sprites/creatures/scorpion.png",
+	"Phoenix": "res://assets/sprites/creatures/phoenix.png",
+	"Glass Beetle": "res://assets/sprites/creatures/glass_beetle.png",
+	"Mountain Goat": "res://assets/sprites/creatures/mountain_goat.png",
+	"Bear": "res://assets/sprites/creatures/bear.png",
+	"Roc": "res://assets/sprites/creatures/roc.png",
+	"Core Golem": "res://assets/sprites/creatures/core_golem.png",
+	"Crab": "res://assets/sprites/creatures/crab.png",
+	"Manta Ray": "res://assets/sprites/creatures/manta_ray.png",
+	"Leviathan": "res://assets/sprites/creatures/leviathan.png",
+	"Aether Jelly": "res://assets/sprites/creatures/aether_jelly.png",
+	"Arctic Fox": "res://assets/sprites/creatures/arctic_fox.png",
+	"Polar Bear": "res://assets/sprites/creatures/polar_bear.png",
+	"Frost Wyrm": "res://assets/sprites/creatures/frost_wyrm.png",
+	"Cryo-Simulacrum": "res://assets/sprites/creatures/cryo_simulacrum.png",
+}
+const SMALL_FAUNA: Array[String] = ["Crab", "Rabbit", "Glass Beetle", "Scorpion"]
+const FLYING_OR_SWIM: Array[String] = [
+	"Dragon", "Griffin", "Phoenix", "Roc", "Manta Ray", "Leviathan",
+	"Frost Wyrm", "Aether Jelly", "Cryo-Simulacrum",
+]
 
 var _world: WorldData = null
 var _agents: Array[Dictionary] = []
 var _sparks: Array[Dictionary] = []
 var _rings: Array[Dictionary] = []
+var _textures: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 var _behavior_timer: float = 0.0
 var _clash_cooldown: float = 0.0
@@ -26,6 +65,26 @@ var _clash_cooldown: float = 0.0
 func _ready() -> void:
 	_rng.randomize()
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_preload_sprites()
+
+
+func _preload_sprites() -> void:
+	for k in SPRITE_PATHS.keys():
+		var path: String = String(SPRITE_PATHS[k])
+		if ResourceLoader.exists(path):
+			var tex := load(path) as Texture2D
+			if tex != null:
+				_textures[k] = tex
+
+
+func _get_sprite_texture(arch: String, is_race: bool) -> Texture2D:
+	if _textures.is_empty():
+		_preload_sprites()
+	if _textures.has(arch):
+		return _textures[arch] as Texture2D
+	if is_race:
+		return _textures.get("Human", null) as Texture2D
+	return _textures.get("Sheep", null) as Texture2D
 
 
 func bind_world(data: WorldData) -> void:
@@ -232,142 +291,56 @@ func _draw() -> void:
 	for ag in ordered:
 		var raw_p: Vector2 = ag["pos"]
 		var phase := float(ag["phase"])
-		var hop := 0
-		if phase > 0.0:
-			hop = 1 if sin(phase) > 0.25 else 0
-		elif sin(float(ag.get("idle_t", 0.0))) > 0.65:
-			hop = 1  # gentle idle breathe bob
+		var idle_t := float(ag.get("idle_t", 0.0))
 		var px := int(round(raw_p.x))
 		var py := int(round(raw_p.y))
-		var body_col: Color = ag["color"]
 		var arch: String = String(ag.get("archetype", ""))
 		var is_race: bool = bool(ag.get("is_race", true))
 		var is_cursed: bool = bool(ag.get("cursed", false))
-		var head_col := body_col.lightened(0.28)
-		var shade_col := body_col.darkened(0.32)
-		var shadow_col := Color(0.05, 0.10, 0.10, 0.68)
-		var facing := int(float(ag.get("facing", 1.0)))
+		var facing := -1.0 if float(ag.get("facing", 1.0)) < 0.0 else 1.0
+		var shadow_col := Color(0.06, 0.11, 0.10, 0.42)
 
-		if arch == "Dragon":
-			var wing_flap := 1 if sin(phase * 1.4 + raw_p.x * 0.2) > 0.0 else 0
-			draw_rect(Rect2(px - 2, py, 5, 1), shadow_col)
-			draw_rect(Rect2(px - 4, py - 5 - wing_flap, 3, 2), shade_col)
-			draw_rect(Rect2(px + 2, py - 5 - wing_flap, 3, 2), shade_col)
-			draw_rect(Rect2(px - 1, py - 3 - hop, 3, 3), body_col)
-			draw_rect(Rect2(px - 1, py - 6 - hop, 3, 3), head_col)
-			draw_rect(Rect2(px, py - 7 - hop, 1, 1), Color(1.0, 0.96, 0.72))
-		elif not is_race:
-			var shape := SpeciesData.get_fauna_shape(arch)
-			var tier := SpeciesData.get_fauna_tier(arch)
-			var pulse_f := 1 if sin(phase * 1.4 + raw_p.x * 0.1 + float(ag.get("idle_t", 0.0))) > 0.0 else 0
-			match shape:
-				"crab":
-					draw_rect(Rect2(px - 2, py, 5, 1), shadow_col)
-					draw_rect(Rect2(px - 1, py - 2 - hop, 3, 2), body_col)
-					draw_rect(Rect2(px - 2, py - 3 - hop, 1, 1), head_col)
-					draw_rect(Rect2(px + 2, py - 3 - hop, 1, 1), head_col)
-				"bulky":
-					draw_rect(Rect2(px - 2, py, 5, 1), shadow_col)
-					draw_rect(Rect2(px - 2, py - 3 - hop, 4, 3), body_col)
-					draw_rect(Rect2(px + facing, py - 4 - hop, 2, 2), shade_col)
-				"antler":
-					draw_rect(Rect2(px - 2, py, 5, 1), shadow_col)
-					draw_rect(Rect2(px - 1, py - 2 - hop, 3, 2), body_col)
-					draw_rect(Rect2(px + facing, py - 4 - hop, 1, 2), head_col)
-					draw_rect(Rect2(px + facing, py - 5 - hop, 2, 1), Color(0.94, 0.88, 0.72))
-				"camel":
-					draw_rect(Rect2(px - 2, py, 5, 1), shadow_col)
-					draw_rect(Rect2(px - 2, py - 2 - hop, 4, 2), body_col)
-					draw_rect(Rect2(px - 1, py - 4 - hop, 2, 2), shade_col)
-					draw_rect(Rect2(px + 2 * facing, py - 4 - hop, 1, 2), head_col)
-				"glider":
-					draw_rect(Rect2(px - 2, py, 5, 1), Color(0.06, 0.16, 0.28, 0.45))
-					draw_rect(Rect2(px - 3, py - 2 - pulse_f, 7, 1), body_col)
-					draw_rect(Rect2(px - 1, py - 3 - pulse_f, 3, 2), head_col)
-					draw_rect(Rect2(px, py - 1 - pulse_f, 1, 2), shade_col)
-				"winged":
-					draw_rect(Rect2(px - 2, py + 1, 5, 1), shadow_col)
-					draw_rect(Rect2(px - 4, py - 5 - pulse_f, 3, 2), head_col)
-					draw_rect(Rect2(px + 2, py - 5 - pulse_f, 3, 2), head_col)
-					draw_rect(Rect2(px - 1, py - 4 - hop, 3, 3), body_col)
-					draw_rect(Rect2(px, py - 6 - hop, 1, 2), Color(1.0, 0.94, 0.56))
-				"horned_mystic":
-					draw_rect(Rect2(px - 2, py, 5, 1), shadow_col)
-					draw_rect(Rect2(px - 2, py - 2 - hop, 4, 2), body_col)
-					draw_rect(Rect2(px + facing, py - 4 - hop, 2, 2), head_col)
-					draw_rect(Rect2(px + 2 * facing, py - 6 - hop, 1, 2), Color(0.84, 0.58, 1.0))
-					if pulse_f == 1:
-						draw_rect(Rect2(px + 2 * facing, py - 7 - hop, 1, 1), Color(1.0, 0.96, 1.0))
-				"serpent":
-					draw_rect(Rect2(px - 3, py, 7, 1), shadow_col)
-					draw_rect(Rect2(px - 3, py - 2 - pulse_f, 2, 2), shade_col)
-					draw_rect(Rect2(px - 1, py - 3 + pulse_f, 2, 2), body_col)
-					draw_rect(Rect2(px + 1, py - 4 - pulse_f, 2, 3), head_col)
-					draw_rect(Rect2(px + 2, py - 5 - pulse_f, 1, 1), Color(0.92, 1.0, 1.0))
-				"construct":
-					draw_rect(Rect2(px - 2, py, 5, 1), shadow_col)
-					draw_rect(Rect2(px - 2, py - 4 - hop, 5, 4), shade_col)
-					draw_rect(Rect2(px - 1, py - 3 - hop, 3, 2), body_col)
-					draw_rect(Rect2(px, py - 3 - hop, 1, 1), Color(1.0, 0.86, 0.34) if pulse_f == 0 else Color(0.42, 0.94, 1.0))
-				"mutant":
-					draw_rect(Rect2(px - 2, py, 5, 1), shadow_col)
-					draw_rect(Rect2(px - 2, py - 3 - hop, 4, 3), shade_col)
-					draw_rect(Rect2(px - 1, py - 5 - hop, 3, 2), body_col)
-					draw_rect(Rect2(px - 2 + pulse_f, py - 6 - hop, 1, 1), Color(0.68, 1.0, 0.56))
-					draw_rect(Rect2(px + 2 - pulse_f, py - 6 - hop, 1, 1), Color(0.68, 1.0, 0.56))
-				"crystal":
-					draw_rect(Rect2(px - 2, py, 4, 1), shadow_col)
-					draw_rect(Rect2(px, py - 5 - hop, 1, 4), head_col)
-					draw_rect(Rect2(px - 2, py - 3 - hop, 5, 2), body_col)
-					draw_rect(Rect2(px, py - 4 - hop, 1, 1), Color(1.0, 1.0, 1.0) if pulse_f == 1 else head_col)
-				"jelly":
-					draw_rect(Rect2(px - 2, py - 5 - pulse_f, 5, 2), Color(body_col.r, body_col.g, body_col.b, 0.85))
-					draw_rect(Rect2(px - 1, py - 6 - pulse_f, 3, 1), head_col)
-					draw_rect(Rect2(px - 1, py - 3 - pulse_f, 1, 3), Color(0.55, 0.95, 1.0, 0.78))
-					draw_rect(Rect2(px + 1, py - 3 - pulse_f, 1, 2), Color(0.85, 0.65, 1.0, 0.78))
-				"hopper":
-					draw_rect(Rect2(px, py, 2, 1), shadow_col)
-					draw_rect(Rect2(px - 1, py - 2 - hop, 2, 2), body_col)
-					draw_rect(Rect2(px, py - 3 - hop, 1, 1), head_col)
-				_:
-					draw_rect(Rect2(px - 1, py, 4, 1), shadow_col)
-					draw_rect(Rect2(px - 1, py - 2 - hop, 3, 2), body_col)
-					draw_rect(Rect2(px + 2 * facing, py - 3 - hop, 1, 2), shade_col)
-			if tier == "Mythical" and pulse_f == 1:
-				draw_rect(Rect2(px, py - 7 - hop, 1, 1), Color(1.0, 0.92, 0.45, 0.85))
-			elif tier == "Experimental":
-				draw_rect(Rect2(px - 2, py - 5 - hop, 1, 1), Color(0.42, 0.96, 1.0, 0.78))
+		var tex := _get_sprite_texture(arch, is_race)
+		var frame_idx := 0
+		if arch in FLYING_OR_SWIM:
+			frame_idx = int(floor((phase + idle_t) * 1.15)) % 4
+		elif phase > 0.0:
+			var walk_step := int(floor(phase * 1.2)) % 4
+			frame_idx = [2, 0, 3, 1][walk_step]
 		else:
-			# Crisp 4x5 humanoid/race silhouette with distinctive racial cues!
-			draw_rect(Rect2(px - 2, py, 5, 1), shadow_col)
-			draw_rect(Rect2(px - 1, py - 3 - hop, 3, 3), body_col)
-			draw_rect(Rect2(px + 1, py - 3 - hop, 1, 3), shade_col)
-			draw_rect(Rect2(px - 1, py - 5 - hop, 3, 2), head_col)
-			# Racial silhouette flair
-			match arch:
-				"Demon":
-					draw_rect(Rect2(px - 1, py - 6 - hop, 1, 1), Color(0.28, 0.06, 0.08))
-					draw_rect(Rect2(px + 1, py - 6 - hop, 1, 1), Color(0.28, 0.06, 0.08))
-				"Elf":
-					draw_rect(Rect2(px - 2, py - 5 - hop, 1, 1), head_col)
-					draw_rect(Rect2(px + 2, py - 5 - hop, 1, 1), head_col)
-				"Dwarf":
-					draw_rect(Rect2(px - 1, py - 4 - hop, 3, 1), Color(0.76, 0.56, 0.34))
-				"Orc":
-					draw_rect(Rect2(px - 1, py - 3 - hop, 3, 1), Color(0.92, 0.92, 0.82))
+			frame_idx = 1 if sin(idle_t * 1.1) > 0.45 else 0
 
-		# Status emotes above head (flee '!', war clash, joy sparkle, curse diamond)
+		# Grounded elliptical contact shadow offset slightly SE (top-left sun)
+		if arch in SMALL_FAUNA:
+			draw_rect(Rect2(px - 2, py - 1, 6, 2), shadow_col)
+		elif arch == "Dragon":
+			draw_rect(Rect2(px - 4, py + 1, 9, 2), Color(0.04, 0.08, 0.10, 0.34))
+		else:
+			draw_rect(Rect2(px - 3, py - 1, 7, 2), shadow_col)
+
+		if tex != null:
+			var src := Rect2(float(frame_idx * SPRITE_SIZE), 0.0, float(SPRITE_SIZE), float(SPRITE_SIZE))
+			var tint := Color(1.0, 0.80, 0.90, 1.0) if is_cursed else Color.WHITE
+			draw_set_transform(Vector2(float(px), float(py)), 0.0, Vector2(facing, 1.0))
+			draw_texture_rect_region(tex, Rect2(-8.0, -14.0, float(SPRITE_SIZE), float(SPRITE_SIZE)), src, tint, false)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		else:
+			draw_rect(Rect2(px - 2, py - 4, 4, 4), ag["color"])
+
+		# Status emotes cleanly above head (flee '!', war clash, joy sparkle, curse diamond)
 		var emote := String(ag.get("emote", ""))
+		var ey := py - (16 if (is_race or arch == "Dragon") else 12)
 		if is_cursed:
-			draw_rect(Rect2(px, py - 8 - hop, 1, 1), Color(0.90, 0.24, 0.62))
+			draw_rect(Rect2(px, ey, 2, 2), Color(0.92, 0.24, 0.62))
 		elif emote == "flee":
-			draw_rect(Rect2(px, py - 9 - hop, 1, 2), Color(1.0, 0.34, 0.28))
-			draw_rect(Rect2(px, py - 6 - hop, 1, 1), Color(1.0, 0.92, 0.42))
+			draw_rect(Rect2(px, ey - 3, 1, 3), Color(1.0, 0.34, 0.28))
+			draw_rect(Rect2(px, ey + 1, 1, 1), Color(1.0, 0.92, 0.42))
 		elif emote == "war" or emote == "fight":
-			draw_rect(Rect2(px - 1, py - 8 - hop, 3, 1), Color(1.0, 0.42, 0.24))
-			draw_rect(Rect2(px, py - 9 - hop, 1, 3), Color(1.0, 0.92, 0.48))
+			draw_rect(Rect2(px - 1, ey - 1, 3, 1), Color(1.0, 0.42, 0.24))
+			draw_rect(Rect2(px, ey - 2, 1, 3), Color(1.0, 0.92, 0.48))
 		elif emote == "joy":
-			draw_rect(Rect2(px, py - 8 - hop, 1, 1), Color(1.0, 0.88, 0.36))
+			draw_rect(Rect2(px - 1, ey, 3, 1), Color(1.0, 0.88, 0.36))
+			draw_rect(Rect2(px, ey - 1, 1, 3), Color(1.0, 0.98, 0.72))
 
 	# Rising Primordial Energy / combat sparks
 	for sk in _sparks:

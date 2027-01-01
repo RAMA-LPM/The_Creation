@@ -1,38 +1,43 @@
 extends Control
 class_name SplashIntroOverlay
 
-## One-time cinematic opening splash: "APORLA STUDIO — MEMPERSEMBAHKAN".
-## Golden spark ignites, brass astrolabe arcs draw around it, text rises with tracking,
-## then smoothly dissolves into the live Main Menu. Click / Space / Enter / Esc skips anytime.
+## Hand-crafted pixel-art intro splash for Aporla Studio.
+## Features a warm espresso-plum backdrop, our bespoke golden pixel compass & wordmark PNG,
+## rising ember sparks, crisp Pixelify Sans "mempersembahkan", and a stepped pixel-curtain
+## reveal straight into the sunlit living island title screen.
 
 signal finished
 
-var _elapsed: float = 0.0
-var _active: bool = false
-var _closing: bool = false
-var _duration: float = 3.6
-var _sparks: Array[Dictionary] = []
-var _rng := RandomNumberGenerator.new()
+const TOTAL_DURATION := 3.45
+const LOGO_TEX: Texture2D = preload("res://assets/ui/aporla_logo.png")
+const PIXEL_FONT: Font = preload("res://assets/fonts/PixelifySans.ttf")
 
-var _title_lbl: Label = null
-var _sub_lbl: Label = null
-var _rule: ColorRect = null
-var _skip_lbl: Label = null
+var _t: float = 0.0
+var _playing: bool = false
+var _emitted: bool = false
+var _sparks: Array[Dictionary] = []
+var _logo_rect: TextureRect
+var _presents_lbl: Label
+var _skip_lbl: Label
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
-	_rng.seed = 42077
-	for _i in range(48):
-		var ang := _rng.randf_range(0.0, TAU)
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	set_process(false)
+	set_process_input(false)
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 44019
+	for _i in range(32):
 		_sparks.append({
-			"ang": ang,
-			"spd": _rng.randf_range(28.0, 125.0),
-			"size": _rng.randf_range(1.2, 2.8),
-			"delay": _rng.randf_range(0.10, 0.90),
-			"col": Color(1.0, 0.90, 0.56) if _rng.randf() < 0.65 else Color(0.62, 0.88, 1.0),
+			"nx": rng.randf_range(0.18, 0.82),
+			"ny": rng.randf_range(0.32, 0.78),
+			"spd": rng.randf_range(0.06, 0.16),
+			"sz": 2.0 if rng.randf() < 0.7 else 4.0,
+			"delay": rng.randf_range(0.15, 1.35),
+			"col": Color("#fae06e") if rng.randf() < 0.6 else Color("#ff9c42"),
 		})
 
 	var center := CenterContainer.new()
@@ -40,177 +45,141 @@ func _ready() -> void:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 
-	var vbox := VBoxContainer.new()
-	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_theme_constant_override("separation", 10)
-	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	center.add_child(vbox)
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 10)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center.add_child(vb)
 
-	_title_lbl = Label.new()
-	_title_lbl.text = "A P O R L A   S T U D I O"
-	_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title_lbl.add_theme_font_size_override("font_size", 42)
-	_title_lbl.add_theme_color_override("font_color", Color(0.98, 0.90, 0.62, 1.0))
-	_title_lbl.add_theme_color_override("font_shadow_color", Color(0.02, 0.03, 0.06, 0.95))
-	_title_lbl.add_theme_constant_override("shadow_offset_y", 3)
-	_title_lbl.modulate.a = 0.0
-	vbox.add_child(_title_lbl)
+	_logo_rect = TextureRect.new()
+	_logo_rect.texture = LOGO_TEX
+	_logo_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_logo_rect.stretch_mode = TextureRect.STRETCH_SCALE
+	_logo_rect.custom_minimum_size = Vector2(388, 176)  # Exact integer 2x of 194x88!
+	_logo_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_logo_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(_logo_rect)
 
-	var rule_wrap := CenterContainer.new()
-	rule_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_child(rule_wrap)
-	_rule = ColorRect.new()
-	_rule.custom_minimum_size = Vector2(0.0, 2.0)
-	_rule.color = Color(0.92, 0.76, 0.36, 0.92)
-	_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rule_wrap.add_child(_rule)
-
-	_sub_lbl = Label.new()
-	_sub_lbl.text = "M E M P E R S E M B A H K A N"
-	_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_sub_lbl.add_theme_font_size_override("font_size", 15)
-	_sub_lbl.add_theme_color_override("font_color", Color(0.76, 0.84, 0.96, 0.95))
-	_sub_lbl.modulate.a = 0.0
-	vbox.add_child(_sub_lbl)
+	_presents_lbl = Label.new()
+	_presents_lbl.text = "mempersembahkan"
+	_presents_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_presents_lbl.add_theme_font_override("font", PIXEL_FONT)
+	_presents_lbl.add_theme_font_size_override("font_size", 22)
+	_presents_lbl.add_theme_color_override("font_color", Color("#f2e4c4"))
+	_presents_lbl.add_theme_color_override("font_shadow_color", Color("#140b0e"))
+	_presents_lbl.add_theme_constant_override("shadow_offset_x", 0)
+	_presents_lbl.add_theme_constant_override("shadow_offset_y", 2)
+	_presents_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(_presents_lbl)
 
 	_skip_lbl = Label.new()
-	_skip_lbl.text = "Click or press any key to skip"
-	_skip_lbl.add_theme_font_size_override("font_size", 11)
-	_skip_lbl.add_theme_color_override("font_color", Color(0.62, 0.68, 0.80, 0.55))
-	_skip_lbl.anchor_left = 0.5
-	_skip_lbl.anchor_right = 0.5
-	_skip_lbl.anchor_top = 1.0
-	_skip_lbl.anchor_bottom = 1.0
-	_skip_lbl.offset_left = -120.0
-	_skip_lbl.offset_right = 120.0
-	_skip_lbl.offset_top = -34.0
-	_skip_lbl.offset_bottom = -14.0
+	_skip_lbl.text = "Klik untuk lewati"
 	_skip_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_skip_lbl.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_skip_lbl.offset_top = -34.0
+	_skip_lbl.offset_bottom = -12.0
+	_skip_lbl.add_theme_font_override("font", PIXEL_FONT)
+	_skip_lbl.add_theme_font_size_override("font_size", 13)
+	_skip_lbl.add_theme_color_override("font_color", Color(0.76, 0.66, 0.56, 0.72))
 	_skip_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_skip_lbl)
 
 
 func play_intro() -> void:
-	_elapsed = 0.0
-	_active = true
-	_closing = false
-	modulate.a = 1.0
-	visible = true
-	_title_lbl.modulate.a = 0.0
-	_sub_lbl.modulate.a = 0.0
-	_rule.custom_minimum_size = Vector2(0.0, 2.0)
-	queue_redraw()
-
-
-func seek_for_preview(t: float) -> void:
-	# Helper used strictly by visual screenshot verification
-	_elapsed = t
-	_active = true
-	visible = true
-	_apply_timeline(t)
-	queue_redraw()
-
-
-func _gui_input(event: InputEvent) -> void:
-	if not _active or _closing:
-		return
-	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+	if DisplayServer.get_name() == "headless":
 		_finish_now()
-		accept_event()
+		return
+	_t = 0.0
+	_playing = true
+	_emitted = false
+	visible = true
+	modulate = Color(1, 1, 1, 1)
+	set_process(true)
+	set_process_input(true)
+	_apply_timeline()
+	queue_redraw()
+
+
+func seek_for_preview(seconds: float) -> void:
+	_t = clampf(seconds, 0.0, TOTAL_DURATION)
+	visible = true
+	_apply_timeline()
+	queue_redraw()
 
 
 func _input(event: InputEvent) -> void:
-	if not _active or _closing:
+	if not _playing or _t < 0.25:
 		return
-	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
+	if event is InputEventMouseButton and event.pressed:
 		_finish_now()
-		get_viewport().set_input_as_handled()
+	elif event is InputEventKey and event.pressed and not event.echo:
+		_finish_now()
 
 
 func _process(delta: float) -> void:
-	if not _active or _closing:
+	if not _playing:
 		return
-	_elapsed += delta
-	_apply_timeline(_elapsed)
-	queue_redraw()
-	if _elapsed >= _duration:
+	_t += delta
+	if _t >= TOTAL_DURATION:
 		_finish_now()
+		return
+	_apply_timeline()
+	queue_redraw()
 
 
-func _apply_timeline(t: float) -> void:
-	var title_a := clampf((t - 0.55) / 0.60, 0.0, 1.0)
-	var sub_a := clampf((t - 1.15) / 0.55, 0.0, 1.0)
-	var out_a := 1.0 - clampf((t - 2.95) / 0.65, 0.0, 1.0)
-	_title_lbl.modulate.a = title_a * out_a
-	_sub_lbl.modulate.a = sub_a * out_a
-	var rule_p := clampf((t - 0.85) / 0.65, 0.0, 1.0)
-	var rule_ease := 1.0 - pow(1.0 - rule_p, 3.0)
-	_rule.custom_minimum_size = Vector2(310.0 * rule_ease, 2.0)
-	_rule.modulate.a = out_a
-	_skip_lbl.modulate.a = clampf((t - 0.6) / 0.4, 0.0, 1.0) * out_a
+func _apply_timeline() -> void:
+	var logo_a := smoothstep(0.18, 0.72, _t)
+	var logo_out := 1.0 - smoothstep(2.40, 2.75, _t)
+	var p_a := smoothstep(0.85, 1.35, _t)
+	_logo_rect.modulate.a = logo_a * logo_out
+	_presents_lbl.modulate.a = p_a * logo_out
+	_skip_lbl.modulate.a = smoothstep(0.45, 0.90, _t) * logo_out * 0.75
 
 
 func _finish_now() -> void:
-	if _closing:
+	if _emitted:
 		return
-	_closing = true
-	var tw := create_tween()
-	tw.tween_property(self, "modulate:a", 0.0, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_callback(func() -> void:
-		_active = false
-		visible = false
-		finished.emit()
-	)
+	_emitted = true
+	_playing = false
+	visible = false
+	set_process(false)
+	set_process_input(false)
+	finished.emit()
 
 
 func _draw() -> void:
-	if not visible:
-		return
 	var sz := size
-	var center := sz * 0.5
-	var fade_bg := 1.0 - clampf((_elapsed - 3.0) / 0.6, 0.0, 1.0)
-	draw_rect(Rect2(Vector2.ZERO, sz), Color(0.016, 0.020, 0.036, 1.0))
+	if sz.x <= 1.0:
+		return
+	# Warm espresso-plum base (NOT cliché #050810 midnight navy!)
+	var exit_u := smoothstep(2.55, TOTAL_DURATION, _t)
+	var bg_col := Color("#1c1419")
+	if exit_u <= 0.001:
+		draw_rect(Rect2(Vector2.ZERO, sz), bg_col)
+	else:
+		# Stepped pixel-tile wipe opening outward like a sunlit curtain into the living archipelago!
+		var tile := 32.0
+		var cols := int(ceil(sz.x / tile))
+		var rows := int(ceil(sz.y / tile))
+		var ctr := Vector2(cols * 0.5, rows * 0.5)
+		var max_d := ctr.length()
+		for r in range(rows):
+			for c in range(cols):
+				var dn := Vector2(float(c) + 0.5, float(r) + 0.5).distance_to(ctr) / max_d
+				if dn >= exit_u * 1.15 - 0.12:
+					draw_rect(Rect2(float(c) * tile, float(r) * tile, tile, tile), bg_col)
 
-	# Expanding radial warm cosmic glow
-	var glow_p := clampf(_elapsed / 1.1, 0.0, 1.0)
-	var glow_r := lerpf(12.0, 260.0, 1.0 - pow(1.0 - glow_p, 3.0))
-	for ring_i in range(6):
-		var frac := float(ring_i + 1) / 6.0
-		var col := Color(0.95, 0.78, 0.34, (1.0 - frac) * 0.10 * fade_bg * glow_p)
-		draw_circle(center, glow_r * frac, col)
-
-	# Drawing astrolabe brass arcs sweeping open
-	var arc_p := clampf((_elapsed - 0.25) / 1.15, 0.0, 1.0)
-	var arc_ease := 1.0 - pow(1.0 - arc_p, 3.0)
-	var r1 := lerpf(40.0, 215.0, arc_ease)
-	var r2 := lerpf(24.0, 152.0, arc_ease)
-	var rot1 := _elapsed * 0.28
-	var rot2 := -_elapsed * 0.42
-	if arc_ease > 0.01:
-		draw_arc(center, r1, rot1, rot1 + TAU * arc_ease * 0.82, 72, Color(0.86, 0.70, 0.34, 0.55 * fade_bg), 1.6, true)
-		draw_arc(center, r2, rot2, rot2 + TAU * arc_ease * 0.72, 60, Color(0.54, 0.78, 0.98, 0.36 * fade_bg), 1.2, true)
-		# Cardinal ticks on outer ring
-		for k in range(12):
-			var a := rot1 + float(k) * (TAU / 12.0)
-			var p0 := center + Vector2(cos(a), sin(a)) * (r1 - 6.0)
-			var p1 := center + Vector2(cos(a), sin(a)) * (r1 + 5.0)
-			draw_line(p0, p1, Color(0.96, 0.84, 0.48, 0.48 * arc_ease * fade_bg), 1.2, true)
-
-	# Star-dust ignition sparks radiating outward
-	for sp in _sparks:
-		var dt := _elapsed - float(sp["delay"])
-		if dt <= 0.0:
-			continue
-		var dist := dt * float(sp["spd"])
-		var life_a := clampf(1.0 - dt / 2.2, 0.0, 1.0) * fade_bg
-		var pos := center + Vector2(cos(float(sp["ang"])), sin(float(sp["ang"]))) * dist
-		var c: Color = sp["col"]
-		c.a = life_a * 0.85
-		draw_circle(pos, float(sp["size"]), c)
-
-	# Central initial spark flash (0.0 -> 0.9s)
-	if _elapsed < 1.1:
-		var flash := sin(clampf(_elapsed / 1.1, 0.0, 1.0) * PI)
-		draw_circle(center, 6.0 + 18.0 * flash, Color(1.0, 0.96, 0.76, 0.92 * flash))
-		draw_line(center - Vector2(70.0 * flash, 0), center + Vector2(70.0 * flash, 0), Color(1.0, 0.92, 0.62, 0.72 * flash), 2.0, true)
-		draw_line(center - Vector2(0, 42.0 * flash), center + Vector2(0, 42.0 * flash), Color(1.0, 0.92, 0.62, 0.72 * flash), 1.6, true)
+	if exit_u < 0.35:
+		# Rising warm ember pixel sparks around the logo
+		var fade_sp := 1.0 - smoothstep(2.25, 2.65, _t)
+		for sp in _sparks:
+			var lt := _t - float(sp["delay"])
+			if lt <= 0.0:
+				continue
+			var x := float(sp["nx"]) * sz.x
+			var y := (float(sp["ny"]) - lt * float(sp["spd"])) * sz.y
+			var a := clampf(sin(clampf(lt / 1.4, 0.0, 1.0) * PI), 0.0, 1.0) * fade_sp * 0.88
+			var col: Color = sp["col"]
+			col.a = a
+			var pxsz := float(sp["sz"])
+			draw_rect(Rect2(roundf(x), roundf(y), pxsz, pxsz), col)

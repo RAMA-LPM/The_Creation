@@ -31,4 +31,6 @@ art, asset, ui, audio, text, store. Any word works; keep them consistent.
 ## Moves
 - 2027-01-01 · ui · obsidian-and-brass Astral Observatory panels with chamfered corners and gold top rule #observatory-frame · base_theme & MainMenu
 - 2027-01-01 · feel · real-time decaying map shake, weather particles, and floating pixel-shadowed event pops #tactile-world · WorldFxOverlay
-- 2027-01-01 · ui · asymmetric unboxed left-rail menu framing a live orbiting solar vista and Aporla Studio astrolabe splash #observatory-frame · MainMenu & SplashIntroOverlay
+- 2027-01-01 · ui · asymmetric unboxed left-rail menu framing a live orbiting solar vista and Aporla Studio astrolabe splash #observatory-frame · MainMenu & SplashIntroOverlay (superseded)
+- 2027-01-01 · art · 30 deterministic 16x16 4-frame selective-outlined pixel sprite sheets for all 6 races and 24 fauna #sprite-craft · CreatureOverlay & tools/bake_creatures.py
+- 2027-01-01 · ui · full-bleed sunlit live-island Main Menu using WorldMapRenderer, carved pixel-art logos, 9-slice wood/brass plaques, Pixelify Sans (OFL), and stepped pixel-curtain splash wipe #live-world-title · MainMenu & SplashIntroOverlay

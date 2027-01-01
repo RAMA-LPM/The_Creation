@@ -4,57 +4,12 @@
 [ext_resource type="Theme" uid="uid://jen2aog4kgo5" path="res://resources/themes/base_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://scenes/ui/info_popup.tscn" id="3_info_popup"]
 [ext_resource type="PackedScene" path="res://scenes/ui/confirm_popup.tscn" id="4_confirm_popup"]
-[ext_resource type="Shader" path="res://assets/shaders/void_nebula.gdshader" id="5_nebula"]
-[ext_resource type="Script" path="res://scripts/ui/menu_cosmos_backdrop.gd" id="6_cosmos"]
-[ext_resource type="Script" path="res://scripts/ui/splash_intro_overlay.gd" id="7_splash"]
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_menu_nebula"]
-shader = ExtResource("5_nebula")
-shader_parameter/nebula_intensity = 0.56
+[ext_resource type="Script" path="res://scripts/ui/menu_world_backdrop.gd" id="5_world_bg"]
+[ext_resource type="Script" path="res://scripts/ui/splash_intro_overlay.gd" id="6_splash"]
+[ext_resource type="Texture2D" path="res://assets/ui/title_logo.png" id="7_logo"]
+[ext_resource type="FontFile" path="res://assets/fonts/PixelifySans.ttf" id="8_font"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_menu"]
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_nav_normal"]
-content_margin_left = 16.0
-content_margin_top = 10.0
-content_margin_right = 18.0
-content_margin_bottom = 10.0
-bg_color = Color(0.036, 0.048, 0.084, 0.34)
-border_width_left = 2
-border_color = Color(0.46, 0.52, 0.66, 0.42)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_nav_hover"]
-content_margin_left = 22.0
-content_margin_top = 10.0
-content_margin_right = 18.0
-content_margin_bottom = 10.0
-bg_color = Color(0.14, 0.17, 0.25, 0.72)
-border_width_left = 4
-border_color = Color(0.95, 0.80, 0.40, 0.96)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_nav_cta"]
-content_margin_left = 18.0
-content_margin_top = 12.0
-content_margin_right = 20.0
-content_margin_bottom = 12.0
-bg_color = Color(0.32, 0.23, 0.08, 0.88)
-border_width_left = 4
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.96, 0.82, 0.42, 0.98)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_nav_cta_hover"]
-content_margin_left = 24.0
-content_margin_top = 12.0
-content_margin_right = 20.0
-content_margin_bottom = 12.0
-bg_color = Color(0.44, 0.32, 0.10, 0.96)
-border_width_left = 5
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(1, 0.90, 0.56, 1)
 
 [node name="MainMenu" type="Control" unique_id=1114740408]
 layout_mode = 3
@@ -66,8 +21,27 @@ grow_vertical = 2
 theme = ExtResource("2_theme")
 script = ExtResource("1_script")
 
-[node name="Background" type="ColorRect" parent="." unique_id=117493124]
-material = SubResource("ShaderMaterial_menu_nebula")
+[node name="MenuWorldBackdrop" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("5_world_bg")
+
+[node name="SoftTint" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.08, 0.14, 0.16, 0.14)
+
+[node name="CenterAnchor" type="CenterContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -76,126 +50,105 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="MenuCosmosBackdrop" type="Control" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-script = ExtResource("6_cosmos")
-
-[node name="LeftAnchor" type="MarginContainer" parent="." unique_id=1617814137]
-layout_mode = 1
-anchors_preset = 9
-anchor_bottom = 1.0
-offset_right = 460.0
-grow_vertical = 2
-theme_override_constants/margin_left = 68
-theme_override_constants/margin_top = 92
-theme_override_constants/margin_right = 20
-theme_override_constants/margin_bottom = 72
-
-[node name="MenuPanel" type="PanelContainer" parent="LeftAnchor" unique_id=846428224]
-custom_minimum_size = Vector2(360, 0)
+[node name="MenuPanel" type="PanelContainer" parent="CenterAnchor"]
 layout_mode = 2
-size_flags_vertical = 4
 theme_override_styles/panel = SubResource("StyleBoxEmpty_menu")
 
-[node name="VBoxContainer" type="VBoxContainer" parent="LeftAnchor/MenuPanel" unique_id=1753298971]
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterAnchor/MenuPanel"]
 layout_mode = 2
-theme_override_constants/separation = 18
+alignment = 1
+theme_override_constants/separation = 22
 
-[node name="HeaderBox" type="VBoxContainer" parent="LeftAnchor/MenuPanel/VBoxContainer" unique_id=1777799319]
+[node name="HeaderBox" type="VBoxContainer" parent="CenterAnchor/MenuPanel/VBoxContainer"]
 layout_mode = 2
-theme_override_constants/separation = 6
+alignment = 1
 
-[node name="StudioLabel" type="Label" parent="LeftAnchor/MenuPanel/VBoxContainer/HeaderBox"]
+[node name="TitleLogo" type="TextureRect" parent="CenterAnchor/MenuPanel/VBoxContainer/HeaderBox"]
+texture_filter = 1
+custom_minimum_size = Vector2(378, 182)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.92, 0.78, 0.42, 0.92)
-theme_override_font_sizes/font_size = 11
-text = "APORLA STUDIO"
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("7_logo")
+expand_mode = 1
+stretch_mode = 5
 
-[node name="TitleLabel" type="Label" parent="LeftAnchor/MenuPanel/VBoxContainer/HeaderBox" unique_id=1293262418]
+[node name="ButtonList" type="VBoxContainer" parent="CenterAnchor/MenuPanel/VBoxContainer"]
+custom_minimum_size = Vector2(360, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.99, 0.92, 0.66, 1)
-theme_override_colors/font_shadow_color = Color(0.01, 0.02, 0.05, 0.95)
+size_flags_horizontal = 4
+theme_override_constants/separation = 10
+
+[node name="NewGameButton" type="Button" parent="CenterAnchor/MenuPanel/VBoxContainer/ButtonList"]
+texture_filter = 1
+custom_minimum_size = Vector2(280, 56)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_fonts/font = ExtResource("8_font")
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(1, 0.98, 0.88, 1)
+theme_override_colors/font_outline_color = Color(0.24, 0.11, 0.04, 1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_shadow_color = Color(0.18, 0.08, 0.04, 0.95)
 theme_override_constants/shadow_offset_x = 0
-theme_override_constants/shadow_offset_y = 3
-theme_override_font_sizes/font_size = 50
-text = "THE CREATION"
+theme_override_constants/shadow_offset_y = 2
+text = "New World"
 
-[node name="TitleRule" type="ColorRect" parent="LeftAnchor/MenuPanel/VBoxContainer/HeaderBox"]
-custom_minimum_size = Vector2(220, 2)
+[node name="ContinueButton" type="Button" parent="CenterAnchor/MenuPanel/VBoxContainer/ButtonList"]
+texture_filter = 1
+custom_minimum_size = Vector2(240, 46)
 layout_mode = 2
-size_flags_horizontal = 0
-color = Color(0.92, 0.76, 0.36, 0.92)
-
-[node name="SubtitleLabel" type="Label" parent="LeftAnchor/MenuPanel/VBoxContainer/HeaderBox" unique_id=226413102]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.72, 0.82, 0.96, 0.9)
-theme_override_font_sizes/font_size = 13
-text = "World & Civilization Sandbox"
-
-[node name="SpacerTop" type="Control" parent="LeftAnchor/MenuPanel/VBoxContainer"]
-custom_minimum_size = Vector2(0, 10)
-layout_mode = 2
-
-[node name="ButtonList" type="VBoxContainer" parent="LeftAnchor/MenuPanel/VBoxContainer" unique_id=893376425]
-custom_minimum_size = Vector2(276, 0)
-layout_mode = 2
-size_flags_horizontal = 0
-theme_override_constants/separation = 8
-
-[node name="NewGameButton" type="Button" parent="LeftAnchor/MenuPanel/VBoxContainer/ButtonList" unique_id=946708444]
-custom_minimum_size = Vector2(276, 48)
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.96, 0.82, 1)
-theme_override_font_sizes/font_size = 17
-theme_override_styles/normal = SubResource("StyleBoxFlat_nav_cta")
-theme_override_styles/hover = SubResource("StyleBoxFlat_nav_cta_hover")
-theme_override_styles/focus = SubResource("StyleBoxFlat_nav_cta_hover")
-text = "New Game"
-alignment = 0
-
-[node name="ContinueButton" type="Button" parent="LeftAnchor/MenuPanel/VBoxContainer/ButtonList" unique_id=1348888366]
-custom_minimum_size = Vector2(276, 42)
-layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_nav_normal")
-theme_override_styles/hover = SubResource("StyleBoxFlat_nav_hover")
-theme_override_styles/focus = SubResource("StyleBoxFlat_nav_hover")
+size_flags_horizontal = 4
+theme_override_fonts/font = ExtResource("8_font")
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.96, 0.91, 0.78, 1)
+theme_override_colors/font_shadow_color = Color(0.12, 0.07, 0.05, 0.95)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 2
 text = "Continue"
-alignment = 0
 
-[node name="SettingsButton" type="Button" parent="LeftAnchor/MenuPanel/VBoxContainer/ButtonList" unique_id=302866905]
-custom_minimum_size = Vector2(276, 42)
+[node name="SecondaryRow" type="HBoxContainer" parent="CenterAnchor/MenuPanel/VBoxContainer/ButtonList"]
 layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_nav_normal")
-theme_override_styles/hover = SubResource("StyleBoxFlat_nav_hover")
-theme_override_styles/focus = SubResource("StyleBoxFlat_nav_hover")
+alignment = 1
+theme_override_constants/separation = 10
+
+[node name="SettingsButton" type="Button" parent="CenterAnchor/MenuPanel/VBoxContainer/ButtonList/SecondaryRow"]
+texture_filter = 1
+custom_minimum_size = Vector2(114, 42)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("8_font")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.94, 0.88, 0.76, 1)
+theme_override_colors/font_shadow_color = Color(0.12, 0.07, 0.05, 0.95)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 2
 text = "Settings"
-alignment = 0
 
-[node name="CreditsButton" type="Button" parent="LeftAnchor/MenuPanel/VBoxContainer/ButtonList" unique_id=1572112729]
-custom_minimum_size = Vector2(276, 42)
+[node name="CreditsButton" type="Button" parent="CenterAnchor/MenuPanel/VBoxContainer/ButtonList/SecondaryRow"]
+texture_filter = 1
+custom_minimum_size = Vector2(114, 42)
 layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_nav_normal")
-theme_override_styles/hover = SubResource("StyleBoxFlat_nav_hover")
-theme_override_styles/focus = SubResource("StyleBoxFlat_nav_hover")
+theme_override_fonts/font = ExtResource("8_font")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.94, 0.88, 0.76, 1)
+theme_override_colors/font_shadow_color = Color(0.12, 0.07, 0.05, 0.95)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 2
 text = "Credits"
-alignment = 0
 
-[node name="ExitButton" type="Button" parent="LeftAnchor/MenuPanel/VBoxContainer/ButtonList" unique_id=312941604]
-custom_minimum_size = Vector2(276, 42)
+[node name="ExitButton" type="Button" parent="CenterAnchor/MenuPanel/VBoxContainer/ButtonList/SecondaryRow"]
+texture_filter = 1
+custom_minimum_size = Vector2(98, 42)
 layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_nav_normal")
-theme_override_styles/hover = SubResource("StyleBoxFlat_nav_hover")
-theme_override_styles/focus = SubResource("StyleBoxFlat_nav_hover")
-text = "Exit"
-alignment = 0
+theme_override_fonts/font = ExtResource("8_font")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.98, 0.88, 0.80, 1)
+theme_override_colors/font_shadow_color = Color(0.14, 0.05, 0.06, 0.95)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 2
+text = "Quit"
 
-[node name="SafeMargin" type="MarginContainer" parent="." unique_id=1825914964]
+[node name="SafeMargin" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -203,32 +156,40 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 28
-theme_override_constants/margin_top = 16
-theme_override_constants/margin_right = 28
-theme_override_constants/margin_bottom = 18
+theme_override_constants/margin_left = 26
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 26
+theme_override_constants/margin_bottom = 16
 
-[node name="Footer" type="HBoxContainer" parent="SafeMargin" unique_id=1395492475]
+[node name="Footer" type="HBoxContainer" parent="SafeMargin"]
 layout_mode = 2
 size_flags_vertical = 8
 mouse_filter = 2
 
-[node name="HintLabel" type="Label" parent="SafeMargin/Footer" unique_id=278664957]
+[node name="HintLabel" type="Label" parent="SafeMargin/Footer"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.74, 0.84, 0.82)
-theme_override_font_sizes/font_size = 12
-text = "F11: Fullscreen"
+theme_override_fonts/font = ExtResource("8_font")
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.97, 0.93, 0.82, 0.92)
+theme_override_colors/font_shadow_color = Color(0.08, 0.10, 0.12, 0.95)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 2
+text = "F11 Fullscreen"
 
-[node name="Spacer" type="Control" parent="SafeMargin/Footer" unique_id=1310111703]
+[node name="Spacer" type="Control" parent="SafeMargin/Footer"]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="VersionLabel" type="Label" parent="SafeMargin/Footer" unique_id=666146659]
+[node name="VersionLabel" type="Label" parent="SafeMargin/Footer"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.72, 0.44, 0.9)
-theme_override_font_sizes/font_size = 12
-text = "v0.8.0"
+theme_override_fonts/font = ExtResource("8_font")
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.98, 0.90, 0.66, 0.96)
+theme_override_colors/font_shadow_color = Color(0.08, 0.10, 0.12, 0.95)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 2
+text = "v0.8.0  Aporla Studio"
 horizontal_alignment = 2
 
 [node name="InfoPopup" parent="." unique_id=126557353 instance=ExtResource("3_info_popup")]
@@ -247,4 +208,4 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("7_splash")
+script = ExtResource("6_splash")
