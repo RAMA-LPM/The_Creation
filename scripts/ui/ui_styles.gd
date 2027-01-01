@@ -157,9 +157,10 @@ static func animate_popup_in(ctrl: Control) -> void:
 	var inner_panel := ctrl.find_child("PanelContainer", true, false) as Control
 	if inner_panel != null:
 		target = inner_panel
-	var old_tw: Variant = target.get_meta(&"pop_tween", null)
-	if old_tw is Tween and (old_tw as Tween).is_valid():
-		(old_tw as Tween).kill()
+	if target.has_meta(&"pop_tween"):
+		var old_tw: Variant = target.get_meta(&"pop_tween")
+		if old_tw is Tween and (old_tw as Tween).is_valid():
+			(old_tw as Tween).kill()
 	target.pivot_offset = target.size * 0.5 if target.size.x > 1.0 else Vector2(220.0, 180.0)
 	target.scale = Vector2(0.93, 0.93)
 	ctrl.modulate.a = 0.0
@@ -170,9 +171,10 @@ static func animate_popup_in(ctrl: Control) -> void:
 
 
 static func _replace_scale_tween(ctrl: Control, target_scale: Vector2, dur: float, trans: Tween.TransitionType, ease_t: Tween.EaseType) -> void:
-	var old_tw: Variant = ctrl.get_meta(&"scale_tween", null)
-	if old_tw is Tween and (old_tw as Tween).is_valid():
-		(old_tw as Tween).kill()
+	if ctrl.has_meta(&"scale_tween"):
+		var old_tw: Variant = ctrl.get_meta(&"scale_tween")
+		if old_tw is Tween and (old_tw as Tween).is_valid():
+			(old_tw as Tween).kill()
 	var tw := ctrl.create_tween()
 	tw.tween_property(ctrl, "scale", target_scale, dur).set_trans(trans).set_ease(ease_t)
 	ctrl.set_meta(&"scale_tween", tw)

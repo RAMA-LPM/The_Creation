@@ -232,6 +232,10 @@ func display_world(data: WorldData) -> void:
 	ambient_overlay.bind_world(data)
 	fx_overlay.bind_world(data)
 	_last_seen_eras.clear()
+	if _era_banner_tween != null and _era_banner_tween.is_valid():
+		_era_banner_tween.kill()
+	if _era_banner != null:
+		_era_banner.visible = false
 	for c in data.civilizations:
 		if c != null:
 			_last_seen_eras[c.civ_id] = c.era
