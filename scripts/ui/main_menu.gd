@@ -97,11 +97,11 @@ func _on_credits_pressed() -> void:
 		+ "Version %s\n\n"
 		+ "Genre: God Game, Civilization Simulation, Sandbox\n"
 		+ "Engine: Godot 4.8 (GDScript, GL Compatibility)\n\n"
-		+ "Design & Development:\n"
-		+ "Primordial Void Project Team\n\n"
-		+ "Build Stage:\n"
+		+ "Developer:\n"
+		+ "RAMA-LPM\n\n"
+		+ "Build:\n"
 		+ "%s\n"
-		+ "Includes 7-Era Kingdoms, 6 Paths, 5 Hybrids, Multi-World Portals, Save/Load, & Procedural Audio."
+		+ "Godot 4.8 • JSON Saves • Procedural Audio"
 	) % [GameManager.GAME_TITLE, GameManager.GAME_VERSION, GameManager.CURRENT_LAYER_LABEL]
 	info_popup.show_info("Credits", credits_text)
 

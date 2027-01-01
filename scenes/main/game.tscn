@@ -24,25 +24,25 @@ content_margin_left = 20.0
 content_margin_top = 10.0
 content_margin_right = 20.0
 content_margin_bottom = 10.0
-bg_color = Color(0.055, 0.072, 0.12, 0.92)
-border_width_bottom = 1
-border_color = Color(0.25, 0.35, 0.54, 0.85)
+bg_color = Color(0.044, 0.054, 0.088, 0.95)
+border_width_bottom = 2
+border_color = Color(0.68, 0.56, 0.32, 0.85)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cam_bar"]
 content_margin_left = 12.0
 content_margin_top = 6.0
 content_margin_right = 12.0
 content_margin_bottom = 6.0
-bg_color = Color(0.055, 0.072, 0.12, 0.9)
+bg_color = Color(0.044, 0.054, 0.088, 0.94)
 border_width_left = 1
-border_width_top = 1
+border_width_top = 2
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.25, 0.36, 0.56, 0.84)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
+border_color = Color(0.64, 0.52, 0.3, 0.82)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
 
 [node name="GameScene" type="Control"]
 layout_mode = 3
@@ -77,9 +77,9 @@ theme_override_constants/separation = 12
 
 [node name="SceneTitleLabel" type="Label" parent="HUDLayer/TopBar/HBoxContainer"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.88, 0.94, 1, 1)
+theme_override_colors/font_color = Color(0.96, 0.88, 0.6, 1)
 theme_override_font_sizes/font_size = 18
-text = "Primordial: The Void Architect"
+text = "The Creation"
 vertical_alignment = 1
 
 [node name="ViewBadgeLabel" type="Label" parent="HUDLayer/TopBar/HBoxContainer"]

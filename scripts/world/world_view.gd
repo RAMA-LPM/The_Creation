@@ -553,17 +553,18 @@ func _make_rail_btn(label_txt: String, swatch_col: Color, tip: String, has_swatc
 	btn.clip_text = false
 
 	var sb_normal := StyleBoxFlat.new()
-	sb_normal.bg_color = Color(0.11, 0.14, 0.22, 1.0)
-	sb_normal.border_color = Color(0.28, 0.38, 0.56, 0.9)
+	sb_normal.bg_color = Color(0.095, 0.12, 0.185, 1.0)
+	sb_normal.border_color = Color(0.34, 0.40, 0.52, 0.9)
 	sb_normal.set_border_width_all(1)
-	sb_normal.set_corner_radius_all(4)
+	sb_normal.set_corner_radius_all(2)
 	sb_normal.set_content_margin_all(2.0)
 
 	var sb_active := StyleBoxFlat.new()
-	sb_active.bg_color = Color(0.20, 0.32, 0.48, 1.0)
-	sb_active.border_color = Color(0.96, 0.84, 0.44, 1.0)
+	sb_active.bg_color = Color(0.22, 0.19, 0.11, 1.0)
+	sb_active.border_color = Color(0.95, 0.80, 0.42, 1.0)
 	sb_active.set_border_width_all(1)
-	sb_active.set_corner_radius_all(4)
+	sb_active.border_width_top = 2
+	sb_active.set_corner_radius_all(2)
 	sb_active.set_content_margin_all(2.0)
 
 	btn.add_theme_stylebox_override("normal", sb_normal)

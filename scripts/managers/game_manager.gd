@@ -2,9 +2,9 @@ extends Node
 
 ## Holds global application metadata and high-level game entry actions.
 
-const GAME_TITLE := "Primordial: The Void Architect"
+const GAME_TITLE := "The Creation"
 const GAME_VERSION := "0.8.0"
-const CURRENT_LAYER_LABEL := "Layer 11 — Beta (Save & Polish)"
+const CURRENT_LAYER_LABEL := "Beta • Save & Audio"
 const SAVE_DIR := "user://saves"
 const MIN_WINDOW_SIZE := Vector2i(960, 540)
 

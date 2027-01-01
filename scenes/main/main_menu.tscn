@@ -127,14 +127,7 @@ theme_override_constants/separation = 16
 
 [node name="HeaderBox" type="VBoxContainer" parent="CenterContainer/MenuPanel/VBoxContainer" unique_id=1777799319]
 layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="EyebrowLabel" type="Label" parent="CenterContainer/MenuPanel/VBoxContainer/HeaderBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.80, 0.96, 0.78)
-theme_override_font_sizes/font_size = 11
-text = "✦  COSMIC SANDBOX  ✦"
-horizontal_alignment = 1
+theme_override_constants/separation = 6
 
 [node name="TitleLabel" type="Label" parent="CenterContainer/MenuPanel/VBoxContainer/HeaderBox" unique_id=1293262418]
 layout_mode = 2
@@ -142,14 +135,14 @@ theme_override_colors/font_color = Color(0.98, 0.90, 0.62, 1)
 theme_override_colors/font_shadow_color = Color(0.02, 0.03, 0.06, 0.9)
 theme_override_constants/shadow_offset_y = 2
 theme_override_font_sizes/font_size = 34
-text = "PRIMORDIAL"
+text = "THE CREATION"
 horizontal_alignment = 1
 
 [node name="SubtitleLabel" type="Label" parent="CenterContainer/MenuPanel/VBoxContainer/HeaderBox" unique_id=226413102]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.70, 0.82, 0.96, 0.95)
-theme_override_font_sizes/font_size = 13
-text = "THE VOID ARCHITECT"
+theme_override_colors/font_color = Color(0.68, 0.78, 0.92, 0.9)
+theme_override_font_sizes/font_size = 12
+text = "WORLD & CIVILIZATION SANDBOX"
 horizontal_alignment = 1
 
 [node name="Divider" type="HSeparator" parent="CenterContainer/MenuPanel/VBoxContainer" unique_id=1842648870]
@@ -166,7 +159,7 @@ theme_override_colors/font_color = Color(1, 0.95, 0.78, 1)
 theme_override_styles/normal = SubResource("StyleBoxFlat_cta")
 theme_override_styles/hover = SubResource("StyleBoxFlat_cta_hover")
 theme_override_styles/focus = SubResource("StyleBoxFlat_cta_hover")
-text = "Begin Creation"
+text = "New Game"
 
 [node name="ContinueButton" type="Button" parent="CenterContainer/MenuPanel/VBoxContainer/ButtonList" unique_id=1348888366]
 custom_minimum_size = Vector2(0, 42)
@@ -210,7 +203,7 @@ mouse_filter = 2
 layout_mode = 2
 theme_override_colors/font_color = Color(0.68, 0.74, 0.84, 0.88)
 theme_override_font_sizes/font_size = 12
-text = "F11: Fullscreen  •  Shape Worlds • Guide Eras • Link Realms"
+text = "F11: Fullscreen"
 
 [node name="Spacer" type="Control" parent="SafeMargin/Footer" unique_id=1310111703]
 layout_mode = 2
