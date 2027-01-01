@@ -3,8 +3,8 @@ extends Node
 ## Holds global application metadata and high-level game entry actions.
 
 const GAME_TITLE := "The Creation"
-const GAME_VERSION := "0.8.0"
-const CURRENT_LAYER_LABEL := "Beta • Save & Audio"
+const GAME_VERSION := "1.0.0"
+const CURRENT_LAYER_LABEL := "Public Release"
 const SAVE_DIR := "user://saves"
 const MIN_WINDOW_SIZE := Vector2i(960, 540)
 
@@ -14,6 +14,7 @@ var intro_played: bool = false
 
 
 func _ready() -> void:
+	print("%s v%s started." % [GAME_TITLE, GAME_VERSION])
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_min_size(MIN_WINDOW_SIZE)
 
