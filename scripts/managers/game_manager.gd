@@ -10,6 +10,7 @@ const MIN_WINDOW_SIZE := Vector2i(960, 540)
 
 ## When >= 0, GameScene automatically loads this slot upon entering (used by MainMenu Continue).
 var pending_load_slot: int = -1
+var intro_played: bool = false
 
 
 func _ready() -> void:

@@ -7,9 +7,9 @@ class_name WorldMapData
 
 const MAP_W := 224
 const MAP_H := 136
-const CELL_PX := 2
-const ART_W := MAP_W * CELL_PX  # 448
-const ART_H := MAP_H * CELL_PX  # 272
+const CELL_PX := 4
+const ART_W := MAP_W * CELL_PX  # 896
+const ART_H := MAP_H * CELL_PX  # 544
 
 enum Terrain {
 	DEEP_OCEAN = 0,

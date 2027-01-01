@@ -36,24 +36,22 @@ func bind_world(data: WorldData) -> void:
 
 	_rng.seed = data.surface_seed + 919
 
-	# 1. Soft drifting cloud shadows (always present for spatial depth)
 	for i in range(5):
 		_clouds.append({
-			"pos": Vector2(_rng.randf_range(0.0, ART_W), _rng.randf_range(16.0, ART_H - 16.0)),
-			"w": _rng.randf_range(38.0, 68.0),
-			"h": _rng.randf_range(16.0, 26.0),
-			"speed": _rng.randf_range(4.2, 8.8),
+			"pos": Vector2(_rng.randf_range(0.0, ART_W), _rng.randf_range(32.0, ART_H - 32.0)),
+			"w": _rng.randf_range(76.0, 136.0),
+			"h": _rng.randf_range(32.0, 52.0),
+			"speed": _rng.randf_range(8.4, 17.6),
 			"alpha": _rng.randf_range(0.075, 0.115),
 		})
 
-	# 2. Small ambient bird flocks (skip frozen barren? keep 2 soft white gulls there!)
 	var flock_count := 3 if data.environment_type == "Frozen Land" else 5
 	for i in range(flock_count):
 		var start_x := _rng.randf_range(0.0, ART_W)
-		var start_y := _rng.randf_range(18.0, ART_H - 22.0)
+		var start_y := _rng.randf_range(36.0, ART_H - 44.0)
 		_birds.append({
 			"pos": Vector2(start_x, start_y),
-			"vx": _rng.randf_range(10.0, 17.0),
+			"vx": _rng.randf_range(20.0, 34.0),
 			"bob_phase": _rng.randf_range(0.0, TAU),
 			"flap_spd": _rng.randf_range(6.5, 9.5),
 			"count": _rng.randi_range(2, 4),
@@ -164,10 +162,10 @@ func _draw() -> void:
 		var cnt := int(b["count"])
 		var flap := 1.0 if sin(_t * float(b["flap_spd"]) + float(b["bob_phase"])) > 0.0 else -0.5
 		for k in range(cnt):
-			var ox := bp.x - float(k) * 5.0
-			var oy := bp.y + float((k % 2) * 3 - 1)
-			draw_line(Vector2(ox - 2.0, oy - flap), Vector2(ox, oy + 0.5), bird_col, 1.0, false)
-			draw_line(Vector2(ox, oy + 0.5), Vector2(ox + 2.0, oy - flap), bird_col, 1.0, false)
+			var ox := bp.x - float(k) * 9.0
+			var oy := bp.y + float((k % 2) * 5 - 2)
+			draw_line(Vector2(ox - 3.5, oy - flap * 1.8), Vector2(ox, oy + 1.0), bird_col, 1.5, false)
+			draw_line(Vector2(ox, oy + 1.0), Vector2(ox + 3.5, oy - flap * 1.8), bird_col, 1.5, false)
 
 
 func _biome_mote_color(env_name: String) -> Color:

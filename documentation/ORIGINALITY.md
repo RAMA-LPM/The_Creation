@@ -31,3 +31,4 @@ art, asset, ui, audio, text, store. Any word works; keep them consistent.
 ## Moves
 - 2027-01-01 · ui · obsidian-and-brass Astral Observatory panels with chamfered corners and gold top rule #observatory-frame · base_theme & MainMenu
 - 2027-01-01 · feel · real-time decaying map shake, weather particles, and floating pixel-shadowed event pops #tactile-world · WorldFxOverlay
+- 2027-01-01 · ui · asymmetric unboxed left-rail menu framing a live orbiting solar vista and Aporla Studio astrolabe splash #observatory-frame · MainMenu & SplashIntroOverlay

@@ -150,7 +150,11 @@ func _draw() -> void:
 			continue
 		for s_i in range(civ.settlements.size()):
 			var cell := civ.settlements[s_i]
-			_draw_ruin(cell.x * WorldMapData.CELL_PX, cell.y * WorldMapData.CELL_PX, s_i == 0, civ.era)
+			var rpx := float(cell.x * WorldMapData.CELL_PX)
+			var rpy := float(cell.y * WorldMapData.CELL_PX)
+			draw_set_transform(Vector2(rpx, rpy), 0.0, Vector2(1.8, 1.8))
+			_draw_ruin(0, 0, s_i == 0, civ.era)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	# 6. Active 7-Era pixel-art capitals, settlements, Layer 9 auras, drones/starships & Era pip crests
 	var pulse := int(sin(_anim_t * 4.5) > 0.0)
@@ -160,15 +164,18 @@ func _draw() -> void:
 			continue
 		for s_i in range(1, civ.settlements.size()):
 			var sc := civ.settlements[s_i]
-			_draw_minor_settlement(sc.x * WorldMapData.CELL_PX, sc.y * WorldMapData.CELL_PX, civ.era, civ.banner_color, pulse)
+			draw_set_transform(Vector2(sc.x * WorldMapData.CELL_PX, sc.y * WorldMapData.CELL_PX), 0.0, Vector2(1.8, 1.8))
+			_draw_minor_settlement(0, 0, civ.era, civ.banner_color, pulse)
 		var c_px := civ.capital_cell.x * WorldMapData.CELL_PX
 		var c_py := civ.capital_cell.y * WorldMapData.CELL_PX
-		_draw_era_capital(c_px, c_py, civ.era, civ.banner_color, pulse, beat)
-		_draw_era_pip_crest(c_px, c_py, civ.era, civ.banner_color)
+		draw_set_transform(Vector2(c_px, c_py), 0.0, Vector2(1.9, 1.9))
+		_draw_era_capital(0, 0, civ.era, civ.banner_color, pulse, beat)
+		_draw_era_pip_crest(0, 0, civ.era, civ.banner_color)
 		if civ.era >= 6:
-			_draw_orbital_craft(c_px, c_py, civ.era, civ.banner_color)
+			_draw_orbital_craft(0, 0, civ.era, civ.banner_color)
 		if not civ.civ_path.is_empty():
-			_draw_path_aura(c_px, c_py, civ.civ_path, civ.is_hybrid, pulse)
+			_draw_path_aura(0, 0, civ.civ_path, civ.is_hybrid, pulse)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_era_road(pa: Vector2, pb: Vector2, era: int, col: Color) -> void:

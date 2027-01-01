@@ -51,7 +51,7 @@ func spawn_bless_ring(cell: Vector2i, col: Color) -> void:
 	_rings.append({
 		"pos": pos,
 		"radius": 2.5,
-		"max_radius": 28.0,
+		"max_radius": 52.0,
 		"life": 0.90,
 		"max_life": 0.90,
 		"color": col,
@@ -203,16 +203,16 @@ func _run_social_interactions() -> void:
 		for pr in preds:
 			var pp: Vector2 = pr["pos"]
 			var d := hp.distance_to(pp)
-			if d < 24.0 and d > 0.1:
+			if d < 44.0 and d > 0.1:
 				var away := (hp - pp) / d
-				var flee_tgt := hp + away * 18.0
+				var flee_tgt := hp + away * 34.0
 				var fc := Vector2i(clampi(int(flee_tgt.x / WorldMapData.CELL_PX), 2, WorldMapData.MAP_W - 3), clampi(int(flee_tgt.y / WorldMapData.CELL_PX), 3, WorldMapData.MAP_H - 3))
 				if _is_cell_walkable(fc.x, fc.y, String(ag["preferred_env"]) == "Ocean"):
 					ag["target"] = Vector2((float(fc.x) + 0.5) * WorldMapData.CELL_PX, (float(fc.y) + 0.5) * WorldMapData.CELL_PX)
 					ag["wait"] = 1.1
 				ag["emote"] = "flee"
 				ag["emote_timer"] = 1.2
-				if d < 9.0 and _clash_cooldown <= 0.0:
+				if d < 16.0 and _clash_cooldown <= 0.0:
 					_clash_cooldown = 0.9
 					_push_clash_spark(hp.lerp(pp, 0.5), Color("#ff8838"))
 					pr["emote"] = "fight"
@@ -415,7 +415,7 @@ func _spawn_agent_for(sp: SpeciesData) -> void:
 		"color": sp.color,
 		"pos": pos,
 		"target": pos,
-		"speed": _rng.randf_range(5.5, 10.5),
+		"speed": _rng.randf_range(11.0, 19.5),
 		"wait": _rng.randf_range(0.1, 1.2),
 		"phase": 0.0,
 		"idle_t": _rng.randf_range(0.0, TAU),

@@ -202,12 +202,12 @@ func _write_terrain_and_foam(map: WorldMapData, cell_rect: Rect2i) -> void:
 				c_tl = _darken_for_cliff_shadow(t)
 				c_tr = _darken_for_cliff_shadow(t)
 
-			_put_px(_terrain_bytes, ax, ay, c_tl)
-			_put_px(_terrain_bytes, ax + 1, ay, c_tr)
-			_put_px(_terrain_bytes, ax, ay + 1, c_bl)
-			_put_px(_terrain_bytes, ax + 1, ay + 1, c_br)
+			_put_subcell(_terrain_bytes, ax, ay, c_tl)
+			_put_subcell(_terrain_bytes, ax + 2, ay, c_tr)
+			_put_subcell(_terrain_bytes, ax, ay + 2, c_bl)
+			_put_subcell(_terrain_bytes, ax + 2, ay + 2, c_br)
 
-			# Animated 2-frame coastal surf foam hugging land/sand/ice edges
+			# Animated 2-frame coastal surf foam hugging land/sand/ice edges (2x2 crisp art sub-pixels)
 			if WorldMapData.is_water(t):
 				var touch_n := not WorldMapData.is_water(t_n)
 				var touch_s := not WorldMapData.is_water(t_s)
@@ -216,29 +216,28 @@ func _write_terrain_and_foam(map: WorldMapData, cell_rect: Rect2i) -> void:
 				if touch_n or touch_s or touch_w or touch_e:
 					var fhash := _fast_hash(cx, cy, map.map_seed)
 					if touch_n:
-						_put_px(_foam_bytes_a, ax, ay, C_SURF_FOAM if fhash % 3 != 0 else C_COAST_CYAN)
+						_put_subcell(_foam_bytes_a, ax, ay, C_SURF_FOAM if fhash % 3 != 0 else C_COAST_CYAN)
 						if fhash % 2 == 0:
-							_put_px(_foam_bytes_a, ax + 1, ay, C_COAST_CYAN)
-						_put_px(_foam_bytes_b, ax + 1, ay, C_SURF_FOAM if fhash % 3 != 1 else C_COAST_CYAN)
+							_put_subcell(_foam_bytes_a, ax + 2, ay, C_COAST_CYAN)
+						_put_subcell(_foam_bytes_b, ax + 2, ay, C_SURF_FOAM if fhash % 3 != 1 else C_COAST_CYAN)
 					if touch_s:
-						_put_px(_foam_bytes_a, ax + 1, ay + 1, C_SURF_FOAM if fhash % 3 != 0 else C_COAST_CYAN)
+						_put_subcell(_foam_bytes_a, ax + 2, ay + 2, C_SURF_FOAM if fhash % 3 != 0 else C_COAST_CYAN)
 						if fhash % 2 == 0:
-							_put_px(_foam_bytes_b, ax, ay + 1, C_COAST_CYAN)
+							_put_subcell(_foam_bytes_b, ax, ay + 2, C_COAST_CYAN)
 					if touch_w:
-						_put_px(_foam_bytes_a, ax, ay + 1, C_COAST_CYAN if fhash % 3 == 0 else C_SURF_FOAM)
-						_put_px(_foam_bytes_b, ax, ay, C_COAST_CYAN)
+						_put_subcell(_foam_bytes_a, ax, ay + 2, C_COAST_CYAN if fhash % 3 == 0 else C_SURF_FOAM)
+						_put_subcell(_foam_bytes_b, ax, ay, C_COAST_CYAN)
 					if touch_e:
-						_put_px(_foam_bytes_a, ax + 1, ay, C_COAST_CYAN if fhash % 3 == 0 else C_SURF_FOAM)
-						_put_px(_foam_bytes_b, ax + 1, ay + 1, C_COAST_CYAN)
+						_put_subcell(_foam_bytes_a, ax + 2, ay, C_COAST_CYAN if fhash % 3 == 0 else C_SURF_FOAM)
+						_put_subcell(_foam_bytes_b, ax + 2, ay + 2, C_COAST_CYAN)
 				elif t == WorldMapData.Terrain.DEEP_OCEAN or t == WorldMapData.Terrain.CLOSE_OCEAN:
-					# Sparse serene ocean shimmer streaks (2px wide, zero speckle)
 					var wh := _fast_hash(cx, cy, map.map_seed + 91)
 					if wh % 103 == 0 and cx + 1 < W:
-						_put_px(_foam_bytes_a, ax, ay, C_COAST_CYAN)
-						_put_px(_foam_bytes_a, ax + 1, ay, C_COAST_CYAN)
+						_put_subcell(_foam_bytes_a, ax, ay, C_COAST_CYAN)
+						_put_subcell(_foam_bytes_a, ax + 2, ay, C_COAST_CYAN)
 					elif wh % 103 == 51 and cx + 1 < W:
-						_put_px(_foam_bytes_b, ax, ay + 1, C_COAST_CYAN)
-						_put_px(_foam_bytes_b, ax + 1, ay + 1, C_COAST_CYAN)
+						_put_subcell(_foam_bytes_b, ax, ay + 2, C_COAST_CYAN)
+						_put_subcell(_foam_bytes_b, ax + 2, ay + 2, C_COAST_CYAN)
 
 
 func _can_bevel_over(self_t: int, neighbor_t: int) -> bool:
@@ -387,121 +386,9 @@ func _write_props(map: WorldMapData, cell_rect: Rect2i) -> void:
 			var jh := _fast_hash(cx, cy, map.map_seed + 411)
 			var jx := (jh % 3) - 1
 			var jy := ((jh >> 2) % 2)
-			var foot_x := cx * CELL_PX + 1 + jx
-			var foot_y := cy * CELL_PX + 1 + jy
+			var foot_x := cx * CELL_PX + 2 + jx
+			var foot_y := cy * CELL_PX + 2 + jy
 			_draw_prop(p, foot_x, foot_y, jh, clip_x0, clip_y0, clip_x1, clip_y1)
-
-
-func _draw_prop(prop: int, fx: int, fy: int, jh: int, cx0: int, cy0: int, cx1: int, cy1: int) -> void:
-	match prop:
-		WorldMapData.Prop.OAK_SMALL:
-			_p_clip(fx + 1, fy, C_SHADOW_PROP, cx0, cy0, cx1, cy1)
-			_p_clip(fx + 2, fy, C_SHADOW_PROP, cx0, cy0, cx1, cy1)
-			_p_clip(fx, fy, C_TRUNK, cx0, cy0, cx1, cy1)
-			_p_clip(fx, fy - 1, C_TRUNK, cx0, cy0, cx1, cy1)
-			_span_clip(fx - 2, fy - 2, 5, C_CANOPY_DEEP, cx0, cy0, cx1, cy1)
-			_span_clip(fx - 2, fy - 3, 4, C_CANOPY_MID, cx0, cy0, cx1, cy1)
-			_p_clip(fx + 2, fy - 3, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
-			_span_clip(fx - 1, fy - 4, 3, C_CANOPY_LIT, cx0, cy0, cx1, cy1)
-			_p_clip(fx - 1, fy - 5, C_CANOPY_LIT, cx0, cy0, cx1, cy1)
-			_p_clip(fx, fy - 5, C_CANOPY_MID, cx0, cy0, cx1, cy1)
-
-		WorldMapData.Prop.OAK_LARGE:
-			_span_clip(fx + 1, fy, 3, C_SHADOW_PROP, cx0, cy0, cx1, cy1)
-			_span_clip(fx + 2, fy - 1, 2, C_SHADOW_PROP, cx0, cy0, cx1, cy1)
-			_p_clip(fx, fy, C_TRUNK, cx0, cy0, cx1, cy1)
-			_p_clip(fx, fy - 1, C_TRUNK, cx0, cy0, cx1, cy1)
-			_p_clip(fx, fy - 2, C_TRUNK, cx0, cy0, cx1, cy1)
-			_span_clip(fx - 2, fy - 2, 5, C_CANOPY_DEEP, cx0, cy0, cx1, cy1)
-			_span_clip(fx - 3, fy - 3, 6, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
-			_p_clip(fx + 3, fy - 3, C_CANOPY_DEEP, cx0, cy0, cx1, cy1)
-			_span_clip(fx - 3, fy - 4, 5, C_CANOPY_MID, cx0, cy0, cx1, cy1)
-			_span_clip(fx + 2, fy - 4, 2, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
-			_span_clip(fx - 2, fy - 5, 4, C_CANOPY_LIT, cx0, cy0, cx1, cy1)
-			_p_clip(fx + 2, fy - 5, C_CANOPY_MID, cx0, cy0, cx1, cy1)
-			_span_clip(fx - 2, fy - 6, 3, C_CANOPY_LIT, cx0, cy0, cx1, cy1)
-			_p_clip(fx + 1, fy - 6, C_CANOPY_MID, cx0, cy0, cx1, cy1)
-			_p_clip(fx - 1, fy - 7, C_GRASS_BRIGHT, cx0, cy0, cx1, cy1)
-
-		WorldMapData.Prop.PINE:
-			_span_clip(fx + 1, fy, 2, C_SHADOW_PROP, cx0, cy0, cx1, cy1)
-			_p_clip(fx, fy, C_TRUNK, cx0, cy0, cx1, cy1)
-			_span_clip(fx - 2, fy - 1, 5, C_CANOPY_DEEP, cx0, cy0, cx1, cy1)
-			_span_clip(fx - 2, fy - 2, 3, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
-			_span_clip(fx + 1, fy - 2, 2, C_CANOPY_DEEP, cx0, cy0, cx1, cy1)
-			_span_clip(fx - 1, fy - 3, 2, C_CANOPY_MID, cx0, cy0, cx1, cy1)
-			_p_clip(fx + 1, fy - 3, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
-			_span_clip(fx - 1, fy - 4, 3, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
-			_p_clip(fx - 1, fy - 5, C_CANOPY_MID, cx0, cy0, cx1, cy1)
-			_p_clip(fx, fy - 5, C_CANOPY_MID, cx0, cy0, cx1, cy1)
-			_p_clip(fx + 1, fy - 5, C_CANOPY_DEEP, cx0, cy0, cx1, cy1)
-			_p_clip(fx, fy - 6, C_CANOPY_MID, cx0, cy0, cx1, cy1)
-			_p_clip(fx, fy - 7, C_CANOPY_LIT, cx0, cy0, cx1, cy1)
-
-		WorldMapData.Prop.PINE_SNOW:
-			_span_clip(fx + 1, fy, 2, C_SHADOW_PROP, cx0, cy0, cx1, cy1)
-			_p_clip(fx, fy, C_TRUNK, cx0, cy0, cx1, cy1)
-			_span_clip(fx - 2, fy - 1, 5, C_CANOPY_DEEP, cx0, cy0, cx1, cy1)
-			_span_clip(fx - 2, fy - 2, 2, C_SNOW_SHADE, cx0, cy0, cx1, cy1)
-			_span_clip(fx, fy - 2, 3, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
-			_span_clip(fx - 1, fy - 3, 2, C_SNOW_LIT, cx0, cy0, cx1, cy1)
-			_p_clip(fx + 1, fy - 3, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
-			_span_clip(fx - 1, fy - 4, 3, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
-			_span_clip(fx - 1, fy - 5, 2, C_SNOW_LIT, cx0, cy0, cx1, cy1)
-			_p_clip(fx + 1, fy - 5, C_SNOW_SHADE, cx0, cy0, cx1, cy1)
-			_p_clip(fx, fy - 6, C_SNOW_LIT, cx0, cy0, cx1, cy1)
-
-		WorldMapData.Prop.PALM:
-			_p_clip(fx + 1, fy, C_SHADOW_PROP, cx0, cy0, cx1, cy1)
-			_p_clip(fx, fy, C_TRUNK, cx0, cy0, cx1, cy1)
-			_p_clip(fx, fy - 1, C_TRUNK, cx0, cy0, cx1, cy1)
-			_p_clip(fx + 1, fy - 2, C_TRUNK, cx0, cy0, cx1, cy1)
-			_p_clip(fx + 1, fy - 3, C_TRUNK, cx0, cy0, cx1, cy1)
-			_p_clip(fx, fy - 4, C_TRUNK, cx0, cy0, cx1, cy1)
-			# Curved radiating palm fronds
-			_span_clip(fx - 2, fy - 5, 5, C_CANOPY_MID, cx0, cy0, cx1, cy1)
-			_p_clip(fx - 3, fy - 4, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
-			_p_clip(fx + 3, fy - 4, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
-			_span_clip(fx - 1, fy - 6, 3, C_CANOPY_LIT, cx0, cy0, cx1, cy1)
-
-		WorldMapData.Prop.CACTUS:
-			_p_clip(fx + 1, fy, C_SAND_DARK, cx0, cy0, cx1, cy1)
-			for dy in range(0, 5):
-				_p_clip(fx, fy - dy, C_CANOPY_LIT if dy >= 3 else C_CANOPY_MID, cx0, cy0, cx1, cy1)
-			_p_clip(fx - 1, fy - 2, C_CANOPY_LIT, cx0, cy0, cx1, cy1)
-			_p_clip(fx - 1, fy - 3, C_CANOPY_LIT, cx0, cy0, cx1, cy1)
-			_p_clip(fx + 1, fy - 3, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
-
-		WorldMapData.Prop.BUSH:
-			_span_clip(fx - 1, fy, 3, C_CANOPY_DEEP, cx0, cy0, cx1, cy1)
-			_span_clip(fx - 1, fy - 1, 2, C_CANOPY_LIT, cx0, cy0, cx1, cy1)
-			_p_clip(fx + 1, fy - 1, C_CANOPY_MID, cx0, cy0, cx1, cy1)
-			if jh % 3 == 0:
-				_p_clip(fx, fy - 1, C_FLOWER_PINK, cx0, cy0, cx1, cy1)
-
-		WorldMapData.Prop.FLOWERS:
-			var fc := C_FLOWER_GOLD if jh % 3 == 0 else (C_FLOWER_PINK if jh % 3 == 1 else C_SNOW_LIT)
-			_p_clip(fx, fy, fc, cx0, cy0, cx1, cy1)
-			_p_clip(fx + 2, fy - 1, fc, cx0, cy0, cx1, cy1)
-
-		WorldMapData.Prop.BOULDER:
-			_span_clip(fx - 1, fy, 4, C_CLIFF_DARK, cx0, cy0, cx1, cy1)
-			_span_clip(fx - 1, fy - 1, 3, C_ROCK_MID, cx0, cy0, cx1, cy1)
-			_p_clip(fx + 2, fy - 1, C_ROCK_DARK, cx0, cy0, cx1, cy1)
-			_span_clip(fx - 1, fy - 2, 2, C_ROCK_LIT, cx0, cy0, cx1, cy1)
-
-		WorldMapData.Prop.ORE_IRON:
-			_span_clip(fx - 1, fy, 4, C_CLIFF_DARK, cx0, cy0, cx1, cy1)
-			_span_clip(fx - 1, fy - 1, 3, C_ROCK_MID, cx0, cy0, cx1, cy1)
-			_span_clip(fx, fy - 2, 2, C_ROCK_LIT, cx0, cy0, cx1, cy1)
-			_p_clip(fx - 1, fy - 1, C_SNOW_SHADE, cx0, cy0, cx1, cy1)
-			_p_clip(fx + 1, fy - 1, C_SNOW_LIT, cx0, cy0, cx1, cy1)
-
-		WorldMapData.Prop.ORE_GOLD:
-			_span_clip(fx - 1, fy, 4, C_CLIFF_DARK, cx0, cy0, cx1, cy1)
-			_span_clip(fx - 1, fy - 1, 3, C_ROCK_MID, cx0, cy0, cx1, cy1)
-			_p_clip(fx, fy - 2, C_FLOWER_GOLD, cx0, cy0, cx1, cy1)
-			_p_clip(fx + 1, fy - 1, C_FLOWER_GOLD, cx0, cy0, cx1, cy1)
 
 
 func _span_clip(x: int, y: int, length: int, col: Color, cx0: int, cy0: int, cx1: int, cy1: int) -> void:
@@ -519,11 +406,141 @@ func _p_clip(x: int, y: int, col: Color, cx0: int, cy0: int, cx1: int, cy1: int)
 		_props_bytes[idx + 2] = col.b8
 		_props_bytes[idx + 3] = 255
 	elif _props_bytes[idx + 3] == 0:
-		# Subtle grounded shadow only over empty prop canvas (preserves sunlit trees behind it)
 		_props_bytes[idx] = col.r8
 		_props_bytes[idx + 1] = col.g8
 		_props_bytes[idx + 2] = col.b8
 		_props_bytes[idx + 3] = col.a8
+
+
+func _put_subcell(buf: PackedByteArray, x: int, y: int, col: Color) -> void:
+	_put_px(buf, x, y, col)
+	_put_px(buf, x + 1, y, col)
+	_put_px(buf, x, y + 1, col)
+	_put_px(buf, x + 1, y + 1, col)
+
+
+func _draw_prop(prop: int, fx: int, fy: int, jh: int, cx0: int, cy0: int, cx1: int, cy1: int) -> void:
+	# Rendered at 2x lush resolution inside 896x544 canvas (CELL_PX=4):
+	# Trees tower 14-18 art px tall so crabs (4x3) and humans (5x7) read at true WorldBox scale!
+	match prop:
+		WorldMapData.Prop.OAK_SMALL:
+			_span2(fx + 2, fy, 2, C_SHADOW_PROP, cx0, cy0, cx1, cy1)
+			_b2(fx, fy, C_TRUNK, cx0, cy0, cx1, cy1)
+			_b2(fx, fy - 2, C_TRUNK, cx0, cy0, cx1, cy1)
+			_span2(fx - 4, fy - 4, 5, C_CANOPY_DEEP, cx0, cy0, cx1, cy1)
+			_span2(fx - 4, fy - 6, 4, C_CANOPY_MID, cx0, cy0, cx1, cy1)
+			_b2(fx + 4, fy - 6, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
+			_span2(fx - 2, fy - 8, 3, C_CANOPY_LIT, cx0, cy0, cx1, cy1)
+			_b2(fx - 2, fy - 10, C_CANOPY_LIT, cx0, cy0, cx1, cy1)
+			_b2(fx, fy - 10, C_CANOPY_MID, cx0, cy0, cx1, cy1)
+
+		WorldMapData.Prop.OAK_LARGE:
+			_span2(fx + 2, fy, 3, C_SHADOW_PROP, cx0, cy0, cx1, cy1)
+			_span2(fx + 4, fy - 2, 2, C_SHADOW_PROP, cx0, cy0, cx1, cy1)
+			_b2(fx, fy, C_TRUNK, cx0, cy0, cx1, cy1)
+			_b2(fx, fy - 2, C_TRUNK, cx0, cy0, cx1, cy1)
+			_b2(fx, fy - 4, C_TRUNK, cx0, cy0, cx1, cy1)
+			_span2(fx - 4, fy - 4, 5, C_CANOPY_DEEP, cx0, cy0, cx1, cy1)
+			_span2(fx - 6, fy - 6, 6, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
+			_b2(fx + 6, fy - 6, C_CANOPY_DEEP, cx0, cy0, cx1, cy1)
+			_span2(fx - 6, fy - 8, 5, C_CANOPY_MID, cx0, cy0, cx1, cy1)
+			_span2(fx + 4, fy - 8, 2, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
+			_span2(fx - 4, fy - 10, 4, C_CANOPY_LIT, cx0, cy0, cx1, cy1)
+			_b2(fx + 4, fy - 10, C_CANOPY_MID, cx0, cy0, cx1, cy1)
+			_span2(fx - 4, fy - 12, 3, C_CANOPY_LIT, cx0, cy0, cx1, cy1)
+			_b2(fx + 2, fy - 12, C_CANOPY_MID, cx0, cy0, cx1, cy1)
+			_b2(fx - 2, fy - 14, C_GRASS_BRIGHT, cx0, cy0, cx1, cy1)
+
+		WorldMapData.Prop.PINE:
+			_span2(fx + 2, fy, 2, C_SHADOW_PROP, cx0, cy0, cx1, cy1)
+			_b2(fx, fy, C_TRUNK, cx0, cy0, cx1, cy1)
+			_span2(fx - 4, fy - 2, 5, C_CANOPY_DEEP, cx0, cy0, cx1, cy1)
+			_span2(fx - 4, fy - 4, 3, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
+			_span2(fx + 2, fy - 4, 2, C_CANOPY_DEEP, cx0, cy0, cx1, cy1)
+			_span2(fx - 2, fy - 6, 2, C_CANOPY_MID, cx0, cy0, cx1, cy1)
+			_b2(fx + 2, fy - 6, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
+			_span2(fx - 2, fy - 8, 3, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
+			_b2(fx - 2, fy - 10, C_CANOPY_MID, cx0, cy0, cx1, cy1)
+			_b2(fx, fy - 10, C_CANOPY_MID, cx0, cy0, cx1, cy1)
+			_b2(fx + 2, fy - 10, C_CANOPY_DEEP, cx0, cy0, cx1, cy1)
+			_b2(fx, fy - 12, C_CANOPY_MID, cx0, cy0, cx1, cy1)
+			_b2(fx, fy - 14, C_CANOPY_LIT, cx0, cy0, cx1, cy1)
+
+		WorldMapData.Prop.PINE_SNOW:
+			_span2(fx + 2, fy, 2, C_SHADOW_PROP, cx0, cy0, cx1, cy1)
+			_b2(fx, fy, C_TRUNK, cx0, cy0, cx1, cy1)
+			_span2(fx - 4, fy - 2, 5, C_CANOPY_DEEP, cx0, cy0, cx1, cy1)
+			_span2(fx - 4, fy - 4, 2, C_SNOW_SHADE, cx0, cy0, cx1, cy1)
+			_span2(fx, fy - 4, 3, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
+			_span2(fx - 2, fy - 6, 2, C_SNOW_LIT, cx0, cy0, cx1, cy1)
+			_b2(fx + 2, fy - 6, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
+			_span2(fx - 2, fy - 8, 3, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
+			_span2(fx - 2, fy - 10, 2, C_SNOW_LIT, cx0, cy0, cx1, cy1)
+			_b2(fx + 2, fy - 10, C_SNOW_SHADE, cx0, cy0, cx1, cy1)
+			_b2(fx, fy - 12, C_SNOW_LIT, cx0, cy0, cx1, cy1)
+
+		WorldMapData.Prop.PALM:
+			_b2(fx + 2, fy, C_SHADOW_PROP, cx0, cy0, cx1, cy1)
+			_b2(fx, fy, C_TRUNK, cx0, cy0, cx1, cy1)
+			_b2(fx, fy - 2, C_TRUNK, cx0, cy0, cx1, cy1)
+			_b2(fx + 2, fy - 4, C_TRUNK, cx0, cy0, cx1, cy1)
+			_b2(fx + 2, fy - 6, C_TRUNK, cx0, cy0, cx1, cy1)
+			_b2(fx, fy - 8, C_TRUNK, cx0, cy0, cx1, cy1)
+			_span2(fx - 4, fy - 10, 5, C_CANOPY_MID, cx0, cy0, cx1, cy1)
+			_b2(fx - 6, fy - 8, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
+			_b2(fx + 6, fy - 8, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
+			_span2(fx - 2, fy - 12, 3, C_CANOPY_LIT, cx0, cy0, cx1, cy1)
+
+		WorldMapData.Prop.CACTUS:
+			_b2(fx + 2, fy, C_SAND_DARK, cx0, cy0, cx1, cy1)
+			for dy in range(0, 5):
+				_b2(fx, fy - dy * 2, C_CANOPY_LIT if dy >= 3 else C_CANOPY_MID, cx0, cy0, cx1, cy1)
+			_b2(fx - 2, fy - 4, C_CANOPY_LIT, cx0, cy0, cx1, cy1)
+			_b2(fx - 2, fy - 6, C_CANOPY_LIT, cx0, cy0, cx1, cy1)
+			_b2(fx + 2, fy - 6, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
+
+		WorldMapData.Prop.BUSH:
+			_span2(fx - 2, fy, 3, C_CANOPY_DEEP, cx0, cy0, cx1, cy1)
+			_span2(fx - 2, fy - 2, 2, C_CANOPY_LIT, cx0, cy0, cx1, cy1)
+			_b2(fx + 2, fy - 2, C_CANOPY_MID, cx0, cy0, cx1, cy1)
+			if jh % 3 == 0:
+				_b2(fx, fy - 2, C_FLOWER_PINK, cx0, cy0, cx1, cy1)
+
+		WorldMapData.Prop.FLOWERS:
+			var fc := C_FLOWER_GOLD if jh % 3 == 0 else (C_FLOWER_PINK if jh % 3 == 1 else C_SNOW_LIT)
+			_b2(fx, fy, fc, cx0, cy0, cx1, cy1)
+			_b2(fx + 4, fy - 2, fc, cx0, cy0, cx1, cy1)
+
+		WorldMapData.Prop.BOULDER:
+			_span2(fx - 2, fy, 4, C_CLIFF_DARK, cx0, cy0, cx1, cy1)
+			_span2(fx - 2, fy - 2, 3, C_ROCK_MID, cx0, cy0, cx1, cy1)
+			_b2(fx + 4, fy - 2, C_ROCK_DARK, cx0, cy0, cx1, cy1)
+			_span2(fx - 2, fy - 4, 2, C_ROCK_LIT, cx0, cy0, cx1, cy1)
+
+		WorldMapData.Prop.ORE_IRON:
+			_span2(fx - 2, fy, 4, C_CLIFF_DARK, cx0, cy0, cx1, cy1)
+			_span2(fx - 2, fy - 2, 3, C_ROCK_MID, cx0, cy0, cx1, cy1)
+			_span2(fx, fy - 4, 2, C_ROCK_LIT, cx0, cy0, cx1, cy1)
+			_b2(fx - 2, fy - 2, C_SNOW_SHADE, cx0, cy0, cx1, cy1)
+			_b2(fx + 2, fy - 2, C_SNOW_LIT, cx0, cy0, cx1, cy1)
+
+		WorldMapData.Prop.ORE_GOLD:
+			_span2(fx - 2, fy, 4, C_CLIFF_DARK, cx0, cy0, cx1, cy1)
+			_span2(fx - 2, fy - 2, 3, C_ROCK_MID, cx0, cy0, cx1, cy1)
+			_b2(fx, fy - 4, C_FLOWER_GOLD, cx0, cy0, cx1, cy1)
+			_b2(fx + 2, fy - 2, C_FLOWER_GOLD, cx0, cy0, cx1, cy1)
+
+
+func _b2(x: int, y: int, col: Color, cx0: int, cy0: int, cx1: int, cy1: int) -> void:
+	_p_clip(x, y, col, cx0, cy0, cx1, cy1)
+	_p_clip(x + 1, y, col, cx0, cy0, cx1, cy1)
+	_p_clip(x, y + 1, col, cx0, cy0, cx1, cy1)
+	_p_clip(x + 1, y + 1, col, cx0, cy0, cx1, cy1)
+
+
+func _span2(x: int, y: int, count: int, col: Color, cx0: int, cy0: int, cx1: int, cy1: int) -> void:
+	for i in range(count):
+		_b2(x + i * 2, y, col, cx0, cy0, cx1, cy1)
 
 
 func _put_px(buf: PackedByteArray, x: int, y: int, col: Color) -> void:

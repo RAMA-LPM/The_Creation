@@ -61,14 +61,14 @@ func _run_tests() -> void:
 		_assert_true(m1.terrain == m2.terrain, "Layered map deterministic for " + env_name)
 		_assert_true(m1.terrain != m3.terrain, "Different seed yields distinct map for " + env_name)
 
-	# 2. Renderer creates 448x272 RGBA8 images for terrain, foam, and props
+	# 2. Renderer creates 896x544 RGBA8 images for terrain, foam, and props (CELL_PX=4)
 	var test_map := WorldMapData.new()
 	test_map.generate(1041, "Grassland")
 	var renderer := WorldMapRenderer.new()
 	renderer.render_all(test_map)
-	_assert_true(renderer.terrain_image.get_width() == 448 and renderer.terrain_image.get_height() == 272, "Terrain image is 448x272.")
-	_assert_true(renderer.foam_image_a.get_width() == 448 and renderer.foam_image_b.get_width() == 448, "Two coastal foam frames generated.")
-	_assert_true(renderer.props_image.get_width() == 448 and renderer.props_image.get_height() == 272, "Props layer image is 448x272.")
+	_assert_true(renderer.terrain_image.get_width() == WorldMapData.ART_W and renderer.terrain_image.get_height() == WorldMapData.ART_H, "Terrain image matches ART_W x ART_H (896x544).")
+	_assert_true(renderer.foam_image_a.get_width() == WorldMapData.ART_W and renderer.foam_image_b.get_width() == WorldMapData.ART_W, "Two coastal foam frames generated.")
+	_assert_true(renderer.props_image.get_width() == WorldMapData.ART_W and renderer.props_image.get_height() == WorldMapData.ART_H, "Props layer image matches ART_W x ART_H (896x544).")
 
 	# 3. Brush painting modifies cells, updates dirty rect, and refreshes props
 	var paint_res := test_map.paint_circle(112, 68, 5, WorldMapData.Terrain.MOUNTAIN)

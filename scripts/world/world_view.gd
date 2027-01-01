@@ -1,7 +1,7 @@
 extends Control
 
 ## Dedicated World View displaying a WorldBox-inspired layered pixel-art surface map
-## (448x272 art px from 224x136 logical cells) with animated surf foam, Y-sorted organic props,
+## (896x544 art px from 224x136 logical cells) with animated surf foam, Y-sorted organic props,
 ## integer zoom, pan, and an energy-gated Terrain Brush toolbar.
 
 signal return_to_void_requested
@@ -10,7 +10,7 @@ signal inspect_species_requested(world: WorldData)
 signal inspect_civs_requested(world: WorldData)
 signal open_divine_upgrades_requested
 
-const ZOOM_LEVELS: Array[int] = [2, 4, 6]  # Exact integer multiples of 448x272 -> 896x544 at 100%
+const ZOOM_LEVELS: Array[int] = [1, 2, 3, 4]  # Exact integer multiples of 896x544 (100%=1x, 200%=2x, 300%=3x, 400%=4x)
 const MAP_ART_W := float(WorldMapData.ART_W)
 const MAP_ART_H := float(WorldMapData.ART_H)
 const FOAM_INTERVAL := 0.55
@@ -31,7 +31,7 @@ const BRUSH_TOOLS: Array[Dictionary] = [
 var active_world: WorldData
 var _renderer: WorldMapRenderer = WorldMapRenderer.new()
 var _zoom_index: int = 0
-var _map_zoom: float = 2.0
+var _map_zoom: float = 1.0
 var _map_pan: Vector2 = Vector2.ZERO
 var _is_panning: bool = false
 var _is_painting: bool = false
@@ -1056,7 +1056,7 @@ func _on_draw_brush_cursor() -> void:
 		var ok_b := ResourceManager.can_afford(pcost)
 		var base_b: Color = DivinePowerSystem.get_color(_selected_power)
 		var col_b := Color(base_b.r, base_b.g, base_b.b, 0.95) if ok_b else Color(0.98, 0.45, 0.42, 0.92)
-		brush_cursor.draw_arc(center_b, 9.0, 0.0, TAU, 24, col_b, 1.0 / _map_zoom * 1.8, false)
+		brush_cursor.draw_arc(center_b, 18.0, 0.0, TAU, 28, col_b, 1.0 / _map_zoom * 1.8, false)
 		return
 
 	if _rail_mode == RailMode.CURSE:
@@ -1069,7 +1069,7 @@ func _on_draw_brush_cursor() -> void:
 		)
 		var ok_d := ResourceManager.can_afford(dcost)
 		var col_d := Color(0.98, 0.42, 0.24, 0.95) if ok_d else Color(0.98, 0.45, 0.42, 0.92)
-		brush_cursor.draw_arc(center_d, 10.0, 0.0, TAU, 24, col_d, 1.0 / _map_zoom * 1.8, false)
+		brush_cursor.draw_arc(center_d, 20.0, 0.0, TAU, 28, col_d, 1.0 / _map_zoom * 1.8, false)
 		return
 
 	if _rail_mode == RailMode.LIFE:
@@ -1087,7 +1087,7 @@ func _on_draw_brush_cursor() -> void:
 		)
 		var ok_l := ResourceManager.can_afford(lcost)
 		var col_l := Color(0.55, 0.94, 0.68, 0.92) if ok_l else Color(0.98, 0.45, 0.42, 0.92)
-		brush_cursor.draw_arc(center_l, 5.5, 0.0, TAU, 20, col_l, 1.0 / _map_zoom * 1.6, false)
+		brush_cursor.draw_arc(center_l, 11.0, 0.0, TAU, 24, col_l, 1.0 / _map_zoom * 1.6, false)
 		return
 
 	if _selected_tool < 0:
