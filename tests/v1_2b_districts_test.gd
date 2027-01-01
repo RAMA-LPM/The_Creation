@@ -109,8 +109,13 @@ func _run_tests() -> void:
 	var game: Node = get_tree().current_scene
 	game.enter_world_view(rw)
 	await _wait_frames(4)
+	var wm_txt := FileAccess.get_file_as_string("res://assets/sprites/buildings/modular/wonders_ruins_manifest.json")
+	var wm: Dictionary = JSON.parse_string(wm_txt)
+	_assert_true(int(wm.get("total_wonders", 0)) == 72 and int(wm.get("unique_wonder_hashes", 0)) == 72, "All 72 path wonders have unique hashes.")
+	_assert_true(int(wm.get("total_ruins", 0)) == 12 and int(wm.get("unique_ruin_hashes", 0)) == 12, "All 12 race ruins have unique hashes.")
+	_assert_true(int(wm.get("grand_total_all_modular_sprites", 0)) == 4116, "Grand total modular sprites equals 4,116.")
 	var loaded_atlases: int = game.world_view.civ_overlay.get_loaded_modular_atlas_count()
-	_assert_true(loaded_atlases == 48, "CivilizationOverlay loaded all 48 modular atlases (%d)." % loaded_atlases)
+	_assert_true(loaded_atlases == 66, "CivilizationOverlay loaded all 66 modular atlases (%d)." % loaded_atlases)
 
 	_cleanup()
 	WorldManager.load_starter_worlds()

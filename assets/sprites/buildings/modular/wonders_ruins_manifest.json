@@ -1,0 +1,34 @@
+{
+  "wonder_w": 24,
+  "wonder_h": 28,
+  "wonder_foot_y": 24,
+  "total_wonders": 72,
+  "unique_wonder_hashes": 72,
+  "total_ruins": 12,
+  "unique_ruin_hashes": 12,
+  "grand_total_all_modular_sprites": 4116,
+  "wonders": {
+    "human": "res://assets/sprites/buildings/modular/wonder_human.png",
+    "elf": "res://assets/sprites/buildings/modular/wonder_elf.png",
+    "dwarf": "res://assets/sprites/buildings/modular/wonder_dwarf.png",
+    "orc": "res://assets/sprites/buildings/modular/wonder_orc.png",
+    "demon": "res://assets/sprites/buildings/modular/wonder_demon.png",
+    "dragon": "res://assets/sprites/buildings/modular/wonder_dragon.png"
+  },
+  "ruin_cap": {
+    "human": "res://assets/sprites/buildings/modular/ruin_cap_human.png",
+    "elf": "res://assets/sprites/buildings/modular/ruin_cap_elf.png",
+    "dwarf": "res://assets/sprites/buildings/modular/ruin_cap_dwarf.png",
+    "orc": "res://assets/sprites/buildings/modular/ruin_cap_orc.png",
+    "demon": "res://assets/sprites/buildings/modular/ruin_cap_demon.png",
+    "dragon": "res://assets/sprites/buildings/modular/ruin_cap_dragon.png"
+  },
+  "ruin_minor": {
+    "human": "res://assets/sprites/buildings/modular/ruin_minor_human.png",
+    "elf": "res://assets/sprites/buildings/modular/ruin_minor_elf.png",
+    "dwarf": "res://assets/sprites/buildings/modular/ruin_minor_dwarf.png",
+    "orc": "res://assets/sprites/buildings/modular/ruin_minor_orc.png",
+    "demon": "res://assets/sprites/buildings/modular/ruin_minor_demon.png",
+    "dragon": "res://assets/sprites/buildings/modular/ruin_minor_dragon.png"
+  }
+}

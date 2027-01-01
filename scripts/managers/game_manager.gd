@@ -3,7 +3,7 @@ extends Node
 ## Holds global application metadata and high-level game entry actions.
 
 const GAME_TITLE := "The Creation"
-const GAME_VERSION := "1.0.0"
+const GAME_VERSION := "1.2.0"
 const CURRENT_LAYER_LABEL := "Public Release"
 const SAVE_DIR := "user://saves"
 const MIN_WINDOW_SIZE := Vector2i(960, 540)

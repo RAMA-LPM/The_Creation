@@ -3,6 +3,23 @@
 All notable changes to **The Creation** (by Aporla Studio) are documented here.
 Versioning follows Semantic Versioning.
 
+## [1.2.0] — 2027-01-01
+### Added
+- **Phase 2A — Modular Capitals (504 unique `32×32` sprites):** 6 race atlases (`cap_human.png` .. `cap_dragon.png`) covering `6 races × 7 eras × 12 paths` (Unaligned + 6 base + 5 hybrid) with distinct silhouettes and grounded path attachments (`tools/bake_modular_buildings.py`).
+- **Phase 2B — Living City Districts & Settlements (3,528 unique `18×18` sprites):** 42 race atlases covering `set`, `farm`, `mine`, `market`, `barracks`, `dock`, and `watchtower` (`tools/bake_modular_districts.py`). Kingdoms autonomously build functional districts around capitals/settlements with real stat/resource bonuses and full Save v2 persistence.
+- **Phase 2C — Path Wonders (72 unique `24×28` sprites):** 6 atlases (`wonder_<race>.png`) erected beside kingdoms at Era 3+ or upon awakening a Path / Hybrid fusion (`tools/bake_modular_wonders_ruins.py`).
+- **Phase 2D — Race Ruins & Kingdom Banner Identity (12 unique ruins):** `ruin_cap_<race>.png` & `ruin_minor_<race>.png` for fallen empires, district rubble on collapse, and prominent `banner_color` foundation crest bars to distinguish same-race kingdoms.
+- **Grand Total:** **4,116** SHA-1-unique modular building sprites packed into **66 compact PNG atlases**!
+- Automated test suite: `tests/v1_2b_districts_test.tscn`.
+
+## [1.1.0] — 2027-01-01
+### Added
+- **Titanic Worlds:** Dynamic world size presets — `Classic (224×136)`, `Standard (320×200, default)`, `Large (416×260, +12 E)`, and `Titanic (512×320, +20 E, 2048×1280 art px)` with noise scaling, scaled pop/settlement/agent caps, and `CreateWorldPopup` size selector.
+- **Interactive Minimap & Navigation:** Click/drag antique-brass minimap showing terrain, kingdom dots, and camera view rect; automatic fit-to-viewport zoom on `Reset`; `WASD`/Arrow camera pan; viewport culling in `CreatureOverlay`; cached prop bytes in `WorldMapRenderer`.
+- **Save Format v2 (`FastLZ` Compression):** Compact Base64+FastLZ map layers with `map_w`/`map_h`/`map_size_preset` metadata and full backward compatibility for legacy uncompressed `v1` saves.
+- **CC0 Adaptive Soundtrack:** 5 human-made Public Domain `.ogg` tracks from OpenGameArt.org (`assets/audio/` + `CREDITS.txt`) with dual-player crossfades across `MainMenu`, `Primordial Void`, `World View`, and conflict/disaster states.
+- Automated test suite: `tests/v1_1_titanic_test.tscn`.
+
 ## [1.0.0] — 2027-01-01
 ### Added
 - Layer 12 release readiness: `export_presets.cfg` (`Windows Desktop` and `Linux`), `README.md`, `LICENSE` (MIT), `CHANGELOG.md`, `documentation/itch_io_page.md`, and release screenshots in `documentation/screenshots/`.

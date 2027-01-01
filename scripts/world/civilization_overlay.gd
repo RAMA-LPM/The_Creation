@@ -9,6 +9,8 @@ const BLOCK := 4  # Logical map cells per territory tile (4x4 cells -> 16x16 art
 const ART_BLOCK := BLOCK * WorldMapData.CELL_PX  # 16
 const CAP_CELL := 32
 const MINI_CELL := 18
+const WONDER_W := 24
+const WONDER_H := 28
 const MINI_TYPES: Array[String] = ["set", "farm", "mine", "market", "barracks", "dock", "watchtower"]
 const MODULAR_PATH_COLS: Dictionary = {
 	"": 0,
@@ -46,6 +48,9 @@ var _anim_t: float = 0.0
 var _bld_tex: Dictionary = {}
 var _cap_atlases: Dictionary = {}
 var _mini_atlases: Dictionary = {}
+var _wonder_atlases: Dictionary = {}
+var _ruin_cap_tex: Dictionary = {}
+var _ruin_minor_tex: Dictionary = {}
 
 
 func _ready() -> void:
@@ -75,6 +80,15 @@ func _preload_buildings() -> void:
 			var dpath := "res://assets/sprites/buildings/modular/%s.png" % akey
 			if ResourceLoader.exists(dpath):
 				_mini_atlases[akey] = load(dpath) as Texture2D
+		var wpath := "res://assets/sprites/buildings/modular/wonder_%s.png" % race_key
+		if ResourceLoader.exists(wpath):
+			_wonder_atlases[race_key] = load(wpath) as Texture2D
+		var rcp := "res://assets/sprites/buildings/modular/ruin_cap_%s.png" % race_key
+		if ResourceLoader.exists(rcp):
+			_ruin_cap_tex[race_key] = load(rcp) as Texture2D
+		var rmp := "res://assets/sprites/buildings/modular/ruin_minor_%s.png" % race_key
+		if ResourceLoader.exists(rmp):
+			_ruin_minor_tex[race_key] = load(rmp) as Texture2D
 
 
 static func resolve_race_key(archetype: String) -> String:
@@ -94,7 +108,7 @@ func get_loaded_modular_race_count() -> int:
 func get_loaded_modular_atlas_count() -> int:
 	if _cap_atlases.is_empty() or _mini_atlases.is_empty():
 		_preload_buildings()
-	return _cap_atlases.size() + _mini_atlases.size()
+	return _cap_atlases.size() + _mini_atlases.size() + _wonder_atlases.size() + _ruin_cap_tex.size() + _ruin_minor_tex.size()
 
 
 func bind_world(data: WorldData) -> void:
@@ -228,7 +242,7 @@ func _draw() -> void:
 			lc.a = 0.40 + 0.22 * sin(_anim_t * 3.0)
 			draw_line(hp, pp, lc, 1.0, false)
 
-	# 5. Smoking ancient ruins for fallen/collapsed empires (1:1 crisp pixel sprites!)
+	# 5. Smoking ancient ruins for fallen/collapsed empires (race-specific modular sprites!)
 	for civ in _world.civilizations:
 		if civ == null or not civ.collapsed:
 			continue
@@ -236,7 +250,11 @@ func _draw() -> void:
 			var cell := civ.settlements[s_i]
 			var rpx := int(round(cell.x * WorldMapData.CELL_PX))
 			var rpy := int(round(cell.y * WorldMapData.CELL_PX))
-			_draw_ruin(rpx, rpy, s_i == 0, civ.era)
+			_draw_ruin(rpx, rpy, s_i == 0, civ.era, civ.archetype)
+		for d_item in civ.districts:
+			var dc: Vector2i = d_item.get("cell", Vector2i(-1, -1))
+			if dc.x >= 0 and dc.y >= 0:
+				_draw_ruin(int(round(dc.x * WorldMapData.CELL_PX)), int(round(dc.y * WorldMapData.CELL_PX)), false, civ.era, civ.archetype)
 
 	# 6. Active 7-Era pixel-art capitals, settlements, Layer 9 auras, drones/starships & Era pip crests
 	var pulse := int(sin(_anim_t * 4.5) > 0.0)
@@ -260,6 +278,9 @@ func _draw() -> void:
 		var c_px := int(round(civ.capital_cell.x * WorldMapData.CELL_PX))
 		var c_py := int(round(civ.capital_cell.y * WorldMapData.CELL_PX))
 		_draw_era_capital(c_px, c_py, civ.era, civ.banner_color, pulse, beat, civ.archetype, civ.civ_path)
+		if civ.era >= 3 or not civ.civ_path.is_empty():
+			var side_dir := 1 if (civ.civ_id.hash() % 2 == 0) else -1
+			_draw_wonder(c_px + side_dir * 26, c_py, civ.archetype, civ.civ_path, civ.banner_color, civ.is_hybrid, pulse)
 		_draw_era_pip_crest(c_px, c_py + 4, civ.era, civ.banner_color)
 		if civ.era >= 6:
 			_draw_orbital_craft(c_px, c_py - 4, civ.era, civ.banner_color)
@@ -288,15 +309,36 @@ func _draw_era_road(pa: Vector2, pb: Vector2, era: int, col: Color) -> void:
 		draw_rect(Rect2(pkt.x - 1.0, pkt.y - 1.0, 2.5, 2.5), Color(1.0, 1.0, 0.96, 0.95))
 
 
-func _draw_ruin(px: int, py: int, is_capital: bool, old_era: int) -> void:
-	if _bld_tex.is_empty():
+func _draw_wonder(px: int, py: int, archetype: String, civ_path: String, col: Color, is_hybrid: bool, pulse: int) -> void:
+	if _wonder_atlases.is_empty():
 		_preload_buildings()
-	var key := "ruin_cap" if is_capital else "ruin_minor"
-	var tex: Texture2D = _bld_tex.get(key, null)
+	var race_key := resolve_race_key(archetype)
+	var atlas: Texture2D = _wonder_atlases.get(race_key, null)
+	if atlas == null:
+		return
+	var pcol_idx := resolve_path_col(civ_path)
+	draw_rect(Rect2(px - 8, py + 2, 16, 3), Color(0.04, 0.06, 0.10, 0.42))
+	if is_hybrid:
+		var glow_c := CivPathSystem.get_path_color(civ_path)
+		glow_c.a = 0.28 + 0.14 * float(pulse)
+		draw_arc(Vector2(px, py - 8), 13.0, 0.0, TAU, 20, glow_c, 1.2, false)
+	var src := Rect2(float(pcol_idx * WONDER_W), 0.0, float(WONDER_W), float(WONDER_H))
+	draw_texture_rect_region(atlas, Rect2(float(px - 12), float(py - 22), float(WONDER_W), float(WONDER_H)), src, Color.WHITE, false)
+	# Crisp kingdom banner-color crest on plinth front!
+	draw_rect(Rect2(px - 4, py + 1, 8, 2), col)
+
+
+func _draw_ruin(px: int, py: int, is_capital: bool, old_era: int, archetype: String = "Human") -> void:
+	if _bld_tex.is_empty() or _ruin_cap_tex.is_empty():
+		_preload_buildings()
+	var race_key := resolve_race_key(archetype)
+	var tex: Texture2D = (_ruin_cap_tex.get(race_key, null) if is_capital else _ruin_minor_tex.get(race_key, null)) as Texture2D
+	if tex == null:
+		tex = _bld_tex.get("ruin_cap" if is_capital else "ruin_minor", null) as Texture2D
 	if is_capital:
 		draw_rect(Rect2(px - 12, py + 4, 24, 4), Color(0.08, 0.08, 0.10, 0.42))
 		if tex != null:
-			draw_texture(tex, Vector2(px - 16, py - 18))
+			draw_texture(tex, Vector2(px - 16, py - 22))
 		if old_era >= 6:
 			draw_rect(Rect2(px + 6, py, 2, 2), Color(0.28, 0.68, 0.78, 0.65))
 		var sm_y := int(fmod(_anim_t * 6.0 + float(px), 12.0))
@@ -304,7 +346,7 @@ func _draw_ruin(px: int, py: int, is_capital: bool, old_era: int) -> void:
 	else:
 		draw_rect(Rect2(px - 6, py + 3, 12, 3), Color(0.08, 0.08, 0.10, 0.36))
 		if tex != null:
-			draw_texture(tex, Vector2(px - 9, py - 9))
+			draw_texture(tex, Vector2(px - 9, py - 12))
 
 
 func _draw_district(px: int, py: int, btype: String, era: int, archetype: String, civ_path: String) -> void:
@@ -366,6 +408,11 @@ func _draw_era_capital(px: int, py: int, era: int, col: Color, pulse: int, beat:
 		var tex: Texture2D = _bld_tex.get("cap_era%d" % clamped_e, null)
 		if tex != null:
 			draw_texture(tex, Vector2(px - 16, py - 18 + lift))
+
+	# Strong kingdom banner-color crest bar along foundation so same-race kingdoms pop apart!
+	draw_rect(Rect2(px - 9, py + 3 + lift, 18, 3), Color(0.08, 0.06, 0.08, 0.85))
+	draw_rect(Rect2(px - 8, py + 4 + lift, 16, 2), col)
+	draw_rect(Rect2(px - 8, py + 4 + lift, 5, 1), col.lightened(0.28))
 
 	# Live animated faction flag + atmospheric touches matching each era!
 	match clamped_e:
