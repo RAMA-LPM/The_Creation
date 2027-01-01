@@ -102,9 +102,31 @@ func _run_tests() -> void:
 	demon.population = 0
 	CivilizationSystem.process_world_tick(aurelia, 600)
 	_assert_true(civ_d.collapsed and civ_d.status == "Collapsed" and is_equal_approx(civ_d.stability, 0.0), "Extinct race causes kingdom collapse and clears stability.")
+	# Anti-zombie-kingdom check: reviving right after collapse waits for cooldown & min refound pop
+	var civ_count_before_refound := aurelia.civilizations.size()
+	demon.population = 20
+	demon.health = 80.0
+	CivilizationSystem.process_world_tick(aurelia, 605)
+	_assert_true(aurelia.civilizations.size() == civ_count_before_refound, "Collapsed species cannot instantly spam a replacement kingdom.")
+	CivilizationSystem.process_world_tick(aurelia, 645)
+	_assert_true(aurelia.civilizations.size() == civ_count_before_refound + 1, "Recovered species can refound after cooldown expires.")
+	# Collapse archive pruning cap
+	for r in range(10):
+		var old_c := CivilizationData.new()
+		old_c.civ_id = "old_ruin_%d" % r
+		old_c.collapsed = true
+		old_c.last_processed_tick = 10 + r
+		aurelia.civilizations.append(old_c)
+	CivilizationSystem.process_world_tick(aurelia, 646)
+	var col_cnt := 0
+	for c_chk in aurelia.civilizations:
+		if c_chk != null and c_chk.collapsed:
+			col_cnt += 1
+	_assert_true(col_cnt <= CivilizationSystem.MAX_COLLAPSED_ARCHIVE, "Collapsed kingdom archive capped at 6.")
 	human.population = 0
+	demon.population = 0
 	aurelia.recalculate_population()
-	CivilizationSystem.process_world_tick(aurelia, 601)
+	CivilizationSystem.process_world_tick(aurelia, 647)
 	_assert_true(aurelia.development_status != "Cosmic", "World status resets when all kingdoms collapse.")
 
 	# 6. Live GameScene UI integration (CivilizationOverlay + CivilizationInfoPopup + History tab)

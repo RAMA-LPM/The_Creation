@@ -5,7 +5,11 @@ class_name CivilizationSystem
 ## Only sentient races (is_sentient_race == true) can found kingdoms; wild Fauna cannot.
 
 const MIN_POP_TO_FOUND := 12
+const MIN_REFOUND_POP := 18
 const MIN_INT_TO_FOUND := 18.0
+const MIN_ADAPTATION_TO_FOUND := 0.45
+const REFOUND_COOLDOWN_TICKS := 40
+const MAX_COLLAPSED_ARCHIVE := 6
 const MIN_CAPITAL_SPACING := 28.0
 const MAX_ENERGY_MILESTONE := 9.0
 const MAX_CIV_STAT := 9999.0
@@ -39,6 +43,8 @@ static func process_world_tick(world: WorldData, tick_number: int) -> float:
 		if _has_active_civ_for_species(world, sp.species_id):
 			continue
 		if sp.health < 40.0:
+			continue
+		if not _can_refound_for_species(world, sp, tick_number):
 			continue
 		_found_civilization(world, sp, tick_number)
 
@@ -183,7 +189,58 @@ static func process_world_tick(world: WorldData, tick_number: int) -> float:
 	else:
 		world.development_status = "Living" if world.population > 0 else "Barren"
 
+	# 5. Keep collapsed ruins archive bounded so long sessions & saves never bloat
+	_prune_collapsed_archive(world)
+
 	return energy_bonus
+
+
+static func _can_refound_for_species(world: WorldData, sp: SpeciesData, tick_number: int) -> bool:
+	var adapt := PopulationSystem.compute_adaptation(sp, world)
+	if adapt < MIN_ADAPTATION_TO_FOUND:
+		return false
+	var last_collapse_tick := -1
+	for c in world.civilizations:
+		if c != null and c.collapsed and not c.is_hybrid and c.species_id == sp.species_id:
+			last_collapse_tick = maxi(last_collapse_tick, c.last_processed_tick)
+	if last_collapse_tick >= 0:
+		if tick_number >= last_collapse_tick and (tick_number - last_collapse_tick) < REFOUND_COOLDOWN_TICKS:
+			return false
+		if sp.population < MIN_REFOUND_POP:
+			return false
+	return true
+
+
+static func _prune_collapsed_archive(world: WorldData) -> void:
+	var protected_ids := {}
+	var collapsed_list: Array[CivilizationData] = []
+	for c in world.civilizations:
+		if c == null:
+			continue
+		if not c.collapsed:
+			if c.is_hybrid:
+				for pid in c.parent_civ_ids:
+					protected_ids[pid] = true
+		else:
+			collapsed_list.append(c)
+	if collapsed_list.size() <= MAX_COLLAPSED_ARCHIVE:
+		return
+
+	# Oldest collapsed first; keep newest MAX_COLLAPSED_ARCHIVE plus any active-hybrid parents
+	var removable: Array[CivilizationData] = []
+	for c in collapsed_list:
+		if not protected_ids.has(c.civ_id):
+			removable.append(c)
+	removable.sort_custom(func(a: CivilizationData, b: CivilizationData) -> bool:
+		return a.last_processed_tick < b.last_processed_tick
+	)
+	var excess := collapsed_list.size() - MAX_COLLAPSED_ARCHIVE
+	var removed_any := false
+	for i in range(mini(excess, removable.size())):
+		world.civilizations.erase(removable[i])
+		removed_any = true
+	if removed_any:
+		world.civ_map_dirty = true
 
 
 static func _soft_add_stat(current: float, gain: float) -> float:
