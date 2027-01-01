@@ -34,3 +34,4 @@ art, asset, ui, audio, text, store. Any word works; keep them consistent.
 - 2027-01-01 · ui · asymmetric unboxed left-rail menu framing a live orbiting solar vista and Aporla Studio astrolabe splash #observatory-frame · MainMenu & SplashIntroOverlay (superseded)
 - 2027-01-01 · art · 30 deterministic 16x16 4-frame selective-outlined pixel sprite sheets for all 6 races and 24 fauna #sprite-craft · CreatureOverlay & tools/bake_creatures.py
 - 2027-01-01 · ui · full-bleed sunlit live-island Main Menu using WorldMapRenderer, carved pixel-art logos, 9-slice wood/brass plaques, Pixelify Sans (OFL), and stepped pixel-curtain splash wipe #live-world-title · MainMenu & SplashIntroOverlay
+- 2027-01-01 · art · 1:1 handcrafted pixel props (13), 7-era capitals/settlements/ruins (16), and unified dark-timber-slate/brass HUD theme with Pixelify Sans #one-world-voice · WorldMapRenderer, CivilizationOverlay & base_theme.tres

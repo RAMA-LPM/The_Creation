@@ -13,12 +13,27 @@ const ART_BLOCK := BLOCK * WorldMapData.CELL_PX  # 8
 var _world: WorldData = null
 var _owner_grid: PackedInt32Array = PackedInt32Array()
 var _anim_t: float = 0.0
+var _bld_tex: Dictionary = {}
 
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_owner_grid.resize(GRID_W * GRID_H)
 	_owner_grid.fill(-1)
+	_preload_buildings()
+
+
+func _preload_buildings() -> void:
+	for e in range(1, 8):
+		for prefix in ["cap_era", "set_era"]:
+			var key := "%s%d" % [prefix, e]
+			var path := "res://assets/sprites/buildings/%s.png" % key
+			if ResourceLoader.exists(path):
+				_bld_tex[key] = load(path) as Texture2D
+	for rkey in ["ruin_cap", "ruin_minor"]:
+		var rpath := "res://assets/sprites/buildings/%s.png" % rkey
+		if ResourceLoader.exists(rpath):
+			_bld_tex[rkey] = load(rpath) as Texture2D
 
 
 func bind_world(data: WorldData) -> void:
@@ -144,17 +159,15 @@ func _draw() -> void:
 			lc.a = 0.40 + 0.22 * sin(_anim_t * 3.0)
 			draw_line(hp, pp, lc, 1.0, false)
 
-	# 5. Smoking ancient ruins for fallen/collapsed empires
+	# 5. Smoking ancient ruins for fallen/collapsed empires (1:1 crisp pixel sprites!)
 	for civ in _world.civilizations:
 		if civ == null or not civ.collapsed:
 			continue
 		for s_i in range(civ.settlements.size()):
 			var cell := civ.settlements[s_i]
-			var rpx := float(cell.x * WorldMapData.CELL_PX)
-			var rpy := float(cell.y * WorldMapData.CELL_PX)
-			draw_set_transform(Vector2(rpx, rpy), 0.0, Vector2(1.8, 1.8))
-			_draw_ruin(0, 0, s_i == 0, civ.era)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			var rpx := int(round(cell.x * WorldMapData.CELL_PX))
+			var rpy := int(round(cell.y * WorldMapData.CELL_PX))
+			_draw_ruin(rpx, rpy, s_i == 0, civ.era)
 
 	# 6. Active 7-Era pixel-art capitals, settlements, Layer 9 auras, drones/starships & Era pip crests
 	var pulse := int(sin(_anim_t * 4.5) > 0.0)
@@ -164,18 +177,17 @@ func _draw() -> void:
 			continue
 		for s_i in range(1, civ.settlements.size()):
 			var sc := civ.settlements[s_i]
-			draw_set_transform(Vector2(sc.x * WorldMapData.CELL_PX, sc.y * WorldMapData.CELL_PX), 0.0, Vector2(1.8, 1.8))
-			_draw_minor_settlement(0, 0, civ.era, civ.banner_color, pulse)
-		var c_px := civ.capital_cell.x * WorldMapData.CELL_PX
-		var c_py := civ.capital_cell.y * WorldMapData.CELL_PX
-		draw_set_transform(Vector2(c_px, c_py), 0.0, Vector2(1.9, 1.9))
-		_draw_era_capital(0, 0, civ.era, civ.banner_color, pulse, beat)
-		_draw_era_pip_crest(0, 0, civ.era, civ.banner_color)
+			var spx := int(round(sc.x * WorldMapData.CELL_PX))
+			var spy := int(round(sc.y * WorldMapData.CELL_PX))
+			_draw_minor_settlement(spx, spy, civ.era, civ.banner_color, pulse)
+		var c_px := int(round(civ.capital_cell.x * WorldMapData.CELL_PX))
+		var c_py := int(round(civ.capital_cell.y * WorldMapData.CELL_PX))
+		_draw_era_capital(c_px, c_py, civ.era, civ.banner_color, pulse, beat)
+		_draw_era_pip_crest(c_px, c_py + 4, civ.era, civ.banner_color)
 		if civ.era >= 6:
-			_draw_orbital_craft(0, 0, civ.era, civ.banner_color)
+			_draw_orbital_craft(c_px, c_py - 4, civ.era, civ.banner_color)
 		if not civ.civ_path.is_empty():
-			_draw_path_aura(0, 0, civ.civ_path, civ.is_hybrid, pulse)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			_draw_path_aura(c_px, c_py - 6, civ.civ_path, civ.is_hybrid, pulse)
 
 
 func _draw_era_road(pa: Vector2, pb: Vector2, era: int, col: Color) -> void:
@@ -200,178 +212,75 @@ func _draw_era_road(pa: Vector2, pb: Vector2, era: int, col: Color) -> void:
 
 
 func _draw_ruin(px: int, py: int, is_capital: bool, old_era: int) -> void:
-	var rubble := Color(0.38, 0.38, 0.40, 0.92)
-	var ash := Color(0.18, 0.16, 0.18, 0.82)
-	var moss := Color(0.28, 0.42, 0.26, 0.80)
-	draw_rect(Rect2(px - 5, py + 2, 10, 2), ash)
+	if _bld_tex.is_empty():
+		_preload_buildings()
+	var key := "ruin_cap" if is_capital else "ruin_minor"
+	var tex: Texture2D = _bld_tex.get(key, null)
 	if is_capital:
-		# Broken tower stub + fallen walls + slow rising smoke puff
-		draw_rect(Rect2(px - 5, py - 2, 3, 5), rubble)
-		draw_rect(Rect2(px - 4, py - 4, 2, 2), Color(0.46, 0.46, 0.48, 0.90))
-		draw_rect(Rect2(px - 1, py + 1, 5, 2), ash)
-		draw_rect(Rect2(px + 2, py - 1, 3, 4), rubble)
-		draw_rect(Rect2(px - 3, py + 1, 2, 2), moss)
+		draw_rect(Rect2(px - 12, py + 4, 24, 4), Color(0.08, 0.08, 0.10, 0.42))
+		if tex != null:
+			draw_texture(tex, Vector2(px - 16, py - 18))
 		if old_era >= 6:
-			draw_rect(Rect2(px + 3, py, 1, 1), Color(0.28, 0.68, 0.78, 0.55))
-		var sm_y := int(fmod(_anim_t * 3.0 + float(px), 6.0))
-		draw_rect(Rect2(px - 3 + int(sin(_anim_t * 1.4) * 1.0), py - 5 - sm_y, 2, 1), Color(0.55, 0.55, 0.58, 0.48))
+			draw_rect(Rect2(px + 6, py, 2, 2), Color(0.28, 0.68, 0.78, 0.65))
+		var sm_y := int(fmod(_anim_t * 6.0 + float(px), 12.0))
+		draw_rect(Rect2(px - 8 + int(sin(_anim_t * 1.4) * 2.0), py - 12 - sm_y, 3, 2), Color(0.62, 0.62, 0.66, 0.48))
 	else:
-		draw_rect(Rect2(px - 2, py, 5, 2), rubble)
-		draw_rect(Rect2(px - 1, py - 1, 2, 1), ash)
+		draw_rect(Rect2(px - 6, py + 3, 12, 3), Color(0.08, 0.08, 0.10, 0.36))
+		if tex != null:
+			draw_texture(tex, Vector2(px - 9, py - 9))
 
 
 func _draw_minor_settlement(px: int, py: int, era: int, col: Color, pulse: int) -> void:
-	var roof := col.darkened(0.14)
-	var shadow := Color(0.05, 0.07, 0.12, 0.68)
-	draw_rect(Rect2(px - 3, py + 2, 7, 2), shadow)
-	match era:
-		1:  # Small hide tent + ember
-			draw_rect(Rect2(px - 2, py - 1, 4, 3), Color(0.72, 0.58, 0.40))
-			draw_rect(Rect2(px - 1, py - 2, 2, 1), roof)
-			draw_rect(Rect2(px + 2, py + 1, 1, 1), Color(1.0, 0.52, 0.18))
-		2:  # Timber hut + wheat strip
-			draw_rect(Rect2(px - 4, py + 1, 3, 2), Color(0.84, 0.70, 0.26))
-			draw_rect(Rect2(px - 1, py - 1, 4, 3), Color(0.58, 0.40, 0.22))
-			draw_rect(Rect2(px - 2, py - 2, 6, 1), roof)
-		3:  # Stone house + banner dot
-			draw_rect(Rect2(px - 3, py - 2, 6, 4), Color(0.74, 0.70, 0.60))
-			draw_rect(Rect2(px - 3, py - 3, 6, 1), roof)
-			draw_rect(Rect2(px, py - 5, 1, 2), roof)
-		4:  # Fortified manor + tiny watchtower
-			draw_rect(Rect2(px - 3, py - 2, 5, 4), Color(0.74, 0.76, 0.82))
-			draw_rect(Rect2(px - 4, py - 3, 7, 1), roof)
-			draw_rect(Rect2(px + 2, py - 4, 2, 6), Color(0.58, 0.62, 0.70))
-			draw_rect(Rect2(px + 2, py - 5, 2, 1), roof)
-		5:  # Brick workshop + smokestack puff
-			draw_rect(Rect2(px - 3, py - 2, 6, 4), Color(0.68, 0.40, 0.32))
-			draw_rect(Rect2(px - 3, py - 3, 6, 1), Color(0.30, 0.34, 0.40))
-			draw_rect(Rect2(px + 1, py - 6, 2, 3), Color(0.38, 0.40, 0.46))
-			draw_rect(Rect2(px + 1 - pulse, py - 7, 2, 1), Color(0.84, 0.88, 0.92, 0.8))
-		6:  # Steel dome + cyan strip
-			draw_rect(Rect2(px - 3, py - 2, 6, 4), Color(0.46, 0.58, 0.72))
-			draw_rect(Rect2(px - 2, py - 4, 4, 2), Color(0.74, 0.88, 0.98))
-			draw_rect(Rect2(px - 1, py - 5, 2, 1), Color(0.38, 0.96, 1.0))
-		_:  # Era 7: glowing pylon spire
-			draw_rect(Rect2(px - 3, py, 6, 2), Color(0.32, 0.40, 0.58))
-			draw_rect(Rect2(px - 2, py - 4, 4, 4), Color(0.78, 0.90, 1.0))
-			draw_rect(Rect2(px - 1, py - 6, 2, 2), Color(1.0, 0.92, 0.46) if pulse == 0 else Color(0.42, 0.98, 1.0))
+	if _bld_tex.is_empty():
+		_preload_buildings()
+	var clamped_e := clampi(era, 1, 7)
+	var tex: Texture2D = _bld_tex.get("set_era%d" % clamped_e, null)
+	draw_rect(Rect2(px - 7, py + 3, 14, 3), Color(0.05, 0.08, 0.10, 0.40))
+	if tex != null:
+		draw_texture(tex, Vector2(px - 9, py - 9))
+	# Crisp tiny faction pennant so kingdoms stay readable at a glance
+	draw_rect(Rect2(px + 5, py - 9, 1, 5), Color(0.24, 0.16, 0.12))
+	draw_rect(Rect2(px + 6, py - 9 + (1 if pulse == 1 else 0), 4, 2), col)
 
 
 func _draw_era_capital(px: int, py: int, era: int, col: Color, pulse: int, beat: float) -> void:
-	var shadow := Color(0.04, 0.06, 0.10, 0.76)
-	var roof := col
-	var dark := col.darkened(0.36)
-	var glow := Color(1.0, 0.92, 0.45)
+	if _bld_tex.is_empty():
+		_preload_buildings()
+	var clamped_e := clampi(era, 1, 7)
+	var tex: Texture2D = _bld_tex.get("cap_era%d" % clamped_e, null)
+	var lift := int(round(beat * 1.5)) if clamped_e >= 7 else 0
 
-	draw_rect(Rect2(px - 9, py + 4, 18, 3), shadow)
+	# Grounded contact shadow beneath the 32x32 capital
+	draw_rect(Rect2(px - 14, py + 4, 28, 5), Color(0.04, 0.06, 0.10, 0.48))
 
-	match era:
-		1:  # Stone Age: campfire ring + 3 hide tents + flickering ember smoke
-			draw_rect(Rect2(px - 8, py, 5, 4), Color(0.76, 0.62, 0.44))
-			draw_rect(Rect2(px - 7, py - 2, 3, 2), roof)
-			draw_rect(Rect2(px + 3, py, 5, 4), Color(0.70, 0.56, 0.38))
-			draw_rect(Rect2(px + 4, py - 2, 3, 2), roof)
-			draw_rect(Rect2(px - 2, py - 4, 4, 4), Color(0.80, 0.66, 0.48))
-			draw_rect(Rect2(px - 1, py - 5, 2, 1), roof)
-			# Campfire center
-			draw_rect(Rect2(px - 2, py + 2, 4, 2), Color(0.45, 0.30, 0.18))
-			draw_rect(Rect2(px - 1, py + 1, 2, 2), Color(1.0, 0.48 + 0.25 * float(pulse), 0.10))
-			draw_rect(Rect2(px, py, 1, 1), Color(1.0, 0.90, 0.36))
-			var sm := int(fmod(_anim_t * 4.0, 5.0))
-			draw_rect(Rect2(px - 1, py - 2 - sm, 2, 1), Color(0.82, 0.80, 0.78, 0.45))
+	if clamped_e >= 7:
+		# Luminous zenith beam behind the floating cosmic star-citadel
+		draw_rect(Rect2(px - 2, py - 42, 4, 34), Color(0.45, 0.96, 1.0, 0.20 + 0.12 * float(pulse)))
+		draw_rect(Rect2(px - 1, py - 46, 2, 38), Color(1.0, 0.96, 0.72, 0.65))
+		draw_arc(Vector2(px, py - 6 + lift), 19.0 + float(pulse), 0.0, TAU, 28, Color(1.0, 0.88, 0.38, 0.72), 1.2, false)
 
-		2:  # Tribal Age: wooden palisade + timber longhouse + golden wheat patches
-			draw_rect(Rect2(px - 10, py + 1, 6, 3), Color(0.86, 0.72, 0.26))
-			draw_rect(Rect2(px + 5, py + 1, 5, 3), Color(0.86, 0.72, 0.26))
-			# Palisade stakes
-			for sx in range(-8, 9, 2):
-				draw_rect(Rect2(px + sx, py - 1, 1, 5), Color(0.48, 0.34, 0.20))
-			# Longhouse
-			draw_rect(Rect2(px - 5, py - 3, 10, 6), Color(0.60, 0.42, 0.22))
-			draw_rect(Rect2(px - 6, py - 5, 12, 2), roof)
-			draw_rect(Rect2(px - 4, py - 6, 8, 1), dark)
-			draw_rect(Rect2(px - 1, py, 2, 3), Color(0.24, 0.16, 0.10))
-			draw_rect(Rect2(px - 3, py - 1, 1, 1), Color(1.0, 0.82, 0.34))
-			draw_rect(Rect2(px + 2, py - 1, 1, 1), Color(1.0, 0.82, 0.34))
+	if tex != null:
+		draw_texture(tex, Vector2(px - 16, py - 18 + lift))
 
-		3:  # Bronze Age: stepped sandstone ziggurat + bronze watchtower + banner
-			draw_rect(Rect2(px - 8, py + 2, 16, 3), Color(0.64, 0.60, 0.50))
-			draw_rect(Rect2(px - 7, py - 1, 11, 5), Color(0.78, 0.72, 0.58))
-			draw_rect(Rect2(px - 5, py - 4, 7, 3), Color(0.84, 0.78, 0.64))
-			draw_rect(Rect2(px - 6, py - 5, 9, 1), roof)
-			draw_rect(Rect2(px + 3, py - 7, 4, 11), Color(0.66, 0.64, 0.58))
-			draw_rect(Rect2(px + 3, py - 8, 4, 1), Color(0.90, 0.76, 0.34))
-			draw_rect(Rect2(px + 4, py - 10, 2, 2), Color(1.0, 0.56 + 0.22 * float(pulse), 0.18))
-			draw_rect(Rect2(px - 2, py - 9, 1, 4), Color(0.92, 0.92, 0.94))
-			draw_rect(Rect2(px - 1, py - 9, 3, 2), roof)
-
-		4:  # Medieval Age: grand castle keep, twin turrets, gatehouse & golden farms
-			draw_rect(Rect2(px - 11, py + 2, 4, 3), Color(0.88, 0.76, 0.30))
-			draw_rect(Rect2(px + 8, py + 2, 4, 3), Color(0.88, 0.76, 0.30))
-			# Keep body & wall
-			draw_rect(Rect2(px - 7, py - 5, 14, 9), Color(0.68, 0.72, 0.78))
-			draw_rect(Rect2(px - 9, py - 8, 4, 12), Color(0.56, 0.60, 0.68))
-			draw_rect(Rect2(px + 5, py - 8, 4, 12), Color(0.56, 0.60, 0.68))
-			draw_rect(Rect2(px - 9, py - 10, 4, 2), roof)
-			draw_rect(Rect2(px + 5, py - 10, 4, 2), roof)
-			draw_rect(Rect2(px - 3, py - 9, 6, 4), Color(0.76, 0.80, 0.86))
-			draw_rect(Rect2(px - 4, py - 10, 8, 1), dark)
-			# Gate & lit windows
-			draw_rect(Rect2(px - 2, py, 4, 4), Color(0.18, 0.16, 0.22))
-			draw_rect(Rect2(px - 7, py - 4, 1, 2), glow)
-			draw_rect(Rect2(px + 6, py - 4, 1, 2), glow)
-			# Fluttering banner
-			draw_rect(Rect2(px, py - 14, 1, 4), Color(0.96, 0.96, 1.0))
-			draw_rect(Rect2(px + 1, py - 14 + (1 if pulse == 1 else 0), 4, 2), roof)
-
-		5:  # Industrial Age: brick factory hall, twin smokestacks & glass observatory dome
-			draw_rect(Rect2(px - 8, py - 4, 10, 8), Color(0.68, 0.38, 0.30))
-			draw_rect(Rect2(px - 9, py - 5, 12, 1), Color(0.28, 0.32, 0.38))
-			# Twin smokestacks with drifting smoke
-			draw_rect(Rect2(px - 7, py - 10, 2, 5), Color(0.38, 0.40, 0.46))
-			draw_rect(Rect2(px - 3, py - 9, 2, 4), Color(0.38, 0.40, 0.46))
-			var drift := int(fmod(_anim_t * 5.0, 6.0))
-			draw_rect(Rect2(px - 7 - drift / 2, py - 11 - drift / 2, 3, 2), Color(0.84, 0.86, 0.90, 0.65))
-			draw_rect(Rect2(px - 3 - drift / 2, py - 10 - drift / 2, 2, 2), Color(0.76, 0.80, 0.86, 0.55))
-			# Observatory dome + warm factory windows
-			draw_rect(Rect2(px + 2, py - 3, 6, 7), Color(0.76, 0.80, 0.86))
-			draw_rect(Rect2(px + 2, py - 7, 6, 4), Color(0.42, 0.72, 0.92))
-			draw_rect(Rect2(px + 3, py - 8, 4, 1), Color(0.86, 0.94, 1.0))
-			draw_rect(Rect2(px - 6, py - 1, 2, 2), glow)
-			draw_rect(Rect2(px - 2, py - 1, 2, 2), glow)
-			draw_rect(Rect2(px - 9, py + 3, 18, 1), Color(0.22, 0.24, 0.28))
-
-		6:  # Quantum Age: sleek chrome arcology + glowing plasma spire + pulsing beacons
-			var arc_col := Color(0.35, 0.96, 1.0, 0.65 + 0.25 * float(pulse))
-			draw_arc(Vector2(px, py - 4), 10.5, PI, TAU, 18, arc_col, 1.0, false)
-			draw_rect(Rect2(px - 8, py - 2, 16, 6), Color(0.34, 0.46, 0.60))
-			draw_rect(Rect2(px - 6, py - 6, 12, 4), Color(0.56, 0.74, 0.90))
-			draw_rect(Rect2(px - 3, py - 12, 6, 6), Color(0.76, 0.90, 1.0))
-			draw_rect(Rect2(px - 1, py - 15, 2, 3), Color(0.38, 0.98, 1.0))
-			draw_rect(Rect2(px - 6, py, 12, 1), Color(0.38, 0.98, 1.0) if pulse == 0 else glow)
-			draw_rect(Rect2(px - 8, py + 2, 16, 1), roof)
-			# Landing pad beacons
-			draw_rect(Rect2(px - 9, py + 2, 1, 1), Color(1.0, 0.35, 0.78) if pulse == 0 else Color(0.35, 0.98, 1.0))
-			draw_rect(Rect2(px + 9, py + 2, 1, 1), Color(0.35, 0.98, 1.0) if pulse == 0 else Color(1.0, 0.35, 0.78))
-
-		_:  # Era 7 — Cosmic Age: floating obsidian-gold monolith citadel + dual halo rings + zenith beam!
-			var lift := int(round(beat * 1.2))
-			var gold_ring := Color(1.0, 0.88, 0.38, 0.92)
-			var cyan_ring := Color(0.38, 0.96, 1.0, 0.88)
-			# Vertical zenith star-beacon beam
-			draw_rect(Rect2(px - 1, py - 24, 3, 18), Color(0.45, 0.96, 1.0, 0.22 + 0.14 * float(pulse)))
-			draw_rect(Rect2(px, py - 26, 1, 20), Color(1.0, 0.96, 0.72, 0.72))
-			# Dual halo rings
-			draw_arc(Vector2(px, py - 5 + lift), 11.5 + float(pulse), 0.0, TAU, 24, gold_ring, 1.1, false)
-			draw_arc(Vector2(px, py - 5 + lift), 8.5, 0.0, TAU, 20, cyan_ring, 0.9, false)
-			# Ground base pad
-			draw_rect(Rect2(px - 8, py + 2, 16, 3), Color(0.20, 0.26, 0.42))
-			draw_rect(Rect2(px - 6, py + 2, 12, 1), gold_ring)
-			# Floating citadel crystal monolith
-			draw_rect(Rect2(px - 4, py - 10 + lift, 8, 9), Color(0.22, 0.28, 0.46))
-			draw_rect(Rect2(px - 3, py - 12 + lift, 6, 10), Color(0.76, 0.90, 1.0))
-			draw_rect(Rect2(px - 1, py - 15 + lift, 2, 12), glow)
-			draw_rect(Rect2(px - 2, py - 7 + lift, 4, 2), Color(0.38, 0.98, 1.0))
+	# Live animated faction flag + atmospheric touches matching each era!
+	match clamped_e:
+		1:
+			var sm1 := int(fmod(_anim_t * 6.0, 10.0))
+			draw_rect(Rect2(px - 1, py - 2 - sm1, 3, 2), Color(0.88, 0.86, 0.82, 0.48))
+		2, 3, 4:
+			var pole_y := py - (19 if clamped_e == 2 else (21 if clamped_e == 3 else 27))
+			draw_rect(Rect2(px, pole_y, 1, 7), Color(0.28, 0.18, 0.12))
+			draw_rect(Rect2(px + 1, pole_y, 6, 3), col)
+			draw_rect(Rect2(px + 6, pole_y + (1 if pulse == 1 else 0), 2, 2), col.lightened(0.24))
+		5:
+			var dr := int(fmod(_anim_t * 8.0, 12.0))
+			draw_rect(Rect2(px + 7 - dr / 2, py - 20 - dr / 2, 4, 3), Color(0.86, 0.88, 0.90, 0.56))
+			draw_rect(Rect2(px + 1 - dr / 2, py - 18 - dr / 2, 3, 2), Color(0.80, 0.82, 0.86, 0.46))
+			draw_rect(Rect2(px - 13, py - 20, 6, 3), col)
+		6:
+			var arc_col := Color(0.35, 0.96, 1.0, 0.62 + 0.24 * float(pulse))
+			draw_arc(Vector2(px, py - 4), 18.0, PI, TAU, 24, arc_col, 1.2, false)
+			draw_rect(Rect2(px - 14, py + 4, 28, 2), col)
 
 
 func _draw_orbital_craft(px: int, py: int, era: int, col: Color) -> void:

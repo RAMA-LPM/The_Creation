@@ -1,7 +1,7 @@
 extends RefCounted
 class_name WorldMapRenderer
 
-## Renders a WorldMapData (224x136 logical cells) into crisp 448x272 RGBA8 pixel-art layers:
+## Renders a WorldMapData (224x136 logical cells) into crisp 896x544 RGBA8 pixel-art layers:
 ## 1. terrain_img: organic sub-cell beveled terrain + NW->SE height slope shading + cliff contact rims
 ## 2. foam_img_a / foam_img_b: 2-frame coastal surf foam hugging shorelines
 ## 3. props_img: Y-sorted multi-pixel trees, pines, palms, cacti, bushes, flowers, boulders, ores
@@ -83,6 +83,61 @@ var terrain_texture: ImageTexture
 var foam_texture_a: ImageTexture
 var foam_texture_b: ImageTexture
 var props_texture: ImageTexture
+
+var _prop_images: Dictionary = {}
+var _prop_foot_y: Dictionary = {}
+var _prop_shadow_w: Dictionary = {}
+
+
+func _ensure_prop_sprites() -> void:
+	if not _prop_images.is_empty():
+		return
+	var map_paths := {
+		WorldMapData.Prop.OAK_SMALL: "res://assets/sprites/props/oak_small.png",
+		WorldMapData.Prop.OAK_LARGE: "res://assets/sprites/props/oak_large.png",
+		WorldMapData.Prop.PINE: "res://assets/sprites/props/pine.png",
+		WorldMapData.Prop.PINE_SNOW: "res://assets/sprites/props/pine_snow.png",
+		WorldMapData.Prop.PALM: "res://assets/sprites/props/palm.png",
+		WorldMapData.Prop.CACTUS: "res://assets/sprites/props/cactus.png",
+		WorldMapData.Prop.BUSH: "res://assets/sprites/props/bush.png",
+		WorldMapData.Prop.FLOWERS: "res://assets/sprites/props/flowers_gold.png",
+		WorldMapData.Prop.BOULDER: "res://assets/sprites/props/boulder.png",
+		WorldMapData.Prop.ORE_IRON: "res://assets/sprites/props/ore_iron.png",
+		WorldMapData.Prop.ORE_GOLD: "res://assets/sprites/props/ore_gold.png",
+		1001: "res://assets/sprites/props/bush_berry.png",
+		1002: "res://assets/sprites/props/flowers_pink.png",
+	}
+	var shadows := {
+		WorldMapData.Prop.OAK_SMALL: 5,
+		WorldMapData.Prop.OAK_LARGE: 7,
+		WorldMapData.Prop.PINE: 5,
+		WorldMapData.Prop.PINE_SNOW: 5,
+		WorldMapData.Prop.PALM: 4,
+		WorldMapData.Prop.CACTUS: 3,
+		WorldMapData.Prop.BUSH: 4,
+		WorldMapData.Prop.BOULDER: 5,
+		WorldMapData.Prop.ORE_IRON: 5,
+		WorldMapData.Prop.ORE_GOLD: 5,
+	}
+	for k in map_paths.keys():
+		var path: String = String(map_paths[k])
+		if not ResourceLoader.exists(path):
+			continue
+		var tex := load(path) as Texture2D
+		if tex == null:
+			continue
+		var img := tex.get_image()
+		if img == null:
+			continue
+		img.convert(Image.FORMAT_RGBA8)
+		var max_y := 0
+		for py in range(img.get_height()):
+			for px in range(img.get_width()):
+				if img.get_pixel(px, py).a8 > 0:
+					max_y = py
+		_prop_images[k] = img
+		_prop_foot_y[k] = max_y
+		_prop_shadow_w[k] = int(shadows.get(k, 0))
 
 
 func _init() -> void:
@@ -365,11 +420,12 @@ func _nw_slope(map: WorldMapData, cx: int, cy: int) -> int:
 
 
 func _write_props(map: WorldMapData, cell_rect: Rect2i) -> void:
-	# Expand read range vertically slightly so tall crowns overlapping into dirty_rect redraw fully
-	var x0 := maxi(0, cell_rect.position.x - 4)
-	var x1 := mini(W, cell_rect.position.x + cell_rect.size.x + 4)
-	var y0 := maxi(0, cell_rect.position.y - 3)
-	var y1 := mini(H, cell_rect.position.y + cell_rect.size.y + 6)
+	_ensure_prop_sprites()
+	# Expand read range so tall 20-24px crowns overlapping into dirty_rect redraw completely
+	var x0 := maxi(0, cell_rect.position.x - 6)
+	var x1 := mini(W, cell_rect.position.x + cell_rect.size.x + 6)
+	var y0 := maxi(0, cell_rect.position.y - 6)
+	var y1 := mini(H, cell_rect.position.y + cell_rect.size.y + 8)
 
 	var clip_x0 := cell_rect.position.x * CELL_PX
 	var clip_y0 := cell_rect.position.y * CELL_PX
@@ -420,115 +476,46 @@ func _put_subcell(buf: PackedByteArray, x: int, y: int, col: Color) -> void:
 
 
 func _draw_prop(prop: int, fx: int, fy: int, jh: int, cx0: int, cy0: int, cx1: int, cy1: int) -> void:
-	# Rendered at 2x lush resolution inside 896x544 canvas (CELL_PX=4):
-	# Trees tower 14-18 art px tall so crabs (4x3) and humans (5x7) read at true WorldBox scale!
-	match prop:
-		WorldMapData.Prop.OAK_SMALL:
-			_span2(fx + 2, fy, 2, C_SHADOW_PROP, cx0, cy0, cx1, cy1)
-			_b2(fx, fy, C_TRUNK, cx0, cy0, cx1, cy1)
-			_b2(fx, fy - 2, C_TRUNK, cx0, cy0, cx1, cy1)
-			_span2(fx - 4, fy - 4, 5, C_CANOPY_DEEP, cx0, cy0, cx1, cy1)
-			_span2(fx - 4, fy - 6, 4, C_CANOPY_MID, cx0, cy0, cx1, cy1)
-			_b2(fx + 4, fy - 6, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
-			_span2(fx - 2, fy - 8, 3, C_CANOPY_LIT, cx0, cy0, cx1, cy1)
-			_b2(fx - 2, fy - 10, C_CANOPY_LIT, cx0, cy0, cx1, cy1)
-			_b2(fx, fy - 10, C_CANOPY_MID, cx0, cy0, cx1, cy1)
+	# Blit lush 1:1 handcrafted pixel-art prop PNGs with grounded SE contact shadow!
+	var key := prop
+	if prop == WorldMapData.Prop.BUSH and jh % 3 == 0:
+		key = 1001  # berry bush variant
+	elif prop == WorldMapData.Prop.FLOWERS and jh % 2 == 1:
+		key = 1002  # pink blossom variant
 
-		WorldMapData.Prop.OAK_LARGE:
-			_span2(fx + 2, fy, 3, C_SHADOW_PROP, cx0, cy0, cx1, cy1)
-			_span2(fx + 4, fy - 2, 2, C_SHADOW_PROP, cx0, cy0, cx1, cy1)
-			_b2(fx, fy, C_TRUNK, cx0, cy0, cx1, cy1)
-			_b2(fx, fy - 2, C_TRUNK, cx0, cy0, cx1, cy1)
-			_b2(fx, fy - 4, C_TRUNK, cx0, cy0, cx1, cy1)
-			_span2(fx - 4, fy - 4, 5, C_CANOPY_DEEP, cx0, cy0, cx1, cy1)
-			_span2(fx - 6, fy - 6, 6, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
-			_b2(fx + 6, fy - 6, C_CANOPY_DEEP, cx0, cy0, cx1, cy1)
-			_span2(fx - 6, fy - 8, 5, C_CANOPY_MID, cx0, cy0, cx1, cy1)
-			_span2(fx + 4, fy - 8, 2, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
-			_span2(fx - 4, fy - 10, 4, C_CANOPY_LIT, cx0, cy0, cx1, cy1)
-			_b2(fx + 4, fy - 10, C_CANOPY_MID, cx0, cy0, cx1, cy1)
-			_span2(fx - 4, fy - 12, 3, C_CANOPY_LIT, cx0, cy0, cx1, cy1)
-			_b2(fx + 2, fy - 12, C_CANOPY_MID, cx0, cy0, cx1, cy1)
-			_b2(fx - 2, fy - 14, C_GRASS_BRIGHT, cx0, cy0, cx1, cy1)
+	var img: Image = _prop_images.get(key, null)
+	if img == null:
+		return
 
-		WorldMapData.Prop.PINE:
-			_span2(fx + 2, fy, 2, C_SHADOW_PROP, cx0, cy0, cx1, cy1)
-			_b2(fx, fy, C_TRUNK, cx0, cy0, cx1, cy1)
-			_span2(fx - 4, fy - 2, 5, C_CANOPY_DEEP, cx0, cy0, cx1, cy1)
-			_span2(fx - 4, fy - 4, 3, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
-			_span2(fx + 2, fy - 4, 2, C_CANOPY_DEEP, cx0, cy0, cx1, cy1)
-			_span2(fx - 2, fy - 6, 2, C_CANOPY_MID, cx0, cy0, cx1, cy1)
-			_b2(fx + 2, fy - 6, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
-			_span2(fx - 2, fy - 8, 3, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
-			_b2(fx - 2, fy - 10, C_CANOPY_MID, cx0, cy0, cx1, cy1)
-			_b2(fx, fy - 10, C_CANOPY_MID, cx0, cy0, cx1, cy1)
-			_b2(fx + 2, fy - 10, C_CANOPY_DEEP, cx0, cy0, cx1, cy1)
-			_b2(fx, fy - 12, C_CANOPY_MID, cx0, cy0, cx1, cy1)
-			_b2(fx, fy - 14, C_CANOPY_LIT, cx0, cy0, cx1, cy1)
+	var sh_w: int = int(_prop_shadow_w.get(prop, 0))
+	if sh_w > 0:
+		_span_clip(fx + 1, fy, sh_w, C_SHADOW_PROP, cx0, cy0, cx1, cy1)
+		if sh_w >= 5:
+			_span_clip(fx + 2, fy + 1, sh_w - 2, C_SHADOW_PROP, cx0, cy0, cx1, cy1)
 
-		WorldMapData.Prop.PINE_SNOW:
-			_span2(fx + 2, fy, 2, C_SHADOW_PROP, cx0, cy0, cx1, cy1)
-			_b2(fx, fy, C_TRUNK, cx0, cy0, cx1, cy1)
-			_span2(fx - 4, fy - 2, 5, C_CANOPY_DEEP, cx0, cy0, cx1, cy1)
-			_span2(fx - 4, fy - 4, 2, C_SNOW_SHADE, cx0, cy0, cx1, cy1)
-			_span2(fx, fy - 4, 3, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
-			_span2(fx - 2, fy - 6, 2, C_SNOW_LIT, cx0, cy0, cx1, cy1)
-			_b2(fx + 2, fy - 6, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
-			_span2(fx - 2, fy - 8, 3, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
-			_span2(fx - 2, fy - 10, 2, C_SNOW_LIT, cx0, cy0, cx1, cy1)
-			_b2(fx + 2, fy - 10, C_SNOW_SHADE, cx0, cy0, cx1, cy1)
-			_b2(fx, fy - 12, C_SNOW_LIT, cx0, cy0, cx1, cy1)
+	var iw := img.get_width()
+	var ih := img.get_height()
+	var foot_row: int = int(_prop_foot_y.get(key, ih - 1))
+	var dst_x0 := fx - (iw >> 1)
+	var dst_y0 := fy - foot_row
+	var data := img.get_data()
 
-		WorldMapData.Prop.PALM:
-			_b2(fx + 2, fy, C_SHADOW_PROP, cx0, cy0, cx1, cy1)
-			_b2(fx, fy, C_TRUNK, cx0, cy0, cx1, cy1)
-			_b2(fx, fy - 2, C_TRUNK, cx0, cy0, cx1, cy1)
-			_b2(fx + 2, fy - 4, C_TRUNK, cx0, cy0, cx1, cy1)
-			_b2(fx + 2, fy - 6, C_TRUNK, cx0, cy0, cx1, cy1)
-			_b2(fx, fy - 8, C_TRUNK, cx0, cy0, cx1, cy1)
-			_span2(fx - 4, fy - 10, 5, C_CANOPY_MID, cx0, cy0, cx1, cy1)
-			_b2(fx - 6, fy - 8, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
-			_b2(fx + 6, fy - 8, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
-			_span2(fx - 2, fy - 12, 3, C_CANOPY_LIT, cx0, cy0, cx1, cy1)
-
-		WorldMapData.Prop.CACTUS:
-			_b2(fx + 2, fy, C_SAND_DARK, cx0, cy0, cx1, cy1)
-			for dy in range(0, 5):
-				_b2(fx, fy - dy * 2, C_CANOPY_LIT if dy >= 3 else C_CANOPY_MID, cx0, cy0, cx1, cy1)
-			_b2(fx - 2, fy - 4, C_CANOPY_LIT, cx0, cy0, cx1, cy1)
-			_b2(fx - 2, fy - 6, C_CANOPY_LIT, cx0, cy0, cx1, cy1)
-			_b2(fx + 2, fy - 6, C_CANOPY_DARK, cx0, cy0, cx1, cy1)
-
-		WorldMapData.Prop.BUSH:
-			_span2(fx - 2, fy, 3, C_CANOPY_DEEP, cx0, cy0, cx1, cy1)
-			_span2(fx - 2, fy - 2, 2, C_CANOPY_LIT, cx0, cy0, cx1, cy1)
-			_b2(fx + 2, fy - 2, C_CANOPY_MID, cx0, cy0, cx1, cy1)
-			if jh % 3 == 0:
-				_b2(fx, fy - 2, C_FLOWER_PINK, cx0, cy0, cx1, cy1)
-
-		WorldMapData.Prop.FLOWERS:
-			var fc := C_FLOWER_GOLD if jh % 3 == 0 else (C_FLOWER_PINK if jh % 3 == 1 else C_SNOW_LIT)
-			_b2(fx, fy, fc, cx0, cy0, cx1, cy1)
-			_b2(fx + 4, fy - 2, fc, cx0, cy0, cx1, cy1)
-
-		WorldMapData.Prop.BOULDER:
-			_span2(fx - 2, fy, 4, C_CLIFF_DARK, cx0, cy0, cx1, cy1)
-			_span2(fx - 2, fy - 2, 3, C_ROCK_MID, cx0, cy0, cx1, cy1)
-			_b2(fx + 4, fy - 2, C_ROCK_DARK, cx0, cy0, cx1, cy1)
-			_span2(fx - 2, fy - 4, 2, C_ROCK_LIT, cx0, cy0, cx1, cy1)
-
-		WorldMapData.Prop.ORE_IRON:
-			_span2(fx - 2, fy, 4, C_CLIFF_DARK, cx0, cy0, cx1, cy1)
-			_span2(fx - 2, fy - 2, 3, C_ROCK_MID, cx0, cy0, cx1, cy1)
-			_span2(fx, fy - 4, 2, C_ROCK_LIT, cx0, cy0, cx1, cy1)
-			_b2(fx - 2, fy - 2, C_SNOW_SHADE, cx0, cy0, cx1, cy1)
-			_b2(fx + 2, fy - 2, C_SNOW_LIT, cx0, cy0, cx1, cy1)
-
-		WorldMapData.Prop.ORE_GOLD:
-			_span2(fx - 2, fy, 4, C_CLIFF_DARK, cx0, cy0, cx1, cy1)
-			_span2(fx - 2, fy - 2, 3, C_ROCK_MID, cx0, cy0, cx1, cy1)
-			_b2(fx, fy - 4, C_FLOWER_GOLD, cx0, cy0, cx1, cy1)
-			_b2(fx + 2, fy - 2, C_FLOWER_GOLD, cx0, cy0, cx1, cy1)
+	for sy in range(ih):
+		var dy := dst_y0 + sy
+		if dy < cy0 or dy >= cy1:
+			continue
+		for sx in range(iw):
+			var s_idx := (sy * iw + sx) * 4
+			if data[s_idx + 3] == 0:
+				continue
+			var dx := dst_x0 + sx
+			if dx < cx0 or dx >= cx1:
+				continue
+			var d_idx := (dy * ART_W + dx) * 4
+			_props_bytes[d_idx] = data[s_idx]
+			_props_bytes[d_idx + 1] = data[s_idx + 1]
+			_props_bytes[d_idx + 2] = data[s_idx + 2]
+			_props_bytes[d_idx + 3] = 255
 
 
 func _b2(x: int, y: int, col: Color, cx0: int, cy0: int, cx1: int, cy1: int) -> void:

@@ -8,18 +8,18 @@ class_name UIStyles
 static func apply_primary_button(btn: Button) -> void:
 	if btn == null:
 		return
-	var normal := _make_box(Color(0.32, 0.24, 0.09, 0.98), Color(0.92, 0.76, 0.34, 0.98), 1, 2, 3)
-	var hover := _make_box(Color(0.42, 0.32, 0.12, 1.0), Color(1.0, 0.88, 0.48, 1.0), 1, 2, 3)
-	var pressed := _make_box(Color(0.24, 0.18, 0.07, 1.0), Color(0.96, 0.84, 0.44, 1.0), 1, 1, 3)
-	var disabled := _make_box(Color(0.11, 0.10, 0.08, 0.7), Color(0.30, 0.27, 0.20, 0.55), 1, 1, 3)
-	normal.shadow_color = Color(0.92, 0.72, 0.24, 0.16)
-	normal.shadow_size = 4
+	var normal := _make_box(Color(0.56, 0.36, 0.11, 0.98), Color(0.96, 0.80, 0.36, 0.98), 1, 2, 2)
+	var hover := _make_box(Color(0.68, 0.46, 0.14, 1.0), Color(1.0, 0.90, 0.52, 1.0), 1, 2, 2)
+	var pressed := _make_box(Color(0.42, 0.27, 0.08, 1.0), Color(0.96, 0.82, 0.40, 1.0), 1, 1, 2)
+	var disabled := _make_box(Color(0.14, 0.11, 0.09, 0.72), Color(0.32, 0.26, 0.20, 0.55), 1, 1, 2)
+	normal.shadow_color = Color(0.92, 0.68, 0.20, 0.18)
+	normal.shadow_size = 3
 	btn.add_theme_stylebox_override("normal", normal)
 	btn.add_theme_stylebox_override("hover", hover)
 	btn.add_theme_stylebox_override("focus", hover)
 	btn.add_theme_stylebox_override("pressed", pressed)
 	btn.add_theme_stylebox_override("disabled", disabled)
-	btn.add_theme_color_override("font_color", Color(1.0, 0.95, 0.80, 1.0))
+	btn.add_theme_color_override("font_color", Color(1.0, 0.96, 0.84, 1.0))
 	btn.add_theme_color_override("font_hover_color", Color(1.0, 0.99, 0.92, 1.0))
 	btn.add_theme_color_override("font_pressed_color", Color(0.98, 0.88, 0.50, 1.0))
 
@@ -27,7 +27,7 @@ static func apply_primary_button(btn: Button) -> void:
 static func apply_accent_button(btn: Button, accent: Color, pad_h: float = 12.0, pad_v: float = 7.0) -> void:
 	if btn == null:
 		return
-	var base_bg := Color(accent.r * 0.20, accent.g * 0.22, accent.b * 0.28, 0.96).lerp(Color(0.075, 0.095, 0.145, 0.96), 0.35)
+	var base_bg := Color(accent.r * 0.24, accent.g * 0.20, accent.b * 0.18, 0.96).lerp(Color(0.14, 0.10, 0.09, 0.96), 0.42)
 	var hov_bg := base_bg.lightened(0.16)
 	var prs_bg := base_bg.darkened(0.18)
 	var n_sb := _make_box(base_bg, accent.darkened(0.18), 1, 2, 3)
@@ -53,7 +53,7 @@ static func apply_danger_button(btn: Button) -> void:
 static func apply_card_accent(panel: PanelContainer, accent: Color, active: bool = false, pad_h: float = 10.0, pad_v: float = 8.0) -> void:
 	if panel == null:
 		return
-	var bg := Color(accent.r * 0.10, accent.g * 0.11, accent.b * 0.15, 0.96).lerp(Color(0.055, 0.068, 0.108, 0.96), 0.62 if active else 0.78)
+	var bg := Color(accent.r * 0.12, accent.g * 0.10, accent.b * 0.10, 0.96).lerp(Color(0.11, 0.088, 0.092, 0.96), 0.62 if active else 0.78)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
 	sb.border_color = accent.lightened(0.12) if active else accent.darkened(0.28)

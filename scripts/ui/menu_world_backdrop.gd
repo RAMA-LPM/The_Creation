@@ -84,6 +84,7 @@ func _preload_sprites() -> void:
 		"Crab": "res://assets/sprites/creatures/crab.png",
 		"Dragon": "res://assets/sprites/creatures/dragon.png",
 		"Unicorn": "res://assets/sprites/creatures/unicorn.png",
+		"Castle": "res://assets/sprites/buildings/cap_era4.png",
 	}
 	for k in wanted.keys():
 		if ResourceLoader.exists(wanted[k]):
@@ -239,34 +240,25 @@ func _apply_camera_drift() -> void:
 
 
 func _draw_actors() -> void:
-	# Subtle stone keep castle on the central island clearing with waving banner & chimney smoke
+	# Handcrafted 32x32 Era 4 stone-keep castle sprite + waving banner & chimney smoke!
 	var cx := int(round(_castle_pos.x))
 	var cy := int(round(_castle_pos.y))
-	_actors_layer.draw_rect(Rect2(cx - 12, cy - 2, 26, 6), Color(0.08, 0.14, 0.10, 0.42))
-	_actors_layer.draw_rect(Rect2(cx - 11, cy - 16, 22, 16), Color("#5f6b78"))
-	_actors_layer.draw_rect(Rect2(cx - 11, cy - 16, 10, 16), Color("#84919e"))
-	_actors_layer.draw_rect(Rect2(cx - 13, cy - 22, 7, 22), Color("#7a8896"))
-	_actors_layer.draw_rect(Rect2(cx + 6, cy - 22, 7, 22), Color("#5a6674"))
-	_actors_layer.draw_rect(Rect2(cx - 14, cy - 26, 9, 4), Color("#9c3234"))
-	_actors_layer.draw_rect(Rect2(cx + 5, cy - 26, 9, 4), Color("#782226"))
-	_actors_layer.draw_rect(Rect2(cx - 4, cy - 28, 8, 12), Color("#84919e"))
-	_actors_layer.draw_rect(Rect2(cx - 5, cy - 31, 10, 3), Color("#b43c38"))
-	# Warm wooden gate & lit windows
-	_actors_layer.draw_rect(Rect2(cx - 3, cy - 7, 6, 7), Color("#3d2518"))
-	_actors_layer.draw_rect(Rect2(cx - 10, cy - 18, 2, 3), Color("#ffe488"))
-	_actors_layer.draw_rect(Rect2(cx + 8, cy - 18, 2, 3), Color("#ffe488"))
+	_actors_layer.draw_rect(Rect2(cx - 14, cy + 4, 28, 5), Color(0.06, 0.12, 0.10, 0.42))
+	var ctex: Texture2D = _sprites.get("Castle", null)
+	if ctex != null:
+		_actors_layer.draw_texture(ctex, Vector2(cx - 16, cy - 19))
 	# Waving golden banner
-	_actors_layer.draw_rect(Rect2(cx, cy - 38, 1, 7), Color("#3b2618"))
+	_actors_layer.draw_rect(Rect2(cx, cy - 26, 1, 7), Color("#3b2618"))
 	var sway := 1 if sin(_t * 4.5) > 0.0 else 0
-	_actors_layer.draw_rect(Rect2(cx + 1, cy - 38, 6, 3), Color("#e8a832"))
-	_actors_layer.draw_rect(Rect2(cx + 6, cy - 37 + sway, 2, 2), Color("#fae06e"))
+	_actors_layer.draw_rect(Rect2(cx + 1, cy - 26, 6, 3), Color("#e8a832"))
+	_actors_layer.draw_rect(Rect2(cx + 6, cy - 25 + sway, 2, 2), Color("#fae06e"))
 	# Drifting pixel chimney smoke puffs
 	for s in range(3):
 		var u := fmod(_t * 0.45 + float(s) * 0.33, 1.0)
-		var sx := cx + 8 + int(round(u * 10.0))
-		var sy := cy - 27 - int(round(u * 18.0))
-		var sz := 2 + int(u * 3.0)
-		_actors_layer.draw_rect(Rect2(sx, sy, sz, sz), Color(0.96, 0.94, 0.90, (1.0 - u) * 0.65))
+		var sx := cx + 9 + int(round(u * 10.0))
+		var sy := cy - 18 - int(round(u * 16.0))
+		var sz := 2 + int(u * 2.0)
+		_actors_layer.draw_rect(Rect2(sx, sy, sz, sz), Color(0.96, 0.94, 0.90, (1.0 - u) * 0.62))
 
 	# Y-sorted living sprites
 	var ordered := _actors.duplicate()
