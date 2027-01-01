@@ -550,6 +550,14 @@ func _serialize_civ(c: CivilizationData) -> Dictionary:
 	var settles: Array = []
 	for s in c.settlements:
 		settles.append([s.x, s.y])
+	var dists: Array = []
+	for d_item in c.districts:
+		var dc: Vector2i = d_item.get("cell", Vector2i(0, 0))
+		dists.append({
+			"t": String(d_item.get("type", "farm")),
+			"c": [dc.x, dc.y],
+			"e": int(d_item.get("built_era", 1)),
+		})
 	return {
 		"civ_id": c.civ_id,
 		"civ_name": c.civ_name,
@@ -567,6 +575,7 @@ func _serialize_civ(c: CivilizationData) -> Dictionary:
 		"founded_tick": c.founded_tick,
 		"capital_cell": [c.capital_cell.x, c.capital_cell.y],
 		"settlements": settles,
+		"districts": dists,
 		"territory_radius": c.territory_radius,
 		"population": c.population,
 		"intelligence": c.intelligence,
@@ -608,6 +617,15 @@ func _deserialize_civ(d: Dictionary) -> CivilizationData:
 	for s in d.get("settlements", []):
 		if s is Array and s.size() >= 2:
 			c.settlements.append(Vector2i(int(s[0]), int(s[1])))
+	for dr in d.get("districts", []):
+		if dr is Dictionary:
+			var dc_raw: Array = dr.get("c", [0, 0])
+			if dc_raw.size() >= 2:
+				c.districts.append({
+					"type": String(dr.get("t", "farm")),
+					"cell": Vector2i(int(dc_raw[0]), int(dc_raw[1])),
+					"built_era": clampi(int(dr.get("e", 1)), 1, CivilizationData.MAX_ERA),
+				})
 	c.territory_radius = int(d.get("territory_radius", 12))
 	c.population = int(d.get("population", 0))
 	c.intelligence = float(d.get("intelligence", 20.0))

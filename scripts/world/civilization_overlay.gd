@@ -8,6 +8,8 @@ class_name CivilizationOverlay
 const BLOCK := 4  # Logical map cells per territory tile (4x4 cells -> 16x16 art px)
 const ART_BLOCK := BLOCK * WorldMapData.CELL_PX  # 16
 const CAP_CELL := 32
+const MINI_CELL := 18
+const MINI_TYPES: Array[String] = ["set", "farm", "mine", "market", "barracks", "dock", "watchtower"]
 const MODULAR_PATH_COLS: Dictionary = {
 	"": 0,
 	"Magic": 1,
@@ -43,6 +45,7 @@ var _owner_grid: PackedInt32Array = PackedInt32Array()
 var _anim_t: float = 0.0
 var _bld_tex: Dictionary = {}
 var _cap_atlases: Dictionary = {}
+var _mini_atlases: Dictionary = {}
 
 
 func _ready() -> void:
@@ -67,6 +70,11 @@ func _preload_buildings() -> void:
 		var mpath := "res://assets/sprites/buildings/modular/cap_%s.png" % race_key
 		if ResourceLoader.exists(mpath):
 			_cap_atlases[race_key] = load(mpath) as Texture2D
+		for btype in MINI_TYPES:
+			var akey := "%s_%s" % [btype, race_key]
+			var dpath := "res://assets/sprites/buildings/modular/%s.png" % akey
+			if ResourceLoader.exists(dpath):
+				_mini_atlases[akey] = load(dpath) as Texture2D
 
 
 static func resolve_race_key(archetype: String) -> String:
@@ -81,6 +89,12 @@ func get_loaded_modular_race_count() -> int:
 	if _cap_atlases.is_empty():
 		_preload_buildings()
 	return _cap_atlases.size()
+
+
+func get_loaded_modular_atlas_count() -> int:
+	if _cap_atlases.is_empty() or _mini_atlases.is_empty():
+		_preload_buildings()
+	return _cap_atlases.size() + _mini_atlases.size()
 
 
 func bind_world(data: WorldData) -> void:
@@ -230,11 +244,19 @@ func _draw() -> void:
 	for civ in _world.civilizations:
 		if civ == null or civ.collapsed:
 			continue
+		for d_item in civ.districts:
+			var dc: Vector2i = d_item.get("cell", Vector2i(-1, -1))
+			if dc.x < 0 or dc.y < 0:
+				continue
+			var d_type := String(d_item.get("type", "farm"))
+			var dpx := int(round(dc.x * WorldMapData.CELL_PX))
+			var dpy := int(round(dc.y * WorldMapData.CELL_PX))
+			_draw_district(dpx, dpy, d_type, civ.era, civ.archetype, civ.civ_path)
 		for s_i in range(1, civ.settlements.size()):
 			var sc := civ.settlements[s_i]
 			var spx := int(round(sc.x * WorldMapData.CELL_PX))
 			var spy := int(round(sc.y * WorldMapData.CELL_PX))
-			_draw_minor_settlement(spx, spy, civ.era, civ.banner_color, pulse)
+			_draw_minor_settlement(spx, spy, civ.era, civ.banner_color, pulse, civ.archetype, civ.civ_path)
 		var c_px := int(round(civ.capital_cell.x * WorldMapData.CELL_PX))
 		var c_py := int(round(civ.capital_cell.y * WorldMapData.CELL_PX))
 		_draw_era_capital(c_px, c_py, civ.era, civ.banner_color, pulse, beat, civ.archetype, civ.civ_path)
@@ -285,14 +307,35 @@ func _draw_ruin(px: int, py: int, is_capital: bool, old_era: int) -> void:
 			draw_texture(tex, Vector2(px - 9, py - 9))
 
 
-func _draw_minor_settlement(px: int, py: int, era: int, col: Color, pulse: int) -> void:
-	if _bld_tex.is_empty():
+func _draw_district(px: int, py: int, btype: String, era: int, archetype: String, civ_path: String) -> void:
+	if _mini_atlases.is_empty():
 		_preload_buildings()
 	var clamped_e := clampi(era, 1, 7)
-	var tex: Texture2D = _bld_tex.get("set_era%d" % clamped_e, null)
+	var akey := "%s_%s" % [btype, resolve_race_key(archetype)]
+	var atlas: Texture2D = _mini_atlases.get(akey, null)
+	if atlas == null:
+		return
+	var pcol := resolve_path_col(civ_path)
+	draw_rect(Rect2(px - 6, py + 2, 12, 3), Color(0.05, 0.08, 0.10, 0.34))
+	var src := Rect2(float(pcol * MINI_CELL), float((clamped_e - 1) * MINI_CELL), float(MINI_CELL), float(MINI_CELL))
+	draw_texture_rect_region(atlas, Rect2(float(px - 9), float(py - 12), float(MINI_CELL), float(MINI_CELL)), src, Color.WHITE, false)
+
+
+func _draw_minor_settlement(px: int, py: int, era: int, col: Color, pulse: int, archetype: String = "Human", civ_path: String = "") -> void:
+	if _bld_tex.is_empty() or _mini_atlases.is_empty():
+		_preload_buildings()
+	var clamped_e := clampi(era, 1, 7)
+	var akey := "set_%s" % resolve_race_key(archetype)
+	var atlas: Texture2D = _mini_atlases.get(akey, null)
 	draw_rect(Rect2(px - 7, py + 3, 14, 3), Color(0.05, 0.08, 0.10, 0.40))
-	if tex != null:
-		draw_texture(tex, Vector2(px - 9, py - 9))
+	if atlas != null:
+		var pcol := resolve_path_col(civ_path)
+		var src := Rect2(float(pcol * MINI_CELL), float((clamped_e - 1) * MINI_CELL), float(MINI_CELL), float(MINI_CELL))
+		draw_texture_rect_region(atlas, Rect2(float(px - 9), float(py - 12), float(MINI_CELL), float(MINI_CELL)), src, Color.WHITE, false)
+	else:
+		var tex: Texture2D = _bld_tex.get("set_era%d" % clamped_e, null)
+		if tex != null:
+			draw_texture(tex, Vector2(px - 9, py - 9))
 	# Crisp tiny faction pennant so kingdoms stay readable at a glance
 	draw_rect(Rect2(px + 5, py - 9, 1, 5), Color(0.24, 0.16, 0.12))
 	draw_rect(Rect2(px + 6, py - 9 + (1 if pulse == 1 else 0), 4, 2), col)

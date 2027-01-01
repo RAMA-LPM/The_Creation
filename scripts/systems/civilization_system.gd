@@ -119,11 +119,32 @@ static func process_world_tick(world: WorldData, tick_number: int) -> float:
 		var tech_gain := (0.45 + civ.intelligence / 48.0 + float(active_sp.evolution_level - 1) * 0.18) * mineral_bonus * stab_mult * tech_mult
 		var cult_gain := (0.38 + active_sp.lifespan / 160.0) * stab_mult * cult_mult
 		var econ_gain := (0.42 + food_ratio * 0.65 + mineral_bonus * 0.45) * stab_mult * econ_mult
+		# Functional City Districts grant tangible bonuses every tick!
+		var d_farm := civ.count_district("farm")
+		var d_mine := civ.count_district("mine")
+		var d_market := civ.count_district("market")
+		var d_barracks := civ.count_district("barracks")
+		var d_dock := civ.count_district("dock")
+		var d_tower := civ.count_district("watchtower")
+		if d_farm > 0:
+			var f_cap := ResourceManager.get_world_resource_cap(world, "food")
+			world.resources["food"] = minf(f_cap, float(world.resources.get("food", 0.0)) + float(d_farm) * 0.9)
+		if d_mine > 0:
+			var m_cap := ResourceManager.get_world_resource_cap(world, "minerals")
+			world.resources["minerals"] = minf(m_cap, float(world.resources.get("minerals", 0.0)) + float(d_mine) * 0.75)
+			tech_gain += float(d_mine) * 0.25
+		if d_market > 0:
+			econ_gain += float(d_market) * 0.55
+		if d_dock > 0:
+			econ_gain += float(d_dock) * 0.45
+			know_gain += float(d_dock) * 0.30
+		if d_tower > 0:
+			civ.stability = clampf(civ.stability + float(d_tower) * 0.35, 10.0, 100.0)
 		civ.knowledge = _soft_add_stat(civ.knowledge, know_gain)
 		civ.technology = _soft_add_stat(civ.technology, tech_gain)
 		civ.culture = _soft_add_stat(civ.culture, cult_gain)
 		civ.economy = _soft_add_stat(civ.economy, econ_gain)
-		civ.military_strength = roundf((float(civ.population) * (0.45 + active_sp.strength / 65.0) + float(civ.era) * 8.0) * mil_mult * 10.0) / 10.0
+		civ.military_strength = roundf((float(civ.population) * (0.45 + active_sp.strength / 65.0) + float(civ.era) * 8.0 + float(d_barracks) * 5.0) * mil_mult * 10.0) / 10.0
 
 		# Advance through 7 Eras (Stone -> Tribal -> Bronze -> Medieval -> Industrial -> Quantum -> Cosmic)
 		var prev_era := civ.era
@@ -153,6 +174,12 @@ static func process_world_tick(world: WorldData, tick_number: int) -> float:
 		var exp_thresh := minf(base_thresh, 18.0) if civ.guidance == "Exploration" else base_thresh
 		if civ.settlements.size() < desired_settlements and civ.economy >= float(civ.settlements.size()) * exp_thresh:
 			_try_expand_settlement(world, civ, tick_number)
+
+		# Autonomous Living City District construction (farm, mine, market, barracks, dock, watchtower)
+		var max_districts := clampi(world.get_max_settlements() + 2, 6, 16)
+		var desired_districts := mini(max_districts, 1 + civ.era + int(civ.settlements.size() / 2))
+		if civ.districts.size() < desired_districts and tick_number % 4 == 0 and civ.economy >= 8.0 + float(civ.districts.size()) * 6.0:
+			_try_build_district(world, civ, tick_number)
 
 		# Refresh territory gently with population growth (wider empires on Larger/Titanic worlds)
 		var max_rad := clampi(int(round(32.0 * clampf(world.get_size_multiplier(), 1.0, 1.45))), 32, 46)
@@ -344,6 +371,71 @@ static func _process_wars(world: WorldData, active_civs: Array[CivilizationData]
 					b.status = "At War"
 					world.log_civ_event("Yr %d — War Started: %s vs %s" % [tick_number, a.civ_name, b.civ_name])
 					return
+
+
+static func _try_build_district(world: WorldData, civ: CivilizationData, tick_number: int) -> void:
+	var map := world.map_data
+	if map == null or civ.settlements.is_empty():
+		return
+	var dims := world.get_map_dims()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = world.surface_seed + tick_number * 131 + civ.districts.size() * 353 + civ.civ_name.hash()
+
+	# Priority order ensures every city grows varied functional districts
+	var order := ["farm", "market", "mine", "barracks", "watchtower", "dock"]
+	var chosen_type := ""
+	var best_count := 999
+	for dt in order:
+		var cnt := civ.count_district(dt)
+		if dt == "dock" and cnt >= 2:
+			continue
+		if cnt < best_count:
+			best_count = cnt
+			chosen_type = dt
+	if chosen_type.is_empty():
+		return
+
+	var anchor: Vector2i = civ.capital_cell if (civ.districts.size() % 2 == 0 or civ.settlements.size() == 1) else civ.settlements[rng.randi_range(0, civ.settlements.size() - 1)]
+	var min_r := 6.0
+	var max_r := 15.0 if chosen_type != "watchtower" else 19.0
+	for _attempt in range(36):
+		var ang := rng.randf_range(0.0, TAU)
+		var dist := rng.randf_range(min_r, max_r)
+		var nx := clampi(int(round(float(anchor.x) + cos(ang) * dist)), 6, dims.x - 7)
+		var ny := clampi(int(round(float(anchor.y) + sin(ang) * dist)), 6, dims.y - 7)
+		var t := map.get_terrain(nx, ny)
+		if WorldMapData.is_water(t) or t == WorldMapData.Terrain.MOUNTAIN or t == WorldMapData.Terrain.LAVA:
+			continue
+		if chosen_type == "dock" and not _adjacent_to_water(map, nx, ny):
+			continue
+		var cand := Vector2i(nx, ny)
+		if _district_cell_occupied(civ, cand):
+			continue
+		civ.districts.append({"type": chosen_type, "cell": cand, "built_era": civ.era})
+		world.civ_map_dirty = true
+		world.log_civ_event("Yr %d — Built %s in %s" % [tick_number, chosen_type.capitalize(), civ.civ_name])
+		return
+
+
+static func _adjacent_to_water(map: WorldMapData, cx: int, cy: int) -> bool:
+	for dy in range(-2, 3):
+		for dx in range(-2, 3):
+			if WorldMapData.is_water(map.get_terrain(cx + dx, cy + dy)):
+				return true
+	return false
+
+
+static func _district_cell_occupied(civ: CivilizationData, cell: Vector2i) -> bool:
+	if cell.distance_to(civ.capital_cell) < 5.5:
+		return true
+	for s in civ.settlements:
+		if cell.distance_to(s) < 4.5:
+			return true
+	for d in civ.districts:
+		var dc: Vector2i = d.get("cell", Vector2i(-99, -99))
+		if cell.distance_to(dc) < 4.5:
+			return true
+	return false
 
 
 static func _try_expand_settlement(world: WorldData, civ: CivilizationData, tick_number: int) -> void:

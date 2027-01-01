@@ -47,6 +47,8 @@ const MAX_SETTLEMENTS := 5
 @export var founded_tick: int = 0
 @export var capital_cell: Vector2i = Vector2i(112, 68)
 @export var settlements: Array[Vector2i] = []
+## Living city districts: [{"type": "farm"|"mine"|"market"|"barracks"|"dock"|"watchtower", "cell": Vector2i, "built_era": int}]
+@export var districts: Array[Dictionary] = []
 @export var territory_radius: int = 11
 
 @export_group("Core Statistics")
@@ -69,6 +71,14 @@ const MAX_SETTLEMENTS := 5
 
 func get_era_name() -> String:
 	return ERA_NAMES[clampi(era, 1, MAX_ERA)]
+
+
+func count_district(district_type: String) -> int:
+	var n := 0
+	for d in districts:
+		if String(d.get("type", "")) == district_type:
+			n += 1
+	return n
 
 
 func get_path_display() -> String:
