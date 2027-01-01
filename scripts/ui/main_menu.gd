@@ -23,9 +23,20 @@ var _pending_action: PendingConfirmAction = PendingConfirmAction.NONE
 func _ready() -> void:
 	version_label.text = "v%s  |  %s" % [GameManager.GAME_VERSION, GameManager.CURRENT_LAYER_LABEL]
 	menu_panel.pivot_offset = Vector2(220.0, 210.0)
-	menu_panel.scale = Vector2(0.95, 0.95)
-	var tw := create_tween()
-	tw.tween_property(menu_panel, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	menu_panel.scale = Vector2(0.94, 0.94)
+	menu_panel.modulate.a = 0.0
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(menu_panel, "scale", Vector2.ONE, 0.34).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(menu_panel, "modulate:a", 1.0, 0.24).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+	var buttons := [new_game_button, continue_button, settings_button, credits_button, exit_button]
+	for i in range(buttons.size()):
+		var b: Button = buttons[i]
+		b.modulate.a = 0.0
+		var btw := create_tween()
+		btw.tween_interval(0.06 + float(i) * 0.045)
+		btw.tween_property(b, "modulate:a", 1.0, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		UIStyles.wire_button_motion(b)
 
 	new_game_button.pressed.connect(_on_new_game_pressed)
 	continue_button.pressed.connect(_on_continue_pressed)
@@ -36,6 +47,10 @@ func _ready() -> void:
 	info_popup.closed.connect(_on_popup_closed)
 	confirm_popup.confirmed.connect(_on_confirm_accepted)
 	confirm_popup.cancelled.connect(_on_confirm_cancelled)
+
+	UIStyles.apply_primary_button(new_game_button)
+	UIStyles.apply_accent_button(continue_button, Color("#56b8c4"))
+	UIStyles.apply_danger_button(exit_button)
 
 	_update_continue_hint()
 	new_game_button.grab_focus()

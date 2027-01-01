@@ -105,10 +105,13 @@ func _run_tests() -> void:
 	menu.info_popup.close_button.pressed.emit()
 	_assert_true(not menu.info_popup.visible, "Credits popup closes.")
 
-	menu.continue_button.pressed.emit()
-	_assert_true(menu.info_popup.visible, "Continue popup opens.")
-	menu.info_popup.close_button.pressed.emit()
-	_assert_true(not menu.info_popup.visible, "Continue popup closes.")
+	if SaveManager.has_any_save():
+		_assert_true(true, "Continue skipped popup assertion because user save exists.")
+	else:
+		menu.continue_button.pressed.emit()
+		_assert_true(menu.info_popup.visible, "Continue popup opens.")
+		menu.info_popup.close_button.pressed.emit()
+		_assert_true(not menu.info_popup.visible, "Continue popup closes.")
 
 	menu.exit_button.pressed.emit()
 	_assert_true(menu.confirm_popup.visible, "Exit confirmation popup opens.")

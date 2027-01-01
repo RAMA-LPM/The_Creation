@@ -72,7 +72,7 @@ var _tool_buttons: Dictionary = {}
 @onready var mode_curse_btn: Button = $TerrainRail/VBoxContainer/ModeRow/ModeCurseButton
 @onready var mode_bless_btn: Button = $TerrainRail/VBoxContainer/ModeRow/ModeBlessButton
 @onready var rail_header: Label = $TerrainRail/VBoxContainer/RailHeader
-@onready var brush_list: VBoxContainer = $TerrainRail/VBoxContainer/BrushList
+@onready var brush_list: VBoxContainer = $TerrainRail/VBoxContainer/BrushScroll/BrushList
 @onready var size_header: Label = $TerrainRail/VBoxContainer/SizeHeader
 @onready var size_row: HBoxContainer = $TerrainRail/VBoxContainer/SizeRow
 @onready var size_small_btn: Button = $TerrainRail/VBoxContainer/SizeRow/SizeSmallButton
@@ -87,6 +87,7 @@ var _tool_buttons: Dictionary = {}
 @onready var props_sprite: Sprite2D = $MapViewport/MapRoot/PropsSprite
 @onready var civ_overlay: CivilizationOverlay = $MapViewport/MapRoot/CivilizationOverlay
 @onready var creature_overlay: CreatureOverlay = $MapViewport/MapRoot/CreatureOverlay
+@onready var ambient_overlay: WorldAmbientOverlay = $MapViewport/MapRoot/WorldAmbientOverlay
 @onready var brush_cursor: Node2D = $MapViewport/MapRoot/BrushCursor
 @onready var disaster_tint: ColorRect = $MapViewport/DisasterTint
 @onready var fx_overlay: WorldFxOverlay = $MapViewport/WorldFxOverlay
@@ -117,6 +118,15 @@ var _tool_buttons: Dictionary = {}
 
 
 func _ready() -> void:
+	UIStyles.apply_accent_button(civs_button, Color("#f0c44e"), 6.0, 5.0)
+	UIStyles.apply_accent_button(species_button, Color("#68e094"), 6.0, 5.0)
+	UIStyles.apply_accent_button(mode_land_btn, Color("#c89e5e"), 2.0, 2.0)
+	UIStyles.apply_accent_button(mode_life_btn, Color("#6ee098"), 2.0, 2.0)
+	UIStyles.apply_accent_button(mode_curse_btn, Color("#f0544e"), 2.0, 2.0)
+	UIStyles.apply_accent_button(mode_bless_btn, Color("#f6d658"), 2.0, 2.0)
+	for b in [civs_button, species_button, return_button, zoom_out_button, zoom_in_button, reset_map_button, mode_land_btn, mode_life_btn, mode_curse_btn, mode_bless_btn]:
+		UIStyles.wire_button_motion(b)
+	_build_era_banner()
 	return_button.pressed.connect(_on_return_pressed)
 	civs_button.pressed.connect(func() -> void:
 		if active_world != null:
@@ -219,6 +229,7 @@ func display_world(data: WorldData) -> void:
 
 	civ_overlay.bind_world(data)
 	creature_overlay.bind_world(data)
+	ambient_overlay.bind_world(data)
 	fx_overlay.bind_world(data)
 	_last_seen_eras.clear()
 	for c in data.civilizations:
@@ -236,6 +247,8 @@ func update_world_labels(data: WorldData) -> void:
 		return
 	title_label.text = data.world_name
 	status_label.text = "Status: %s" % data.development_status
+	status_label.add_theme_color_override("font_color", UIStyles.get_status_color(data.development_status))
+	UIStyles.apply_card_accent($InfoCard as PanelContainer, data.atmosphere_color, true, 14.0, 12.0)
 	env_label.text = data.environment_type
 	desc_label.text = data.description
 	temp_value.text = "%.0f°C" % data.get_effective_temperature_c()
@@ -245,6 +258,7 @@ func update_world_labels(data: WorldData) -> void:
 	age_value.text = "%d yr" % data.world_age
 	var cap := PopulationSystem.get_world_carrying_capacity(data)
 	pop_value.text = "%d / %d" % [data.population, cap]
+	pop_value.tooltip_text = "Population / Soft Carrying Capacity (hard ceiling %d)" % int(round(float(cap) * 1.25))
 	seed_value.text = str(data.surface_seed)
 	food_value.text = _format_res(data, "food")
 	water_res_value.text = _format_res(data, "water")
@@ -264,10 +278,62 @@ func update_world_labels(data: WorldData) -> void:
 		var prev_e := int(_last_seen_eras.get(c.civ_id, c.era))
 		if c.era > prev_e:
 			fx_overlay.spawn_float_text(_cell_to_viewport_pos(c.capital_cell), "ERA %d: %s!" % [c.era, c.get_era_name().to_upper()], Color("#f6dc74"))
+			_show_era_banner(c)
 			add_shake(0.28)
 			if has_node("/root/AudioManager"):
 				AudioManager.play_milestone()
 		_last_seen_eras[c.civ_id] = c.era
+
+
+var _era_banner: PanelContainer = null
+var _era_banner_lbl: Label = null
+var _era_banner_tween: Tween = null
+
+
+func _build_era_banner() -> void:
+	if _era_banner != null:
+		return
+	_era_banner = PanelContainer.new()
+	_era_banner.name = "EraBanner"
+	_era_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_era_banner.visible = false
+	_era_banner.anchor_left = 0.5
+	_era_banner.anchor_right = 0.5
+	_era_banner.offset_left = -190.0
+	_era_banner.offset_right = 190.0
+	_era_banner.offset_top = -52.0
+	_era_banner.offset_bottom = -10.0
+	_era_banner_lbl = Label.new()
+	_era_banner_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_era_banner_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_era_banner_lbl.add_theme_font_size_override("font_size", 14)
+	_era_banner_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_era_banner.add_child(_era_banner_lbl)
+	map_viewport.add_child(_era_banner)
+
+
+func _show_era_banner(civ: CivilizationData) -> void:
+	if _era_banner == null or civ == null:
+		return
+	var ecol := UIStyles.get_era_color(civ.era)
+	UIStyles.apply_card_accent(_era_banner, ecol, true, 16.0, 8.0)
+	_era_banner_lbl.text = "ERA %d  •  %s  —  %s" % [civ.era, civ.get_era_name().to_upper(), civ.civ_name]
+	_era_banner_lbl.add_theme_color_override("font_color", ecol.lightened(0.32))
+	if _era_banner_tween != null and _era_banner_tween.is_valid():
+		_era_banner_tween.kill()
+	_era_banner.visible = true
+	_era_banner.modulate.a = 0.0
+	_era_banner.offset_top = -46.0
+	_era_banner.offset_bottom = -4.0
+	_era_banner_tween = create_tween()
+	_era_banner_tween.tween_property(_era_banner, "offset_top", 12.0, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_era_banner_tween.parallel().tween_property(_era_banner, "offset_bottom", 54.0, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_era_banner_tween.parallel().tween_property(_era_banner, "modulate:a", 1.0, 0.18)
+	_era_banner_tween.tween_interval(2.1)
+	_era_banner_tween.tween_property(_era_banner, "offset_top", -46.0, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_era_banner_tween.parallel().tween_property(_era_banner, "offset_bottom", -4.0, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_era_banner_tween.parallel().tween_property(_era_banner, "modulate:a", 0.0, 0.22)
+	_era_banner_tween.tween_callback(func() -> void: _era_banner.visible = false)
 
 
 func _refresh_tint_overlay() -> void:
@@ -647,24 +713,35 @@ func _build_life_buttons() -> void:
 			brush_list.add_child(btn)
 			_tool_buttons[cap_id] = btn
 
-	var sep := HSeparator.new()
-	brush_list.add_child(sep)
-
-	var fauna_lbl := Label.new()
-	fauna_lbl.text = "FAUNA"
-	fauna_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	fauna_lbl.add_theme_font_size_override("font_size", 9)
-	fauna_lbl.add_theme_color_override("font_color", Color(0.62, 0.80, 0.78, 0.9))
-	brush_list.add_child(fauna_lbl)
-
-	for fname in SpeciesData.FAUNA_IDS:
-		var fp := SpeciesData.get_fauna_preset(fname)
-		var fbtn := _make_rail_btn(fname, fp["color"], "%s (%s) — %.0f E\n%s" % [fname, String(fp["role"]).capitalize(), float(fp["creation_cost"]), String(fp["desc"])], true)
-		fbtn.custom_minimum_size = Vector2(0, 25)
-		var cap_fn := fname
-		fbtn.pressed.connect(func() -> void: select_fauna_brush(cap_fn))
-		brush_list.add_child(fbtn)
-		_tool_buttons["fauna:" + fname] = fbtn
+	var cur_env := active_world.environment_type if active_world != null else ""
+	for tier_name in SpeciesData.FAUNA_TIERS:
+		var tier_col := SpeciesData.get_fauna_tier_color(tier_name)
+		var sep := HSeparator.new()
+		brush_list.add_child(sep)
+		var t_lbl := Label.new()
+		t_lbl.text = tier_name.to_upper()
+		t_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		t_lbl.add_theme_font_size_override("font_size", 9)
+		t_lbl.add_theme_color_override("font_color", tier_col)
+		brush_list.add_child(t_lbl)
+		for fname in SpeciesData.get_fauna_ids_for_tier(tier_name):
+			var fp := SpeciesData.get_fauna_preset(fname)
+			var is_native := String(fp.get("preferred_env", "")) == cur_env
+			var btn_lbl := ("★ " + fname) if is_native else fname
+			var tip := "%s [%s • %s • %s] — %.0f E\n%s" % [
+				fname,
+				tier_name,
+				String(fp.get("preferred_env", "")),
+				String(fp.get("role", "herbivore")).capitalize(),
+				float(fp["creation_cost"]),
+				String(fp["desc"]),
+			]
+			var fbtn := _make_rail_btn(btn_lbl, fp["color"], tip, true)
+			fbtn.custom_minimum_size = Vector2(0, 23)
+			var cap_fn := fname
+			fbtn.pressed.connect(func() -> void: select_fauna_brush(cap_fn))
+			brush_list.add_child(fbtn)
+			_tool_buttons["fauna:" + fname] = fbtn
 
 	if not _selected_fauna_name.is_empty():
 		select_fauna_brush(_selected_fauna_name)

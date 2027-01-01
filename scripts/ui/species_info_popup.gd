@@ -108,16 +108,17 @@ func _refresh_history() -> void:
 		return
 	var lines := PackedStringArray()
 	for ev in _world.evolution_history:
-		var col := "#8ce0a0" if "evolved" in ev else ("#fa847a" if "Disaster" in ev else ("#f5d76e" if "reshaped" in ev else "#9fb3d1"))
+		var col := "#8ce0a0" if "evolved" in ev else ("#fa847a" if "Disaster" in ev else ("#f5d76e" if ("reshaped" in ev or "Mythical" in ev) else ("#68e6ff" if "Experimental" in ev else ("#8be6b0" if "Natural fauna" in ev else "#9fb3d1"))))
 		lines.append("[color=%s]%s[/color]" % [col, ev])
 	history_text.text = "\n".join(lines)
 
 
 func _build_species_card(sp: SpeciesData) -> PanelContainer:
 	var card := PanelContainer.new()
+	var f_tier := SpeciesData.get_fauna_tier(sp.archetype) if not sp.is_sentient_race else ""
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.055, 0.075, 0.125, 1.0)
-	sb.border_color = Color(0.28, 0.40, 0.62, 0.85) if sp.is_sentient_race else Color(0.26, 0.48, 0.42, 0.85)
+	sb.border_color = Color(0.28, 0.40, 0.62, 0.85) if sp.is_sentient_race else SpeciesData.get_fauna_tier_color(f_tier).darkened(0.25)
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(8)
 	sb.content_margin_left = 12
@@ -144,7 +145,7 @@ func _build_species_card(sp: SpeciesData) -> PanelContainer:
 	if sp.is_sentient_race:
 		title.text = "%s  [RACE • %s • Evo %d (%d%%)]" % [sp.species_name, sp.archetype, sp.evolution_level, int(round(sp.evolution_progress))]
 	else:
-		title.text = "%s  [FAUNA • %s]" % [sp.species_name, sp.fauna_role.capitalize()]
+		title.text = "%s  [%s • %s]" % [sp.species_name, f_tier.to_upper(), sp.fauna_role.capitalize()]
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_size_override("font_size", 13)
 	title.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0, 1.0))

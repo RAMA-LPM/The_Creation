@@ -10,7 +10,8 @@ signal world_resources_updated(world_id: String)
 const STARTING_ENERGY := 250.0
 const MAX_ENERGY := 1000.0
 const MAX_HISTORY_ENTRIES := 50
-const RESONANCE_INTERVAL_TICKS := 5
+const RESONANCE_INTERVAL_TICKS := 10
+const LINK_INTERACTION_INTERVAL_TICKS := 4
 const MAX_RESONANCE_WORLDS := 5
 
 const RESOURCE_KEYS: Array[String] = ["food", "water", "minerals", "biological"]
@@ -113,6 +114,7 @@ func process_simulation_tick(tick_number: int) -> void:
 		if data == null:
 			continue
 		EnvironmentSystem.process_world_tick(data, tick_number)
+		FaunaSystem.process_world_tick(data, tick_number)
 		_tick_world_resources(data)
 		var pop_res := PopulationSystem.process_world_tick(data, tick_number)
 		var death_energy := float(pop_res.get("energy_yield", 0.0))
@@ -138,7 +140,7 @@ func process_simulation_tick(tick_number: int) -> void:
 			)
 
 	# 2b. Interworld portal interactions across connected planets (Layer 10)
-	if not WorldManager.world_links.is_empty():
+	if not WorldManager.world_links.is_empty() and tick_number > 0 and tick_number % LINK_INTERACTION_INTERVAL_TICKS == 0:
 		var link_energy := WorldConnectionSystem.process_all_links(WorldManager.world_links, tick_number)
 		if link_energy > 0.001:
 			add_energy(link_energy, "Interworld conflict sparks", tick_number)

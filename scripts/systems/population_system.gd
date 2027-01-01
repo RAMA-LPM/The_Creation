@@ -88,15 +88,22 @@ static func process_world_tick(data: WorldData, tick_number: int) -> Dictionary:
 
 	# Ecosystem Fauna effects: herbivores gently enrich food/bio; predators apply mild hunting pressure
 	var predator_pop := 0
+	var has_sentient := false
+	var total_fauna := 0
 	var has_plague := EnvironmentSystem.has_disaster(data, "plague")
 	for sp_ec in data.species:
 		if sp_ec == null or sp_ec.population <= 0:
 			continue
+		if sp_ec.is_sentient_race:
+			has_sentient = true
+		else:
+			total_fauna += sp_ec.population
 		if sp_ec.fauna_role == "herbivore":
 			food = minf(food_cap, food + float(sp_ec.population) * 0.09)
 			bio = minf(bio_cap, bio + float(sp_ec.population) * 0.05)
 		elif sp_ec.fauna_role == "predator":
 			predator_pop += sp_ec.population
+	var fauna_cap := int(round(float(world_cap) * 0.35)) if has_sentient else world_cap
 	var predation_rate := clampf(float(predator_pop) * 0.0022, 0.0, 0.06)
 
 	var new_total_pop := 0
@@ -158,16 +165,21 @@ static func process_world_tick(data: WorldData, tick_number: int) -> Dictionary:
 		var births := int(floor(sp.birth_accum))
 		sp.birth_accum -= float(births)
 
-		# Prevent unbounded explosion above 1.25x carrying capacity
+		# Prevent unbounded explosion above 1.25x carrying capacity (and keep wild fauna bounded when sentient races exist)
 		var hard_ceiling := int(round(float(world_cap) * 1.25))
 		if new_total_pop + sp.population + births > hard_ceiling:
 			births = maxi(0, hard_ceiling - (new_total_pop + sp.population))
+		if not sp.is_sentient_race and has_sentient and total_fauna + births > fauna_cap:
+			births = maxi(0, fauna_cap - total_fauna)
 
 		# Mortality calculation: natural lifespan + starvation + overpopulation + climate + disaster + predation
 		var natural_rate := 1.0 / maxf(14.0, sp.lifespan * (0.75 + sp.health / 220.0))
 		var starve_rate := (1.0 - supply_factor) * 0.24 if starving else 0.0
 		var crowd_rate := maxf(0.0, crowding - 1.0) * 0.18
 		var climate_rate := maxf(0.0, 0.62 - adaptation) * 0.14
+		if sp.is_sentient_race and sp.population <= 10 and supply_factor >= 0.6 and not has_plague:
+			crowd_rate *= 0.4
+			climate_rate *= 0.5
 		var plague_rate := 0.08 if has_plague else 0.0
 		var prey_rate := predation_rate if sp.fauna_role != "predator" else 0.0
 		var curse_rate := 0.03 if sp.cursed_ticks > 0 else 0.0

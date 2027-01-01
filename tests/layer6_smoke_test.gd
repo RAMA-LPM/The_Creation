@@ -106,6 +106,33 @@ func _run_tests() -> void:
 	var dup_evo := EvolutionSystem.process_world_tick(aurelia, 17)
 	_assert_true(is_equal_approx(dup_evo, 0.0), "Duplicate evolution tick yields 0 bonus.")
 
+	# 4b. Autonomous biome-tiered fauna emergence (24 beasts: Natural -> Mythical -> Experimental)
+	_assert_true(SpeciesData.FAUNA_IDS.size() == 24, "24 biome-tiered fauna configured across 6 biomes.")
+	var borealis := WorldManager.get_world("preview_borealis")
+	borealis.resources["food"] = 120.0
+	borealis.resources["water"] = 120.0
+	var e_free_before := ResourceManager.primordial_energy
+	FaunaSystem.process_world_tick(borealis, 6)
+	_assert_true(borealis.species.size() == 1 and SpeciesData.get_fauna_tier(borealis.species[0].archetype) == "Natural", "Natural biome fauna emerges autonomously on Borealis (tick 6).")
+	_assert_true(is_equal_approx(ResourceManager.primordial_energy, e_free_before), "Autonomous fauna emergence costs 0 Primordial Energy.")
+	borealis.world_age = 40
+	FaunaSystem.process_world_tick(borealis, 12)
+	var saw_myth := false
+	for s in borealis.species:
+		if s != null and SpeciesData.get_fauna_tier(s.archetype) == "Mythical":
+			saw_myth = true
+	_assert_true(saw_myth, "Mythical beast (Frost Wyrm) awakens on mature Frozen Land.")
+	borealis.active_disasters.append({"kind": "cold_snap", "label": "Cold Snap", "remaining": 5, "started_tick": 18, "cell": Vector2i(100, 60)})
+	FaunaSystem.process_world_tick(borealis, 18)
+	var saw_exp := false
+	for s in borealis.species:
+		if s != null and SpeciesData.get_fauna_tier(s.archetype) == "Experimental":
+			saw_exp = true
+	_assert_true(saw_exp, "Experimental anomaly (Cryo-Simulacrum) emerges during disaster.")
+	for k in range(24, 90, 6):
+		FaunaSystem.process_world_tick(borealis, k)
+	_assert_true(borealis.species.size() <= FaunaSystem.MAX_WILD_SPECIES_PER_WORLD, "Autonomous fauna obeys per-world species cap (6).")
+
 	# 5. Live GameScene UI integration (Curse tab, EditSpeciesPopup, SpeciesInfoPopup Evolution Log)
 	ResourceManager.reset_economy(false)
 	ResourceManager.add_energy(300.0, "L6 UI budget")

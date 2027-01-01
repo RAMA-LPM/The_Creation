@@ -6,13 +6,30 @@ class_name SpeciesData
 ## anti-duplicate death-energy tick guards.
 
 const STARTER_RACE_IDS: Array[String] = ["Human", "Orc", "Elf", "Dwarf", "Demon", "Dragon"]
-const FAUNA_IDS: Array[String] = ["Sheep", "Rabbit", "Deer", "Crab", "Wolf", "Bear"]
+const FAUNA_TIERS: Array[String] = ["Natural", "Mythical", "Experimental"]
+const FAUNA_IDS: Array[String] = [
+	# Grassland
+	"Sheep", "Rabbit", "Griffin", "Clockwork Hound",
+	# Forest
+	"Deer", "Wolf", "Unicorn", "Spore Chimera",
+	# Desert
+	"Camel", "Scorpion", "Phoenix", "Glass Beetle",
+	# Mountain
+	"Mountain Goat", "Bear", "Roc", "Core Golem",
+	# Ocean
+	"Crab", "Manta Ray", "Leviathan", "Aether Jelly",
+	# Frozen Land
+	"Arctic Fox", "Polar Bear", "Frost Wyrm", "Cryo-Simulacrum",
+]
 
 const FAUNA_PRESETS: Dictionary = {
+	# --- GRASSLAND ---
 	"Sheep": {
 		"color": Color("#f0efe6"),
 		"preferred_env": "Grassland",
+		"tier": "Natural",
 		"role": "herbivore",
+		"shape": "quadruped",
 		"health": 65.0,
 		"lifespan": 26.0,
 		"intelligence": 5.0,
@@ -27,7 +44,9 @@ const FAUNA_PRESETS: Dictionary = {
 	"Rabbit": {
 		"color": Color("#d8c2a8"),
 		"preferred_env": "Grassland",
+		"tier": "Natural",
 		"role": "herbivore",
+		"shape": "hopper",
 		"health": 50.0,
 		"lifespan": 18.0,
 		"intelligence": 6.0,
@@ -39,10 +58,47 @@ const FAUNA_PRESETS: Dictionary = {
 		"starter_pop": 10,
 		"desc": "Fast-breeding meadow fauna that sustains ecosystem food webs.",
 	},
+	"Griffin": {
+		"color": Color("#e8b84e"),
+		"preferred_env": "Grassland",
+		"tier": "Mythical",
+		"role": "predator",
+		"shape": "winged",
+		"health": 92.0,
+		"lifespan": 68.0,
+		"intelligence": 16.0,
+		"strength": 64.0,
+		"adaptability": 78.0,
+		"reproduction_rate": 0.08,
+		"rarity": 1.65,
+		"creation_cost": 28.0,
+		"starter_pop": 4,
+		"desc": "Golden lion-eagle guardian patrolling open plains from above.",
+	},
+	"Clockwork Hound": {
+		"color": Color("#c89852"),
+		"preferred_env": "Grassland",
+		"tier": "Experimental",
+		"role": "predator",
+		"shape": "construct",
+		"health": 88.0,
+		"lifespan": 85.0,
+		"intelligence": 14.0,
+		"strength": 58.0,
+		"adaptability": 86.0,
+		"reproduction_rate": 0.07,
+		"rarity": 1.85,
+		"creation_cost": 34.0,
+		"starter_pop": 4,
+		"desc": "Escaped brass-gear hunting construct forged in high-era workshops.",
+	},
+	# --- FOREST ---
 	"Deer": {
 		"color": Color("#b87c4b"),
 		"preferred_env": "Forest",
+		"tier": "Natural",
 		"role": "herbivore",
+		"shape": "antler",
 		"health": 72.0,
 		"lifespan": 30.0,
 		"intelligence": 8.0,
@@ -54,25 +110,12 @@ const FAUNA_PRESETS: Dictionary = {
 		"starter_pop": 7,
 		"desc": "Swift woodland grazers enriching forest biodiversity.",
 	},
-	"Crab": {
-		"color": Color("#e05e42"),
-		"preferred_env": "Ocean",
-		"role": "herbivore",
-		"health": 60.0,
-		"lifespan": 24.0,
-		"intelligence": 4.0,
-		"strength": 14.0,
-		"adaptability": 68.0,
-		"reproduction_rate": 0.16,
-		"rarity": 0.85,
-		"creation_cost": 8.0,
-		"starter_pop": 8,
-		"desc": "Hardy coastal scavengers along beaches and shallow reefs.",
-	},
 	"Wolf": {
 		"color": Color("#7c8794"),
 		"preferred_env": "Forest",
+		"tier": "Natural",
 		"role": "predator",
+		"shape": "quadruped",
 		"health": 78.0,
 		"lifespan": 28.0,
 		"intelligence": 12.0,
@@ -84,10 +127,133 @@ const FAUNA_PRESETS: Dictionary = {
 		"starter_pop": 5,
 		"desc": "Pack predator applying light hunting pressure & yielding extra Energy.",
 	},
+	"Unicorn": {
+		"color": Color("#eef0ff"),
+		"preferred_env": "Forest",
+		"tier": "Mythical",
+		"role": "herbivore",
+		"shape": "horned_mystic",
+		"health": 94.0,
+		"lifespan": 110.0,
+		"intelligence": 22.0,
+		"strength": 44.0,
+		"adaptability": 80.0,
+		"reproduction_rate": 0.07,
+		"rarity": 1.75,
+		"creation_cost": 30.0,
+		"starter_pop": 3,
+		"desc": "Radiant woodland stag whose presence gently mends local life.",
+	},
+	"Spore Chimera": {
+		"color": Color("#7ee89c"),
+		"preferred_env": "Forest",
+		"tier": "Experimental",
+		"role": "predator",
+		"shape": "mutant",
+		"health": 90.0,
+		"lifespan": 54.0,
+		"intelligence": 12.0,
+		"strength": 60.0,
+		"adaptability": 88.0,
+		"reproduction_rate": 0.10,
+		"rarity": 1.9,
+		"creation_cost": 36.0,
+		"starter_pop": 4,
+		"desc": "Bioluminescent moss-beast mutated from plague and bio-labs.",
+	},
+	# --- DESERT ---
+	"Camel": {
+		"color": Color("#cfa468"),
+		"preferred_env": "Desert",
+		"tier": "Natural",
+		"role": "herbivore",
+		"shape": "camel",
+		"health": 78.0,
+		"lifespan": 38.0,
+		"intelligence": 7.0,
+		"strength": 24.0,
+		"adaptability": 78.0,
+		"reproduction_rate": 0.12,
+		"rarity": 0.9,
+		"creation_cost": 10.0,
+		"starter_pop": 6,
+		"desc": "Drought-hardy dune strider built for sun-scorched basins.",
+	},
+	"Scorpion": {
+		"color": Color("#b86e38"),
+		"preferred_env": "Desert",
+		"tier": "Natural",
+		"role": "predator",
+		"shape": "crab",
+		"health": 68.0,
+		"lifespan": 22.0,
+		"intelligence": 5.0,
+		"strength": 36.0,
+		"adaptability": 80.0,
+		"reproduction_rate": 0.14,
+		"rarity": 1.0,
+		"creation_cost": 12.0,
+		"starter_pop": 6,
+		"desc": "Armored sand stalker thriving in arid canyons.",
+	},
+	"Phoenix": {
+		"color": Color("#ff7e2e"),
+		"preferred_env": "Desert",
+		"tier": "Mythical",
+		"role": "predator",
+		"shape": "winged",
+		"health": 98.0,
+		"lifespan": 130.0,
+		"intelligence": 20.0,
+		"strength": 70.0,
+		"adaptability": 94.0,
+		"reproduction_rate": 0.06,
+		"rarity": 1.95,
+		"creation_cost": 36.0,
+		"starter_pop": 3,
+		"desc": "Ember-winged solar bird reborn amidst intense heat and ash.",
+	},
+	"Glass Beetle": {
+		"color": Color("#6ef2d8"),
+		"preferred_env": "Desert",
+		"tier": "Experimental",
+		"role": "herbivore",
+		"shape": "crystal",
+		"health": 86.0,
+		"lifespan": 72.0,
+		"intelligence": 8.0,
+		"strength": 34.0,
+		"adaptability": 92.0,
+		"reproduction_rate": 0.09,
+		"rarity": 1.75,
+		"creation_cost": 30.0,
+		"starter_pop": 5,
+		"desc": "Solar-refracting crystal scarab fused by volcanic and desert radiation.",
+	},
+	# --- MOUNTAIN ---
+	"Mountain Goat": {
+		"color": Color("#dcdad2"),
+		"preferred_env": "Mountain",
+		"tier": "Natural",
+		"role": "herbivore",
+		"shape": "antler",
+		"health": 76.0,
+		"lifespan": 32.0,
+		"intelligence": 7.0,
+		"strength": 24.0,
+		"adaptability": 78.0,
+		"reproduction_rate": 0.13,
+		"rarity": 0.9,
+		"creation_cost": 10.0,
+		"starter_pop": 6,
+		"desc": "Sure-footed alpine grazer clinging to high mineral ridges.",
+	},
 	"Bear": {
 		"color": Color("#6e472b"),
 		"preferred_env": "Mountain",
+		"tier": "Natural",
 		"role": "predator",
+		"shape": "bulky",
 		"health": 92.0,
 		"lifespan": 36.0,
 		"intelligence": 10.0,
@@ -98,6 +264,178 @@ const FAUNA_PRESETS: Dictionary = {
 		"creation_cost": 20.0,
 		"starter_pop": 4,
 		"desc": "Apex wild beast prowling highlands and deep forests.",
+	},
+	"Roc": {
+		"color": Color("#a4b8d8"),
+		"preferred_env": "Mountain",
+		"tier": "Mythical",
+		"role": "predator",
+		"shape": "winged",
+		"health": 96.0,
+		"lifespan": 90.0,
+		"intelligence": 16.0,
+		"strength": 72.0,
+		"adaptability": 86.0,
+		"reproduction_rate": 0.06,
+		"rarity": 1.85,
+		"creation_cost": 32.0,
+		"starter_pop": 3,
+		"desc": "Colossal storm-eagle soaring across jagged alpine peaks.",
+	},
+	"Core Golem": {
+		"color": Color("#8ea2b8"),
+		"preferred_env": "Mountain",
+		"tier": "Experimental",
+		"role": "herbivore",
+		"shape": "construct",
+		"health": 100.0,
+		"lifespan": 150.0,
+		"intelligence": 12.0,
+		"strength": 66.0,
+		"adaptability": 94.0,
+		"reproduction_rate": 0.05,
+		"rarity": 1.95,
+		"creation_cost": 38.0,
+		"starter_pop": 3,
+		"desc": "Living rune-stone construct that slowly unearths extra minerals.",
+	},
+	# --- OCEAN ---
+	"Crab": {
+		"color": Color("#e05e42"),
+		"preferred_env": "Ocean",
+		"tier": "Natural",
+		"role": "herbivore",
+		"shape": "crab",
+		"health": 60.0,
+		"lifespan": 24.0,
+		"intelligence": 4.0,
+		"strength": 14.0,
+		"adaptability": 68.0,
+		"reproduction_rate": 0.16,
+		"rarity": 0.85,
+		"creation_cost": 8.0,
+		"starter_pop": 8,
+		"desc": "Hardy coastal scavengers along beaches and shallow reefs.",
+	},
+	"Manta Ray": {
+		"color": Color("#4a8ec2"),
+		"preferred_env": "Ocean",
+		"tier": "Natural",
+		"role": "herbivore",
+		"shape": "glider",
+		"health": 74.0,
+		"lifespan": 42.0,
+		"intelligence": 10.0,
+		"strength": 22.0,
+		"adaptability": 76.0,
+		"reproduction_rate": 0.11,
+		"rarity": 1.0,
+		"creation_cost": 12.0,
+		"starter_pop": 6,
+		"desc": "Graceful pelagic glider sweeping warm shallow seas.",
+	},
+	"Leviathan": {
+		"color": Color("#3868e8"),
+		"preferred_env": "Ocean",
+		"tier": "Mythical",
+		"role": "predator",
+		"shape": "serpent",
+		"health": 100.0,
+		"lifespan": 140.0,
+		"intelligence": 18.0,
+		"strength": 78.0,
+		"adaptability": 88.0,
+		"reproduction_rate": 0.05,
+		"rarity": 2.0,
+		"creation_cost": 38.0,
+		"starter_pop": 3,
+		"desc": "Deep-tide cobalt serpent ruling oceanic trenches.",
+	},
+	"Aether Jelly": {
+		"color": Color("#a87cff"),
+		"preferred_env": "Ocean",
+		"tier": "Experimental",
+		"role": "herbivore",
+		"shape": "jelly",
+		"health": 80.0,
+		"lifespan": 78.0,
+		"intelligence": 10.0,
+		"strength": 26.0,
+		"adaptability": 90.0,
+		"reproduction_rate": 0.10,
+		"rarity": 1.8,
+		"creation_cost": 32.0,
+		"starter_pop": 5,
+		"desc": "Translucent plasma medusa born from arcane and quantum runoff.",
+	},
+	# --- FROZEN LAND ---
+	"Arctic Fox": {
+		"color": Color("#e8f2f8"),
+		"preferred_env": "Frozen Land",
+		"tier": "Natural",
+		"role": "herbivore",
+		"shape": "quadruped",
+		"health": 68.0,
+		"lifespan": 24.0,
+		"intelligence": 9.0,
+		"strength": 16.0,
+		"adaptability": 82.0,
+		"reproduction_rate": 0.15,
+		"rarity": 0.9,
+		"creation_cost": 10.0,
+		"starter_pop": 7,
+		"desc": "Nimble snow-coated scavenger adapted to polar winds.",
+	},
+	"Polar Bear": {
+		"color": Color("#d6e4ee"),
+		"preferred_env": "Frozen Land",
+		"tier": "Natural",
+		"role": "predator",
+		"shape": "bulky",
+		"health": 94.0,
+		"lifespan": 38.0,
+		"intelligence": 11.0,
+		"strength": 62.0,
+		"adaptability": 84.0,
+		"reproduction_rate": 0.08,
+		"rarity": 1.35,
+		"creation_cost": 22.0,
+		"starter_pop": 4,
+		"desc": "Heavy tundra predator dominating frozen archipelagos.",
+	},
+	"Frost Wyrm": {
+		"color": Color("#64e4ff"),
+		"preferred_env": "Frozen Land",
+		"tier": "Mythical",
+		"role": "predator",
+		"shape": "serpent",
+		"health": 98.0,
+		"lifespan": 120.0,
+		"intelligence": 18.0,
+		"strength": 74.0,
+		"adaptability": 94.0,
+		"reproduction_rate": 0.05,
+		"rarity": 1.95,
+		"creation_cost": 36.0,
+		"starter_pop": 3,
+		"desc": "Pale-cyan glacier serpent coiled inside ancient frost peaks.",
+	},
+	"Cryo-Simulacrum": {
+		"color": Color("#b4f6ff"),
+		"preferred_env": "Frozen Land",
+		"tier": "Experimental",
+		"role": "predator",
+		"shape": "crystal",
+		"health": 90.0,
+		"lifespan": 95.0,
+		"intelligence": 15.0,
+		"strength": 64.0,
+		"adaptability": 96.0,
+		"reproduction_rate": 0.06,
+		"rarity": 1.9,
+		"creation_cost": 34.0,
+		"starter_pop": 3,
+		"desc": "Crystalline shard-beast coalesced from deep-freeze anomalies.",
 	},
 }
 
@@ -326,6 +664,44 @@ static func get_fauna_preset(fauna_name: String) -> Dictionary:
 	if FAUNA_PRESETS.has(fauna_name):
 		return FAUNA_PRESETS[fauna_name]
 	return FAUNA_PRESETS["Sheep"]
+
+
+static func get_fauna_tier(fauna_name: String) -> String:
+	return String(get_fauna_preset(fauna_name).get("tier", "Natural"))
+
+
+static func get_fauna_shape(fauna_name: String) -> String:
+	return String(get_fauna_preset(fauna_name).get("shape", "quadruped"))
+
+
+static func get_fauna_tier_color(tier: String) -> Color:
+	match tier:
+		"Mythical":
+			return Color("#e6b85c")
+		"Experimental":
+			return Color("#68e6ff")
+		_:
+			return Color("#7ee098")
+
+
+static func get_fauna_ids_for_tier(tier: String) -> Array[String]:
+	var out: Array[String] = []
+	for fname in FAUNA_IDS:
+		if get_fauna_tier(fname) == tier:
+			out.append(fname)
+	return out
+
+
+static func get_fauna_ids_for_env(env_name: String, tier_filter: String = "") -> Array[String]:
+	var out: Array[String] = []
+	for fname in FAUNA_IDS:
+		var p := get_fauna_preset(fname)
+		if String(p.get("preferred_env", "")) != env_name:
+			continue
+		if not tier_filter.is_empty() and String(p.get("tier", "Natural")) != tier_filter:
+			continue
+		out.append(fname)
+	return out
 
 
 static func create_fauna(new_id: String, target_world_id: String, fauna_name: String, initial_pop: int = -1) -> SpeciesData:

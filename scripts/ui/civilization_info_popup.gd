@@ -238,16 +238,10 @@ func _refresh_history() -> void:
 
 func _build_civ_card(civ: CivilizationData) -> PanelContainer:
 	var card := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.055, 0.075, 0.125, 1.0)
-	sb.border_color = civ.banner_color.darkened(0.15)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(8)
-	sb.content_margin_left = 12
-	sb.content_margin_right = 12
-	sb.content_margin_top = 8
-	sb.content_margin_bottom = 8
-	card.add_theme_stylebox_override("panel", sb)
+	if civ.collapsed:
+		UIStyles.apply_card_accent(card, Color(0.55, 0.28, 0.28, 0.85), false, 12.0, 8.0)
+	else:
+		UIStyles.apply_card_accent(card, civ.banner_color, civ.era >= 6, 12.0, 8.0)
 
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 5)
@@ -295,12 +289,15 @@ func _build_civ_card(civ: CivilizationData) -> PanelContainer:
 	bar.custom_minimum_size = Vector2(0, 10)
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.show_percentage = false
-	bar.value = civ.get_era_progress_ratio() * 100.0
+	bar.value = 0.0 if civ.collapsed else (civ.get_era_progress_ratio() * 100.0)
+	UIStyles.style_era_progress_bar(bar, civ.era, civ.collapsed)
 	bar_row.add_child(bar)
 	var next_lbl := Label.new()
 	next_lbl.add_theme_font_size_override("font_size", 10)
-	next_lbl.add_theme_color_override("font_color", Color(0.96, 0.84, 0.44))
-	if civ.era >= CivilizationData.MAX_ERA:
+	next_lbl.add_theme_color_override("font_color", Color(0.76, 0.46, 0.46) if civ.collapsed else Color(0.96, 0.84, 0.44))
+	if civ.collapsed:
+		next_lbl.text = "Ruined (Era %d)" % civ.era
+	elif civ.era >= CivilizationData.MAX_ERA:
 		next_lbl.text = "MAX ERA (Cosmic)"
 	else:
 		next_lbl.text = "Tech %.0f / %.0f -> Era %d" % [civ.technology, civ.get_next_era_threshold(), civ.era + 1]
@@ -313,10 +310,13 @@ func _build_civ_card(civ: CivilizationData) -> PanelContainer:
 	vbox.add_child(grid)
 
 	_add_kv(grid, "Population", str(civ.population), Color(0.90, 0.95, 1.0))
-	_add_kv(grid, "Settlements", "%d / %d" % [civ.settlements.size(), CivilizationData.MAX_SETTLEMENTS], Color(0.78, 0.88, 0.98))
+	var settle_txt := ("0 / %d (Abandoned)" % CivilizationData.MAX_SETTLEMENTS) if civ.collapsed else ("%d / %d" % [civ.settlements.size(), CivilizationData.MAX_SETTLEMENTS])
+	_add_kv(grid, "Settlements", settle_txt, Color(0.62, 0.66, 0.74) if civ.collapsed else Color(0.78, 0.88, 0.98))
 	_add_kv(grid, "Knowledge", "%.0f" % civ.knowledge, Color(0.52, 0.84, 0.98))
 	_add_kv(grid, "Culture", "%.0f" % civ.culture, Color(0.84, 0.72, 0.98))
-	_add_kv(grid, "Stability", "%.0f%%" % civ.stability, Color(0.56, 0.88, 0.64) if civ.stability >= 60.0 else Color(0.98, 0.56, 0.50))
+	var stab_txt := "—" if civ.collapsed else ("%.0f%%" % civ.stability)
+	var stab_col := Color(0.62, 0.66, 0.74) if civ.collapsed else (Color(0.56, 0.88, 0.64) if civ.stability >= 60.0 else Color(0.98, 0.56, 0.50))
+	_add_kv(grid, "Stability", stab_txt, stab_col)
 	_add_kv(grid, "Military", "%.0f" % civ.military_strength, Color(0.96, 0.64, 0.48))
 	_add_kv(grid, "Economy", "%.0f" % civ.economy, Color(0.96, 0.84, 0.44))
 	_add_kv(grid, "Intelligence", "%.0f" % civ.intelligence, Color(0.76, 0.92, 0.82))

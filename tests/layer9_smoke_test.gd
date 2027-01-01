@@ -160,7 +160,7 @@ func _run_tests() -> void:
 	WorldManager.create_species(aurelia.world_id, "Elf", "Elf", Color("#80e8c8"), 26)
 	aurelia.resources["food"] = 400.0
 	aurelia.resources["minerals"] = 200.0
-	SimulationManager.step_manual_ticks(12)
+	SimulationManager.step_manual_ticks(26)
 	game.world_view.update_world_labels(aurelia)
 	await _wait_frames(2)
 

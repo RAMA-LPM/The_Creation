@@ -133,6 +133,8 @@ func create_world(raw_name: String, env_type: String, custom_seed: int = -1, sta
 		return null
 
 	var chosen_env := env_type if EnvironmentPresets.PRESETS.has(env_type) else "Grassland"
+	if not EnvironmentPresets.PRESETS.has(env_type):
+		push_warning("WorldManager: Unknown environment '%s', falling back to Grassland." % env_type)
 	var unique_races: Array[String] = []
 	for arch in starter_races:
 		if SpeciesData.ARCHETYPE_PRESETS.has(arch) and not unique_races.has(arch):

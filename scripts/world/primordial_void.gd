@@ -144,6 +144,13 @@ func zoom_out() -> void:
 	void_camera.zoom_out()
 
 
+func play_intro_drift() -> void:
+	if void_camera == null:
+		return
+	void_camera.zoom = Vector2(0.84, 0.84)
+	void_camera.target_zoom = 1.0
+
+
 func reset_camera() -> void:
 	void_camera.reset_view()
 

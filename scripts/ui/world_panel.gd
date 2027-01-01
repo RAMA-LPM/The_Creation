@@ -33,6 +33,8 @@ var active_world: WorldData
 
 func _ready() -> void:
 	visible = false
+	UIStyles.apply_primary_button(enter_button)
+	UIStyles.apply_accent_button(focus_button, Color("#68bce8"))
 	focus_button.pressed.connect(func() -> void: focus_requested.emit())
 	enter_button.pressed.connect(func() -> void: enter_world_requested.emit())
 	rename_button.pressed.connect(func() -> void: rename_requested.emit())
@@ -48,6 +50,8 @@ func show_world(data: WorldData) -> void:
 	name_label.text = data.world_name
 	env_label.text = data.environment_type
 	status_label.text = "Status: %s" % data.development_status
+	status_label.add_theme_color_override("font_color", UIStyles.get_status_color(data.development_status))
+	UIStyles.apply_card_accent(self, data.atmosphere_color, true, 16.0, 14.0)
 	desc_label.text = data.description
 	size_value.text = "%d u" % int(round(data.radius))
 	temp_value.text = "%.0f°C" % data.get_effective_temperature_c()
@@ -64,6 +68,7 @@ func show_world(data: WorldData) -> void:
 func refresh_active_world() -> void:
 	if visible and active_world != null:
 		status_label.text = "Status: %s" % active_world.development_status
+		status_label.add_theme_color_override("font_color", UIStyles.get_status_color(active_world.development_status))
 		temp_value.text = "%.0f°C" % active_world.get_effective_temperature_c()
 		age_value.text = "%d yr" % active_world.world_age
 		var cap := PopulationSystem.get_world_carrying_capacity(active_world)

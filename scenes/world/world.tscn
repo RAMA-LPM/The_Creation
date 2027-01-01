@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/world/creature_overlay.gd" id="3_creatures"]
 [ext_resource type="Script" path="res://scripts/world/civilization_overlay.gd" id="4_civs"]
 [ext_resource type="Script" path="res://scripts/world/world_fx_overlay.gd" id="5_fx"]
+[ext_resource type="Script" path="res://scripts/world/world_ambient_overlay.gd" id="6_ambient"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_map_bar"]
 content_margin_left = 10.0
@@ -111,7 +112,7 @@ anchors_preset = 9
 anchor_bottom = 1.0
 offset_left = 10.0
 offset_top = 80.0
-offset_right = 114.0
+offset_right = 148.0
 offset_bottom = -78.0
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_rail")
@@ -182,9 +183,15 @@ theme_override_font_sizes/font_size = 10
 text = "TERRAIN"
 horizontal_alignment = 1
 
-[node name="BrushList" type="VBoxContainer" parent="TerrainRail/VBoxContainer"]
+[node name="BrushScroll" type="ScrollContainer" parent="TerrainRail/VBoxContainer"]
 layout_mode = 2
 size_flags_vertical = 3
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="BrushList" type="VBoxContainer" parent="TerrainRail/VBoxContainer/BrushScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 3
 
 [node name="HSeparator" type="HSeparator" parent="TerrainRail/VBoxContainer"]
@@ -251,7 +258,7 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 120.0
+offset_left = 154.0
 offset_top = 72.0
 offset_right = -264.0
 offset_bottom = -74.0
@@ -281,6 +288,10 @@ script = ExtResource("4_civs")
 [node name="CreatureOverlay" type="Node2D" parent="MapViewport/MapRoot"]
 texture_filter = 1
 script = ExtResource("3_creatures")
+
+[node name="WorldAmbientOverlay" type="Node2D" parent="MapViewport/MapRoot"]
+texture_filter = 1
+script = ExtResource("6_ambient")
 
 [node name="BrushCursor" type="Node2D" parent="MapViewport/MapRoot"]
 

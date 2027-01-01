@@ -8,6 +8,7 @@ const MIN_POP_TO_FOUND := 12
 const MIN_INT_TO_FOUND := 18.0
 const MIN_CAPITAL_SPACING := 28.0
 const MAX_ENERGY_MILESTONE := 9.0
+const MAX_CIV_STAT := 9999.0
 
 const NAME_BY_ARCH: Dictionary = {
 	"Human": ["Aurelian Crown", "Valen Republic", "Solis Kingdom"],
@@ -63,6 +64,7 @@ static func process_world_tick(world: WorldData, tick_number: int) -> float:
 		if (not civ.is_hybrid and not alive_a) or (civ.is_hybrid and not alive_a and not alive_b):
 			civ.collapsed = true
 			civ.population = 0
+			civ.stability = 0.0
 			civ.status = "Collapsed"
 			civ.at_war_with.clear()
 			world.civ_map_dirty = true
@@ -107,12 +109,14 @@ static func process_world_tick(world: WorldData, tick_number: int) -> float:
 		var econ_mult := (1.35 if (civ.guidance == "Agriculture" or civ.guidance == "Exploration") else 1.0) * float(path_mods["econ_mult"])
 		var mil_mult := (1.35 if civ.guidance == "Military" else 1.0) * float(path_mods["mil_mult"])
 		var cult_mult := float(path_mods["culture_mult"])
-		var know_gain := (0.9 + civ.intelligence / 26.0) * pop_scale * stab_mult * know_mult
-		var tech_gain := (1.1 + civ.intelligence / 22.0 + float(active_sp.evolution_level - 1) * 0.4) * mineral_bonus * stab_mult * tech_mult
-		civ.knowledge += know_gain
-		civ.technology += tech_gain
-		civ.culture += (0.7 + active_sp.lifespan / 95.0) * stab_mult * cult_mult
-		civ.economy += (0.8 + food_ratio * 1.1 + mineral_bonus * 0.8) * stab_mult * econ_mult
+		var know_gain := (0.45 + civ.intelligence / 52.0) * pop_scale * stab_mult * know_mult
+		var tech_gain := (0.45 + civ.intelligence / 48.0 + float(active_sp.evolution_level - 1) * 0.18) * mineral_bonus * stab_mult * tech_mult
+		var cult_gain := (0.38 + active_sp.lifespan / 160.0) * stab_mult * cult_mult
+		var econ_gain := (0.42 + food_ratio * 0.65 + mineral_bonus * 0.45) * stab_mult * econ_mult
+		civ.knowledge = _soft_add_stat(civ.knowledge, know_gain)
+		civ.technology = _soft_add_stat(civ.technology, tech_gain)
+		civ.culture = _soft_add_stat(civ.culture, cult_gain)
+		civ.economy = _soft_add_stat(civ.economy, econ_gain)
 		civ.military_strength = roundf((float(civ.population) * (0.45 + active_sp.strength / 65.0) + float(civ.era) * 8.0) * mil_mult * 10.0) / 10.0
 
 		# Advance through 7 Eras (Stone -> Tribal -> Bronze -> Medieval -> Industrial -> Quantum -> Cosmic)
@@ -176,8 +180,17 @@ static func process_world_tick(world: WorldData, tick_number: int) -> float:
 		world.development_status = "Cosmic"
 	elif highest_era >= 1:
 		world.development_status = "Era %d" % highest_era
+	else:
+		world.development_status = "Living" if world.population > 0 else "Barren"
 
 	return energy_bonus
+
+
+static func _soft_add_stat(current: float, gain: float) -> float:
+	if current >= MAX_CIV_STAT or gain <= 0.0:
+		return minf(MAX_CIV_STAT, current)
+	var damp := clampf(1.0 - (current / MAX_CIV_STAT) * 0.88, 0.06, 1.0)
+	return minf(MAX_CIV_STAT, current + gain * damp)
 
 
 static func _found_civilization(world: WorldData, sp: SpeciesData, tick_number: int) -> CivilizationData:
@@ -232,15 +245,15 @@ static func _process_wars(world: WorldData, active_civs: Array[CivilizationData]
 
 		var sp_a := world.get_species(civ.species_id)
 		var sp_b := world.get_species(enemy.species_id)
-		if sp_a != null and sp_b != null and sp_a.population > 2 and sp_b.population > 2:
+		if sp_a != null and sp_b != null and sp_a.population > 0 and sp_b.population > 0:
 			var loss_a_mult := float(CivPathSystem.get_mods(civ.civ_path)["war_loss_mult"])
 			var loss_b_mult := float(CivPathSystem.get_mods(enemy.civ_path)["war_loss_mult"])
 			var base_a := 1 if civ.military_strength >= enemy.military_strength else 2
 			var base_b := 1 if enemy.military_strength >= civ.military_strength else 2
-			var loss_a := mini(maxi(0, int(round(float(base_a) * loss_a_mult))), sp_a.population - 1)
-			var loss_b := mini(maxi(0, int(round(float(base_b) * loss_b_mult))), sp_b.population - 1)
-			sp_a.population -= loss_a
-			sp_b.population -= loss_b
+			var loss_a := mini(maxi(0, int(round(float(base_a) * loss_a_mult))), sp_a.population)
+			var loss_b := mini(maxi(0, int(round(float(base_b) * loss_b_mult))), sp_b.population)
+			sp_a.population = maxi(0, sp_a.population - loss_a)
+			sp_b.population = maxi(0, sp_b.population - loss_b)
 			sp_a.total_deaths += loss_a
 			sp_b.total_deaths += loss_b
 			world.recalculate_population()
@@ -252,8 +265,8 @@ static func _process_wars(world: WorldData, active_civs: Array[CivilizationData]
 			enemy.status = "Active"
 			world.log_civ_event("Yr %d — Peace Treaty: %s & %s" % [tick_number, civ.civ_name, enemy.civ_name])
 
-	# Chance to spark a new rivalry war when 2 peaceful kingdoms coexist after year 10
-	if tick_number >= 10 and tick_number % 11 == 0:
+	# Autonomous rivalry wars between kingdoms (can escalate to total collapse!)
+	if tick_number >= 20 and tick_number % 18 == 0:
 		for i in range(active_civs.size()):
 			var a := active_civs[i]
 			if not a.at_war_with.is_empty():
@@ -263,7 +276,7 @@ static func _process_wars(world: WorldData, active_civs: Array[CivilizationData]
 				if not b.at_war_with.is_empty():
 					continue
 				var aggressive := a.archetype in ["Orc", "Demon"] or b.archetype in ["Orc", "Demon"]
-				if aggressive or a.stability < 68.0 or b.stability < 68.0 or tick_number % 22 == 0:
+				if aggressive or a.stability < 65.0 or b.stability < 65.0 or tick_number % 36 == 0:
 					a.at_war_with.append(b.civ_id)
 					b.at_war_with.append(a.civ_id)
 					a.war_ticks_remaining = 6
@@ -349,6 +362,19 @@ static func _has_active_civ_for_species(world: WorldData, sp_id: String) -> bool
 
 static func _pick_civ_name(world: WorldData, sp: SpeciesData) -> String:
 	var pool: Array = NAME_BY_ARCH.get(sp.archetype, ["%s Realm" % sp.species_name])
+	# Prefer names unused across ALL worlds first
+	for candidate in pool:
+		var cand_str := String(candidate)
+		var taken_global := false
+		for w in WorldManager.get_all_worlds():
+			for c in w.civilizations:
+				if c != null and c.civ_name == cand_str:
+					taken_global = true
+					break
+			if taken_global:
+				break
+		if not taken_global:
+			return cand_str
 	for candidate in pool:
 		var taken := false
 		for c in world.civilizations:

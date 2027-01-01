@@ -70,6 +70,9 @@ func _ready() -> void:
 	world_network_popup.visible = false
 	save_load_popup.visible = false
 	view_badge_label.text = "Primordial Void"
+	UIStyles.apply_accent_button(save_load_top_button, Color("#56b8c4"))
+	UIStyles.apply_accent_button(ledger_button, Color("#e8c454"))
+	UIStyles.apply_danger_button(pause_exit_button)
 
 	save_load_top_button.pressed.connect(_on_open_save_load)
 	pause_save_load_button.pressed.connect(_on_open_save_load)
@@ -153,6 +156,9 @@ func _ready() -> void:
 	_refresh_world_list()
 	_refresh_sim_bar()
 	_sync_void_input_state()
+	for b in [save_load_top_button, menu_button, settings_button, main_menu_button, ledger_button, resume_button, pause_settings_button, pause_save_load_button, pause_main_menu_button, pause_exit_button]:
+		UIStyles.wire_button_motion(b)
+	primordial_void.play_intro_drift()
 
 
 func _exit_tree() -> void:
@@ -193,6 +199,12 @@ func enter_world_view(data: WorldData) -> void:
 	_in_world_view = true
 	world_view.display_world(data)
 	world_view.visible = true
+	world_view.pivot_offset = world_view.size * 0.5
+	world_view.scale = Vector2(0.95, 0.95)
+	world_view.modulate.a = 0.0
+	var enter_tw := create_tween().set_parallel(true)
+	enter_tw.tween_property(world_view, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	enter_tw.tween_property(world_view, "modulate:a", 1.0, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	world_panel.visible = false
 	world_list_panel.visible = false
 	camera_controls.visible = false
@@ -279,6 +291,7 @@ func _on_simulation_tick(tick_number: int) -> void:
 func _on_open_save_load() -> void:
 	pause_overlay.visible = false
 	save_load_popup.open_popup(false)
+	UIStyles.animate_popup_in(save_load_popup)
 	_sync_void_input_state()
 
 
@@ -295,35 +308,44 @@ func _on_save_state_loaded() -> void:
 	_refresh_world_list()
 	_refresh_sim_bar()
 	_sync_void_input_state()
+	for b in [save_load_top_button, menu_button, settings_button, main_menu_button, ledger_button, resume_button, pause_settings_button, pause_save_load_button, pause_main_menu_button, pause_exit_button]:
+		UIStyles.wire_button_motion(b)
+	primordial_void.play_intro_drift()
 
 
 func _on_open_world_network() -> void:
 	world_network_popup.open_popup()
+	UIStyles.animate_popup_in(world_network_popup)
 	_sync_void_input_state()
 
 
 func _on_open_civ_info(world: WorldData) -> void:
 	civ_info_popup.open_for_world(world)
+	UIStyles.animate_popup_in(civ_info_popup)
 	_sync_void_input_state()
 
 
 func _on_open_divine_upgrades() -> void:
 	divine_upgrade_popup.open_popup()
+	UIStyles.animate_popup_in(divine_upgrade_popup)
 	_sync_void_input_state()
 
 
 func _on_open_create_species(world: WorldData) -> void:
 	create_species_popup.open_for_world(world)
+	UIStyles.animate_popup_in(create_species_popup)
 	_sync_void_input_state()
 
 
 func _on_open_species_info(world: WorldData) -> void:
 	species_info_popup.open_for_world(world)
+	UIStyles.animate_popup_in(species_info_popup)
 	_sync_void_input_state()
 
 
 func _on_open_edit_species(world: WorldData, sp: SpeciesData) -> void:
 	edit_species_popup.open_for_species(world, sp)
+	UIStyles.animate_popup_in(edit_species_popup)
 	_sync_void_input_state()
 
 
@@ -354,11 +376,13 @@ func _on_energy_changed(new_balance: float, last_delta: float, _reason: String) 
 
 func _on_open_ledger() -> void:
 	resource_history_popup.open_popup()
+	UIStyles.animate_popup_in(resource_history_popup)
 	_sync_void_input_state()
 
 
 func _on_open_create_world() -> void:
 	create_world_popup.open_popup()
+	UIStyles.animate_popup_in(create_world_popup)
 	_sync_void_input_state()
 
 
@@ -450,6 +474,7 @@ func _on_toggle_pause_menu() -> void:
 	pause_overlay.visible = not pause_overlay.visible
 	_sync_void_input_state()
 	if pause_overlay.visible:
+		UIStyles.animate_popup_in(pause_overlay)
 		resume_button.grab_focus()
 	else:
 		menu_button.grab_focus()

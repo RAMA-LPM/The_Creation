@@ -20,6 +20,8 @@ var _collapsed: bool = false
 
 
 func _ready() -> void:
+	UIStyles.apply_primary_button(create_button)
+	UIStyles.apply_accent_button(network_button, Color("#5cb6f0"))
 	create_button.pressed.connect(func() -> void: create_world_requested.emit())
 	network_button.pressed.connect(func() -> void: network_requested.emit())
 	toggle_button.pressed.connect(_on_toggle_pressed)

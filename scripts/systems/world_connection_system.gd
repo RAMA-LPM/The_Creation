@@ -325,10 +325,10 @@ static func _do_conflict(wa: WorldData, wb: WorldData, tick_number: int) -> Stri
 		return ""
 	var spa := wa.get_species(ca.species_id)
 	var spb := wb.get_species(cb.species_id)
-	if spa == null or spb == null or spa.population <= 3 or spb.population <= 3:
+	if spa == null or spb == null or spa.population <= 0 or spb.population <= 0:
 		return ""
-	var loss_a := mini(1 if ca.military_strength >= cb.military_strength else 2, spa.population - 2)
-	var loss_b := mini(1 if cb.military_strength >= ca.military_strength else 2, spb.population - 2)
+	var loss_a := mini(1 if ca.military_strength >= cb.military_strength else 2, spa.population)
+	var loss_b := mini(1 if cb.military_strength >= ca.military_strength else 2, spb.population)
 	spa.population -= loss_a
 	spb.population -= loss_b
 	spa.total_deaths += loss_a

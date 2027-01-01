@@ -11,6 +11,9 @@ const SETTINGS_SCENE := "res://scenes/ui/settings_scene.tscn"
 
 var current_scene_path: String = ""
 var previous_scene_path: String = ""
+var _fade_layer: CanvasLayer = null
+var _fade_rect: ColorRect = null
+var _fade_tween: Tween = null
 
 
 func _ready() -> void:
@@ -19,6 +22,31 @@ func _ready() -> void:
 		current_scene_path = tree.current_scene.scene_file_path
 	else:
 		current_scene_path = MAIN_MENU_SCENE
+	_ensure_fade_veil()
+
+
+func _ensure_fade_veil() -> void:
+	if _fade_layer != null and is_instance_valid(_fade_layer):
+		return
+	_fade_layer = CanvasLayer.new()
+	_fade_layer.name = "SceneFadeLayer"
+	_fade_layer.layer = 128
+	add_child(_fade_layer)
+	_fade_rect = ColorRect.new()
+	_fade_rect.name = "SceneFadeRect"
+	_fade_rect.color = Color(0.024, 0.03, 0.052, 0.0)
+	_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade_layer.add_child(_fade_rect)
+
+
+func _play_fade_in() -> void:
+	_ensure_fade_veil()
+	if _fade_tween != null and _fade_tween.is_valid():
+		_fade_tween.kill()
+	_fade_rect.color.a = 0.86
+	_fade_tween = create_tween()
+	_fade_tween.tween_property(_fade_rect, "color:a", 0.0, 0.30).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 func change_scene(scene_path: String) -> Error:
@@ -45,6 +73,7 @@ func change_scene(scene_path: String) -> Error:
 	if not old_path.is_empty() and old_path != scene_path:
 		previous_scene_path = old_path
 	current_scene_path = scene_path
+	_play_fade_in()
 	scene_changed.emit(scene_path)
 	return OK
 

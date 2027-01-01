@@ -79,7 +79,7 @@ func _run_tests() -> void:
 	var saw_war := false
 	var saw_settlement := false
 	var milestone_energy := 0.0
-	for t in range(2, 120):
+	for t in range(2, 500):
 		aurelia.resources["food"] = 400.0
 		aurelia.resources["minerals"] = 220.0
 		human.population = maxi(human.population, 40)
@@ -98,10 +98,14 @@ func _run_tests() -> void:
 	_assert_true(saw_settlement, "Kingdom expanded with secondary settlements.")
 	_assert_true(saw_war, "Rival kingdoms autonomously sparked a war.")
 
-	# 5. Extinction collapses kingdom cleanly
+	# 5. Extinction collapses kingdom cleanly & resets world status if no active civs remain
 	demon.population = 0
-	CivilizationSystem.process_world_tick(aurelia, 125)
-	_assert_true(civ_d.collapsed and civ_d.status == "Collapsed", "Extinct race causes kingdom collapse.")
+	CivilizationSystem.process_world_tick(aurelia, 600)
+	_assert_true(civ_d.collapsed and civ_d.status == "Collapsed" and is_equal_approx(civ_d.stability, 0.0), "Extinct race causes kingdom collapse and clears stability.")
+	human.population = 0
+	aurelia.recalculate_population()
+	CivilizationSystem.process_world_tick(aurelia, 601)
+	_assert_true(aurelia.development_status != "Cosmic", "World status resets when all kingdoms collapse.")
 
 	# 6. Live GameScene UI integration (CivilizationOverlay + CivilizationInfoPopup + History tab)
 	ResourceManager.reset_economy(false)
