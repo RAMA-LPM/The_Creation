@@ -12,6 +12,7 @@ extends Control
 @onready var sfx_slider: HSlider = $CenterContainer/SettingsPanel/VBoxContainer/GridContainer/SfxVolumeRow/SfxVolumeSlider
 @onready var sfx_value_label: Label = $CenterContainer/SettingsPanel/VBoxContainer/GridContainer/SfxVolumeRow/SfxVolumeValueLabel
 @onready var default_speed_option: OptionButton = $CenterContainer/SettingsPanel/VBoxContainer/GridContainer/DefaultSpeedOption
+@onready var reduce_motion_check: CheckButton = $CenterContainer/SettingsPanel/VBoxContainer/GridContainer/ReduceMotionCheck
 @onready var feedback_label: Label = $CenterContainer/SettingsPanel/VBoxContainer/FeedbackLabel
 @onready var apply_button: Button = $CenterContainer/SettingsPanel/VBoxContainer/ActionRow/ApplyButton
 @onready var reset_button: Button = $CenterContainer/SettingsPanel/VBoxContainer/ActionRow/ResetButton
@@ -34,6 +35,10 @@ func _ready() -> void:
 		feedback_label.text = "Unsaved changes."
 	)
 	default_speed_option.item_selected.connect(_on_setting_modified)
+	reduce_motion_check.toggled.connect(func(on: bool) -> void:
+		reduce_motion_check.text = "On" if on else "Off"
+		feedback_label.text = "Unsaved changes."
+	)
 	display_mode_option.item_selected.connect(_on_display_mode_changed)
 	apply_button.pressed.connect(_on_apply_pressed)
 	reset_button.pressed.connect(_on_reset_pressed)
@@ -80,6 +85,8 @@ func _sync_controls_from_manager() -> void:
 	sfx_slider.value = round(SettingsManager.sfx_volume * 100.0)
 	sfx_value_label.text = "%d%%" % int(round(sfx_slider.value))
 	default_speed_option.selected = 2 if SettingsManager.default_speed == 4 else (1 if SettingsManager.default_speed == 2 else 0)
+	reduce_motion_check.button_pressed = SettingsManager.reduce_motion
+	reduce_motion_check.text = "On" if SettingsManager.reduce_motion else "Off"
 	_update_resolution_enabled_state()
 
 
@@ -121,7 +128,8 @@ func _on_apply_pressed() -> void:
 		true,
 		music_slider.value / 100.0,
 		sfx_slider.value / 100.0,
-		chosen_speed
+		chosen_speed,
+		1 if reduce_motion_check.button_pressed else 0
 	)
 	AudioManager.play_ui_click()
 	if err == OK:

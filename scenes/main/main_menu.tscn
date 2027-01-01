@@ -4,6 +4,64 @@
 [ext_resource type="Theme" uid="uid://jen2aog4kgo5" path="res://resources/themes/base_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://scenes/ui/info_popup.tscn" id="3_info_popup"]
 [ext_resource type="PackedScene" path="res://scenes/ui/confirm_popup.tscn" id="4_confirm_popup"]
+[ext_resource type="Shader" path="res://assets/shaders/void_nebula.gdshader" id="5_nebula"]
+[ext_resource type="Shader" path="res://assets/shaders/primordial_core.gdshader" id="6_core"]
+[ext_resource type="Script" path="res://scripts/ui/astrolabe_backdrop.gd" id="7_astrolabe"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_menu_nebula"]
+shader = ExtResource("5_nebula")
+shader_parameter/nebula_intensity = 0.52
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_menu_core"]
+shader = ExtResource("6_core")
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_menu_card"]
+content_margin_left = 30.0
+content_margin_top = 28.0
+content_margin_right = 30.0
+content_margin_bottom = 26.0
+bg_color = Color(0.036, 0.044, 0.078, 0.88)
+border_width_left = 1
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.82, 0.68, 0.36, 0.88)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cta"]
+content_margin_left = 18.0
+content_margin_top = 10.0
+content_margin_right = 18.0
+content_margin_bottom = 10.0
+bg_color = Color(0.24, 0.19, 0.09, 0.96)
+border_width_left = 1
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.95, 0.80, 0.42, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cta_hover"]
+content_margin_left = 18.0
+content_margin_top = 10.0
+content_margin_right = 18.0
+content_margin_bottom = 10.0
+bg_color = Color(0.32, 0.25, 0.12, 1)
+border_width_left = 1
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.90, 0.56, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
 
 [node name="MainMenu" type="Control" unique_id=1114740408]
 layout_mode = 3
@@ -16,13 +74,39 @@ theme = ExtResource("2_theme")
 script = ExtResource("1_script")
 
 [node name="Background" type="ColorRect" parent="." unique_id=117493124]
+material = SubResource("ShaderMaterial_menu_nebula")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.035, 0.043, 0.075, 1)
+mouse_filter = 2
+
+[node name="CoreAura" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="CoreGlow" type="ColorRect" parent="CoreAura"]
+material = SubResource("ShaderMaterial_menu_core")
+custom_minimum_size = Vector2(560, 560)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="AstrolabeBackdrop" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("7_astrolabe")
 
 [node name="CenterContainer" type="CenterContainer" parent="." unique_id=1617814137]
 layout_mode = 1
@@ -33,28 +117,38 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="MenuPanel" type="PanelContainer" parent="CenterContainer" unique_id=846428224]
-custom_minimum_size = Vector2(460, 0)
+custom_minimum_size = Vector2(440, 0)
 layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_menu_card")
 
 [node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/MenuPanel" unique_id=1753298971]
 layout_mode = 2
-theme_override_constants/separation = 18
+theme_override_constants/separation = 16
 
 [node name="HeaderBox" type="VBoxContainer" parent="CenterContainer/MenuPanel/VBoxContainer" unique_id=1777799319]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
+
+[node name="EyebrowLabel" type="Label" parent="CenterContainer/MenuPanel/VBoxContainer/HeaderBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.80, 0.96, 0.78)
+theme_override_font_sizes/font_size = 11
+text = "✦  COSMIC SANDBOX  ✦"
+horizontal_alignment = 1
 
 [node name="TitleLabel" type="Label" parent="CenterContainer/MenuPanel/VBoxContainer/HeaderBox" unique_id=1293262418]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.92, 1, 1)
-theme_override_font_sizes/font_size = 28
+theme_override_colors/font_color = Color(0.98, 0.90, 0.62, 1)
+theme_override_colors/font_shadow_color = Color(0.02, 0.03, 0.06, 0.9)
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 34
 text = "PRIMORDIAL"
 horizontal_alignment = 1
 
 [node name="SubtitleLabel" type="Label" parent="CenterContainer/MenuPanel/VBoxContainer/HeaderBox" unique_id=226413102]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.58, 0.72, 0.92, 1)
-theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.70, 0.82, 0.96, 0.95)
+theme_override_font_sizes/font_size = 13
 text = "THE VOID ARCHITECT"
 horizontal_alignment = 1
 
@@ -68,25 +162,29 @@ theme_override_constants/separation = 10
 [node name="NewGameButton" type="Button" parent="CenterContainer/MenuPanel/VBoxContainer/ButtonList" unique_id=946708444]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-text = "New Game"
+theme_override_colors/font_color = Color(1, 0.95, 0.78, 1)
+theme_override_styles/normal = SubResource("StyleBoxFlat_cta")
+theme_override_styles/hover = SubResource("StyleBoxFlat_cta_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_cta_hover")
+text = "Begin Creation"
 
 [node name="ContinueButton" type="Button" parent="CenterContainer/MenuPanel/VBoxContainer/ButtonList" unique_id=1348888366]
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 text = "Continue"
 
 [node name="SettingsButton" type="Button" parent="CenterContainer/MenuPanel/VBoxContainer/ButtonList" unique_id=302866905]
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 text = "Settings"
 
 [node name="CreditsButton" type="Button" parent="CenterContainer/MenuPanel/VBoxContainer/ButtonList" unique_id=1572112729]
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 text = "Credits"
 
 [node name="ExitButton" type="Button" parent="CenterContainer/MenuPanel/VBoxContainer/ButtonList" unique_id=312941604]
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 text = "Exit"
 
@@ -98,9 +196,9 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 20
+theme_override_constants/margin_left = 22
 theme_override_constants/margin_top = 16
-theme_override_constants/margin_right = 20
+theme_override_constants/margin_right = 22
 theme_override_constants/margin_bottom = 16
 
 [node name="Footer" type="HBoxContainer" parent="SafeMargin" unique_id=1395492475]
@@ -110,9 +208,9 @@ mouse_filter = 2
 
 [node name="HintLabel" type="Label" parent="SafeMargin/Footer" unique_id=278664957]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.54, 0.62, 0.76, 0.85)
-theme_override_font_sizes/font_size = 13
-text = "F11: Toggle Fullscreen"
+theme_override_colors/font_color = Color(0.68, 0.74, 0.84, 0.88)
+theme_override_font_sizes/font_size = 12
+text = "F11: Fullscreen  •  Shape Worlds • Guide Eras • Link Realms"
 
 [node name="Spacer" type="Control" parent="SafeMargin/Footer" unique_id=1310111703]
 layout_mode = 2
@@ -121,9 +219,9 @@ mouse_filter = 2
 
 [node name="VersionLabel" type="Label" parent="SafeMargin/Footer" unique_id=666146659]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.54, 0.62, 0.76, 0.85)
-theme_override_font_sizes/font_size = 13
-text = "v0.1.0"
+theme_override_colors/font_color = Color(0.84, 0.72, 0.44, 0.9)
+theme_override_font_sizes/font_size = 12
+text = "v0.8.0"
 horizontal_alignment = 2
 
 [node name="InfoPopup" parent="." unique_id=126557353 instance=ExtResource("3_info_popup")]

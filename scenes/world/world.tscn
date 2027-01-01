@@ -1,9 +1,10 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world_view.gd" id="1_view"]
 [ext_resource type="Theme" path="res://resources/themes/base_theme.tres" id="2_theme"]
 [ext_resource type="Script" path="res://scripts/world/creature_overlay.gd" id="3_creatures"]
 [ext_resource type="Script" path="res://scripts/world/civilization_overlay.gd" id="4_civs"]
+[ext_resource type="Script" path="res://scripts/world/world_fx_overlay.gd" id="5_fx"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_map_bar"]
 content_margin_left = 10.0
@@ -292,6 +293,16 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 color = Color(0, 0, 0, 0)
+
+[node name="WorldFxOverlay" type="Control" parent="MapViewport"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("5_fx")
 
 [node name="MapControls" type="PanelContainer" parent="."]
 layout_mode = 1

@@ -22,6 +22,7 @@ const DEFAULT_MASTER_VOLUME := 0.8
 const DEFAULT_MUSIC_VOLUME := 0.65
 const DEFAULT_SFX_VOLUME := 0.8
 const DEFAULT_SIM_SPEED := 1
+const DEFAULT_REDUCE_MOTION := false
 
 var resolution_index: int = DEFAULT_RESOLUTION_INDEX
 var fullscreen: bool = DEFAULT_FULLSCREEN
@@ -30,6 +31,7 @@ var master_volume: float = DEFAULT_MASTER_VOLUME
 var music_volume: float = DEFAULT_MUSIC_VOLUME
 var sfx_volume: float = DEFAULT_SFX_VOLUME
 var default_speed: int = DEFAULT_SIM_SPEED
+var reduce_motion: bool = DEFAULT_REDUCE_MOTION
 
 
 func _ready() -> void:
@@ -70,6 +72,7 @@ func load_settings(path: String = SETTINGS_PATH) -> Error:
 	music_volume = clampf(float(config.get_value(SECTION_AUDIO, "music_volume", DEFAULT_MUSIC_VOLUME)), 0.0, 1.0)
 	sfx_volume = clampf(float(config.get_value(SECTION_AUDIO, "sfx_volume", DEFAULT_SFX_VOLUME)), 0.0, 1.0)
 	default_speed = clampi(int(config.get_value(SECTION_DISPLAY, "default_speed", DEFAULT_SIM_SPEED)), 1, 4)
+	reduce_motion = bool(config.get_value(SECTION_DISPLAY, "reduce_motion", DEFAULT_REDUCE_MOTION))
 	return OK
 
 
@@ -79,6 +82,7 @@ func save_settings(path: String = SETTINGS_PATH) -> Error:
 	config.set_value(SECTION_DISPLAY, "fullscreen", fullscreen)
 	config.set_value(SECTION_DISPLAY, "vsync", vsync)
 	config.set_value(SECTION_DISPLAY, "default_speed", default_speed)
+	config.set_value(SECTION_DISPLAY, "reduce_motion", reduce_motion)
 	config.set_value(SECTION_AUDIO, "master_volume", master_volume)
 	config.set_value(SECTION_AUDIO, "music_volume", music_volume)
 	config.set_value(SECTION_AUDIO, "sfx_volume", sfx_volume)
@@ -104,7 +108,8 @@ func apply_values(
 	persist: bool = true,
 	new_music_volume: float = -1.0,
 	new_sfx_volume: float = -1.0,
-	new_default_speed: int = -1
+	new_default_speed: int = -1,
+	new_reduce_motion: int = -1
 ) -> Error:
 	resolution_index = clampi(new_resolution_index, 0, RESOLUTIONS.size() - 1)
 	fullscreen = new_fullscreen
@@ -116,6 +121,8 @@ func apply_values(
 		sfx_volume = clampf(new_sfx_volume, 0.0, 1.0)
 	if new_default_speed in [1, 2, 4]:
 		default_speed = new_default_speed
+	if new_reduce_motion >= 0:
+		reduce_motion = (new_reduce_motion > 0)
 	apply_settings()
 	if persist:
 		return save_settings()
@@ -144,6 +151,7 @@ func _set_default_values() -> void:
 	music_volume = DEFAULT_MUSIC_VOLUME
 	sfx_volume = DEFAULT_SFX_VOLUME
 	default_speed = DEFAULT_SIM_SPEED
+	reduce_motion = DEFAULT_REDUCE_MOTION
 
 
 func _apply_display_settings() -> void:
@@ -180,4 +188,5 @@ func _set_bus_linear(bus_name: StringName, val_0_1: float) -> void:
 	var clamped := clampf(val_0_1, 0.0, 1.0)
 	AudioServer.set_bus_mute(bus, clamped <= 0.001)
 	if clamped > 0.001:
-		AudioServer.set_bus_volume_linear(bus, clamped)
+		# Per audio-design skill: squaring 0..1 spreads audible travel smoothly
+		AudioServer.set_bus_volume_linear(bus, clamped * clamped)

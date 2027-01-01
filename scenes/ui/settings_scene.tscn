@@ -149,6 +149,14 @@ text = "Default Speed"
 layout_mode = 2
 size_flags_horizontal = 3
 
+[node name="ReduceMotionLabel" type="Label" parent="CenterContainer/SettingsPanel/VBoxContainer/GridContainer"]
+layout_mode = 2
+text = "Reduce Shake"
+
+[node name="ReduceMotionCheck" type="CheckButton" parent="CenterContainer/SettingsPanel/VBoxContainer/GridContainer"]
+layout_mode = 2
+text = "Off"
+
 [node name="FeedbackLabel" type="Label" parent="CenterContainer/SettingsPanel/VBoxContainer" unique_id=1476870857]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.64, 0.78, 0.96, 1)

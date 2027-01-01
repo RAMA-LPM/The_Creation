@@ -32,7 +32,7 @@ func _ready() -> void:
 	_sfx_cache["milestone"] = _synth_arpeggio([392.0, 493.88, 587.33, 783.99], 0.11, 0.22)
 	_sfx_cache["save"] = _synth_arpeggio([440.0, 659.25], 0.09, 0.22)
 
-	_music_player.stream = _synth_ambient_pad(4.0)
+	_music_player.stream = _synth_ambient_pad(8.0)
 	_music_player.play()
 
 
@@ -87,6 +87,7 @@ func _play_cue(cue_name: String, pitch: float = 1.0) -> void:
 		return
 	_sfx_player.stream = _sfx_cache[cue_name]
 	_sfx_player.pitch_scale = pitch
+	_sfx_player.volume_db = -8.0 + randf_range(-1.5, 1.2)
 	_sfx_player.play()
 
 
@@ -114,15 +115,20 @@ func _synth_ambient_pad(duration: float) -> AudioStreamWAV:
 	var n := int(SAMPLE_RATE * duration)
 	var out := PackedFloat32Array()
 	out.resize(n)
-	# Seamless loopable frequencies (exact integer cycles per 4s!)
-	var freqs := [110.0, 165.0, 220.0, 261.75]
+	# Seamless 8s evolving cosmic fifth/ninth harmonic drone (exact integer cycles!)
+	var base_freqs := [82.5, 123.75, 165.0, 247.5]
+	var shimmer_freqs := [330.0, 371.25]
 	for i in range(n):
 		var t := float(i) / float(SAMPLE_RATE)
-		var swell := 0.72 + 0.28 * sin(TAU * t / duration)
+		var breath := 0.68 + 0.32 * sin(TAU * t / duration)
+		var chime_env := pow(maxf(0.0, sin(TAU * t / duration * 2.0)), 4.0)
 		var v := 0.0
-		for f in freqs:
-			v += sin(TAU * f * t) * 0.22
-		out[i] = v * 0.35 * swell
+		for fi in range(base_freqs.size()):
+			var drift := 0.78 + 0.22 * sin(TAU * t / duration + float(fi) * 1.4)
+			v += sin(TAU * float(base_freqs[fi]) * t) * 0.22 * drift
+		for sf in shimmer_freqs:
+			v += sin(TAU * float(sf) * t) * 0.065 * chime_env
+		out[i] = v * 0.34 * breath
 	return _make_wav(out, true)
 
 

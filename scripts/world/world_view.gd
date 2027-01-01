@@ -56,6 +56,11 @@ var _bless_flash_color: Color = Color(1, 1, 1, 0)
 var _bless_flash_alpha: float = 0.0
 var _bless_status_text: String = ""
 var _bless_status_timer: float = 0.0
+var _trauma: float = 0.0
+var _shake_last_usec: int = 0
+var _shake_t: float = 0.0
+var _shake_offset: Vector2 = Vector2.ZERO
+var _last_seen_eras: Dictionary = {}
 var _brush_size_idx: int = 0
 var _foam_timer: float = 0.0
 var _foam_phase: bool = false
@@ -84,6 +89,7 @@ var _tool_buttons: Dictionary = {}
 @onready var creature_overlay: CreatureOverlay = $MapViewport/MapRoot/CreatureOverlay
 @onready var brush_cursor: Node2D = $MapViewport/MapRoot/BrushCursor
 @onready var disaster_tint: ColorRect = $MapViewport/DisasterTint
+@onready var fx_overlay: WorldFxOverlay = $MapViewport/WorldFxOverlay
 
 @onready var map_zoom_label: Label = $MapControls/HBoxContainer/MapZoomLabel
 @onready var zoom_out_button: Button = $MapControls/HBoxContainer/MapZoomOutButton
@@ -176,6 +182,18 @@ func _process(delta: float) -> void:
 		if _bless_status_timer <= 0.0 and active_world != null:
 			_bless_status_text = ""
 			_refresh_note_label(active_world)
+	if _trauma > 0.0:
+		var now_u := Time.get_ticks_usec()
+		var real_dt := clampf(float(now_u - _shake_last_usec) / 1000000.0, 0.0, 0.08)
+		_shake_last_usec = now_u
+		_trauma = maxf(0.0, _trauma - real_dt * 1.6)
+		var strength := 0.0 if SettingsManager.reduce_motion else (_trauma * _trauma)
+		_shake_t += real_dt * 34.0
+		_shake_offset = Vector2(sin(_shake_t * 1.7), sin(_shake_t * 2.3)) * (9.0 * strength)
+		_apply_map_transform()
+	elif _shake_offset != Vector2.ZERO:
+		_shake_offset = Vector2.ZERO
+		_apply_map_transform()
 
 
 func display_world(data: WorldData) -> void:
@@ -201,6 +219,11 @@ func display_world(data: WorldData) -> void:
 
 	civ_overlay.bind_world(data)
 	creature_overlay.bind_world(data)
+	fx_overlay.bind_world(data)
+	_last_seen_eras.clear()
+	for c in data.civilizations:
+		if c != null:
+			_last_seen_eras[c.civ_id] = c.era
 	_selected_species_id = ""
 	if _rail_mode == RailMode.LIFE:
 		_build_life_buttons()
@@ -235,6 +258,16 @@ func update_world_labels(data: WorldData) -> void:
 	creature_overlay.sync_with_world()
 	if _rail_mode == RailMode.LIFE:
 		_refresh_life_counts()
+	for c in data.civilizations:
+		if c == null or c.collapsed:
+			continue
+		var prev_e := int(_last_seen_eras.get(c.civ_id, c.era))
+		if c.era > prev_e:
+			fx_overlay.spawn_float_text(_cell_to_viewport_pos(c.capital_cell), "ERA %d: %s!" % [c.era, c.get_era_name().to_upper()], Color("#f6dc74"))
+			add_shake(0.28)
+			if has_node("/root/AudioManager"):
+				AudioManager.play_milestone()
+		_last_seen_eras[c.civ_id] = c.era
 
 
 func _refresh_tint_overlay() -> void:
@@ -399,6 +432,10 @@ func apply_brush_at_cell(cx: int, cy: int) -> bool:
 			_renderer.render_dirty_rect(active_world.map_data, b_dirty)
 		var b_col: Color = b_res.get("color", Color("#f5d76e"))
 		creature_overlay.spawn_bless_ring(Vector2i(cx, cy), b_col)
+		if _selected_power == "rain_bless":
+			fx_overlay.trigger_rain_burst(4.0)
+		fx_overlay.spawn_float_text(_cell_to_viewport_pos(Vector2i(cx, cy)), DivinePowerSystem.get_label(_selected_power).to_upper() + "!", b_col.lightened(0.22))
+		add_shake(0.24)
 		_bless_flash_color = b_col
 		_bless_flash_alpha = 0.24
 		_bless_status_text = String(b_res.get("summary", ""))
@@ -421,6 +458,9 @@ func apply_brush_at_cell(cx: int, cy: int) -> bool:
 		var dirty: Rect2i = d_res.get("dirty", Rect2i())
 		if dirty.size.x > 0 and dirty.size.y > 0:
 			_renderer.render_dirty_rect(active_world.map_data, dirty)
+		var d_col: Color = EnvironmentSystem.DISASTER_DEFS[_selected_disaster]["color"]
+		fx_overlay.spawn_float_text(_cell_to_viewport_pos(Vector2i(cx, cy)), EnvironmentSystem.get_label(_selected_disaster).to_upper() + "!", d_col.lightened(0.2))
+		add_shake(0.55 if _selected_disaster in ["volcano", "flood"] else 0.30)
 		creature_overlay.sync_with_world()
 		update_world_labels(active_world)
 		_update_cost_label(false)
@@ -442,6 +482,8 @@ func apply_brush_at_cell(cx: int, cy: int) -> bool:
 			var f_sp := WorldManager.spawn_fauna(active_world.world_id, _selected_fauna_name, Vector2i(cx, cy))
 			if f_sp == null:
 				return false
+			fx_overlay.spawn_float_text(_cell_to_viewport_pos(Vector2i(cx, cy)), "+%s" % _selected_fauna_name, f_sp.color.lightened(0.25))
+			add_shake(0.10)
 			creature_overlay.sync_with_world()
 			update_world_labels(active_world)
 			_update_cost_label(false)
@@ -466,6 +508,8 @@ func apply_brush_at_cell(cx: int, cy: int) -> bool:
 		var spawned := WorldManager.spawn_species_population(active_world.world_id, sp.species_id, _brush_size_idx, Vector2i(cx, cy))
 		if spawned <= 0:
 			return false
+		fx_overlay.spawn_float_text(_cell_to_viewport_pos(Vector2i(cx, cy)), "+%d %s" % [spawned, sp.species_name], sp.color.lightened(0.25))
+		add_shake(0.12)
 		creature_overlay.sync_with_world()
 		update_world_labels(active_world)
 		_update_cost_label(false)
@@ -829,10 +873,27 @@ func _apply_map_transform() -> void:
 	var map_size := Vector2(MAP_ART_W, MAP_ART_H) * _map_zoom
 	var base_origin := (vp - map_size) * 0.5
 	map_root.scale = Vector2(_map_zoom, _map_zoom)
-	map_root.position = (base_origin + _map_pan).round()
+	map_root.position = (base_origin + _map_pan + _shake_offset).round()
 	var display_pct := int(round((_map_zoom / float(ZOOM_LEVELS[0])) * 100.0))
 	map_zoom_label.text = "%d%%" % display_pct
 	brush_cursor.queue_redraw()
+
+
+func add_shake(amount: float) -> void:
+	if SettingsManager.reduce_motion or amount <= 0.0:
+		return
+	if _trauma <= 0.0:
+		_shake_last_usec = Time.get_ticks_usec()
+	_trauma = minf(1.0, _trauma + amount)
+
+
+func get_trauma() -> float:
+	return _trauma
+
+
+func _cell_to_viewport_pos(cell: Vector2i) -> Vector2:
+	var local_art := Vector2((float(cell.x) + 0.5) * WorldMapData.CELL_PX, (float(cell.y) + 0.5) * WorldMapData.CELL_PX)
+	return map_root.position + local_art * _map_zoom
 
 
 func _viewport_pos_to_cell(vp_pos: Vector2) -> Vector2i:

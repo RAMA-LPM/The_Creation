@@ -15,12 +15,17 @@ var _pending_action: PendingConfirmAction = PendingConfirmAction.NONE
 @onready var settings_button: Button = $CenterContainer/MenuPanel/VBoxContainer/ButtonList/SettingsButton
 @onready var credits_button: Button = $CenterContainer/MenuPanel/VBoxContainer/ButtonList/CreditsButton
 @onready var exit_button: Button = $CenterContainer/MenuPanel/VBoxContainer/ButtonList/ExitButton
+@onready var menu_panel: PanelContainer = $CenterContainer/MenuPanel
 @onready var info_popup: Control = $InfoPopup
 @onready var confirm_popup: Control = $ConfirmPopup
 
 
 func _ready() -> void:
 	version_label.text = "v%s  |  %s" % [GameManager.GAME_VERSION, GameManager.CURRENT_LAYER_LABEL]
+	menu_panel.pivot_offset = Vector2(220.0, 210.0)
+	menu_panel.scale = Vector2(0.95, 0.95)
+	var tw := create_tween()
+	tw.tween_property(menu_panel, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 	new_game_button.pressed.connect(_on_new_game_pressed)
 	continue_button.pressed.connect(_on_continue_pressed)
@@ -76,6 +81,7 @@ func _on_continue_pressed() -> void:
 
 
 func _on_settings_pressed() -> void:
+	AudioManager.play_ui_click()
 	var err := SceneManager.go_to_settings()
 	if err != OK:
 		info_popup.show_info(
@@ -101,6 +107,7 @@ func _on_credits_pressed() -> void:
 
 
 func _on_exit_pressed() -> void:
+	AudioManager.play_ui_click()
 	_pending_action = PendingConfirmAction.EXIT_GAME
 	confirm_popup.show_confirm(
 		"Exit Game",
